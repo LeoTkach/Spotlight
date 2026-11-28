@@ -345,12 +345,9 @@ footer b { color: var(--ink); font-weight: 600; }
     shore: { color: "--shore", label: "Shore clutter", why: "Weak target close to land or tidal flats; rejected." },
     known: { color: "--fixed", label: "Known object", why: "Sits on a lighthouse, buoy, platform or small island that was loaded before the ship search (OpenStreetMap seamarks, ESA WorldCover). Not a ship." },
   };
-  const MATCH_STILL_M = 400, MATCH_MOVING_M = 1200;
-  const ANCHOR_HOLD_S = 7200, MOVING_HOLD_S = 600, INTERP_MAX_S = 1800, TAIL_S = 1800;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let D, A, map, overlay, banner, curIdx = 0, playing = null, mode = "passes";
-  let rT = 0, rPlaying = null, rLast = 0;
+  let D, map, overlay, banner, curIdx = 0, playing = null;
   const groups = {};
 
   const metres = (a, b, c, d) => Math.hypot((d - b) * 111320 * Math.cos(a * Math.PI / 180), (c - a) * 111320);
@@ -363,44 +360,8 @@ footer b { color: var(--ink); font-weight: 600; }
   const fmtDate = s => new Date(s * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" });
   const fmtTime = s => new Date(s * 1000).toISOString().slice(11, 16) + "Z";
   const fmtFull = s => new Date(s * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) + ", " + fmtTime(s);
-  const mins = s => Math.round(Math.abs(s) / 60);
   const setText = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-  function shipAt(s, T) {
-    const p = s.pts;
-    if (!p.length) return null;
-    let lo = 0, hi = p.length - 1, i = -1;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (p[m][0] <= T) { i = m; lo = m + 1; } else hi = m - 1; }
-    if (i >= 0 && i + 1 < p.length && p[i + 1][0] - p[i][0] <= INTERP_MAX_S) {
-      const a = p[i], b = p[i + 1], f = (T - a[0]) / (b[0] - a[0]);
-      return { lat: a[1] + f * (b[1] - a[1]), lon: a[2] + f * (b[2] - a[2]), sog: a[3], cog: a[4], how: "interpolated", dt: 0 };
-    }
-    const near = i < 0 ? p[0] : (i + 1 < p.length && Math.abs(p[i + 1][0] - T) < Math.abs(T - p[i][0]) ? p[i + 1] : p[i]);
-    const dt = T - near[0];
-    const still = near[3] !== null && near[3] < 1;
-    if (still && Math.abs(dt) <= ANCHOR_HOLD_S)
-      return { lat: near[1], lon: near[2], sog: near[3], cog: near[4], how: dt > 0 ? `not moving, last report ${mins(dt)} min earlier` : `not moving, first report ${mins(dt)} min later`, dt };
-    if (!still && Math.abs(dt) <= MOVING_HOLD_S) {
-      let lat = near[1], lon = near[2];
-      if (near[3] && near[4] !== null) {
-        const d = near[3] * 0.5144 * dt, r = near[4] * Math.PI / 180;
-        lat += d * Math.cos(r) / 111320; lon += d * Math.sin(r) / (111320 * Math.cos(lat * Math.PI / 180));
-      }
-      return { lat, lon, sog: near[3], cog: near[4], how: `extrapolated ${mins(dt)} min`, dt };
-    }
-    return null;
-  }
-  function aisCoverage(T) {
-    if (!A || A.from == null) return "none";
-    if (T > A.to + MOVING_HOLD_S || T < A.from - ANCHOR_HOLD_S) return "none";
-    return T < A.from ? "anchored" : "full";
-  }
-  function aisAt(T) {
-    const out = [];
-    for (const s of A.ships) { const q = shipAt(s, T); if (q) out.push({ ship: s, ...q }); }
-    return out;
-  }
 
   function category(det) {
     if (det.status === "known") return "known";
@@ -409,39 +370,11 @@ footer b { color: var(--ink); font-weight: 600; }
     return det.vc === "small" ? "small" : "ship";
   }
   function matchPass(p) {
-    const T = p.ts;
-    let cov = aisCoverage(T);
-    if (p.dma) {
-      D.detections.filter(d => d.p === p.id && d.cat === "ship").forEach(d => {
-        d.match = null;
-        d.ais = d.dma ? "d-" + d.dma.state : d.gfw ? "g-" + d.gfw.s : "unchecked";
-      });
-      return { cov: "dma", ais: [], unseen: [] };
-    }
-    if (cov === "none" && p.gfw) {
-      D.detections.filter(d => d.p === p.id && d.cat === "ship").forEach(d => {
-        d.match = null;
-        d.ais = d.gfw ? "g-" + d.gfw.s : "unchecked";
-      });
-      return { cov: "gfw", ais: [], unseen: [] };
-    }
-    const ships = D.detections.filter(d => d.p === p.id && d.cat === "ship").sort((a, b) => b.db - a.db);
-    const ais = cov === "none" ? [] : aisAt(T).filter(a => cov === "full" || (a.sog !== null && a.sog < 1));
-    const used = new Set();
-    ships.forEach(d => {
-      d.match = null; d.ais = cov === "none" ? "unchecked" : "dark";
-      let best = -1, bm = Infinity;
-      ais.forEach((a, k) => {
-        if (used.has(k)) return;
-        const lim = a.sog !== null && a.sog < 1 ? MATCH_STILL_M : MATCH_MOVING_M;
-        const m = metres(d.lat, d.lon, a.lat, a.lon);
-        if (m <= lim && m < bm) { bm = m; best = k; }
-      });
-      if (best >= 0) { used.add(best); d.match = { ...ais[best], dist: Math.round(bm) }; d.ais = "ais"; }
-      else if (cov === "anchored") d.ais = "unchecked";
+    const cov = p.dma ? "dma" : p.gfw ? "gfw" : "none";
+    D.detections.filter(d => d.p === p.id && d.cat === "ship").forEach(d => {
+      d.ais = cov === "none" ? "unchecked" : cov === "dma" && d.dma ? "d-" + d.dma.state : d.gfw ? "g-" + d.gfw.s : "unchecked";
     });
-    const unseen = ais.filter((a, k) => !used.has(k) && a.lat >= D.bbox[1] && a.lat <= D.bbox[3] && a.lon >= D.bbox[0] && a.lon <= D.bbox[2]);
-    return { cov, ais, unseen };
+    return { cov };
   }
 
   function statusChip(d) {
@@ -556,35 +489,6 @@ footer b { color: var(--ink); font-weight: 600; }
   });
   const setBanner = html => { banner.getContainer().innerHTML = html; banner.getContainer().hidden = !html; };
 
-  function drawAisAt(T, opts = {}) {
-    groups.ais.clearLayers();
-    const col = css("--ais");
-    const list = aisAt(T).filter(a => !opts.anchoredOnly || (a.sog !== null && a.sog < 1));
-    list.forEach(a => {
-      const still = a.sog !== null && a.sog < 1;
-      if (opts.tails) {
-        const tail = a.ship.pts.filter(p => p[0] <= T && p[0] >= T - TAIL_S).map(p => [p[1], p[2]]);
-        tail.push([a.lat, a.lon]);
-        if (tail.length > 1) L.polyline(tail, { color: col, weight: 2, opacity: 0.7 }).addTo(groups.ais);
-      }
-      const mk = still
-        ? L.circleMarker([a.lat, a.lon], { radius: 4.5, color: col, weight: 2, fillColor: col, fillOpacity: 0.9 })
-        : L.circleMarker([a.lat, a.lon], { radius: 4, color: col, weight: 2, fillColor: col, fillOpacity: 0.25 });
-      mk.bindPopup(`<div class="pop"><span class="pill" style="background:${col}">AIS</span><h3>${esc(a.ship.name || a.ship.mmsi)}</h3>
-        <dl><dt>MMSI</dt><dd>${a.ship.mmsi}</dd><dt>Type</dt><dd>${esc(a.ship.type || "unknown")}${a.ship.len ? ", " + a.ship.len + " m" : ""}</dd>
-        <dt>Position</dt><dd>${pos(a.lat, a.lon)}</dd><dt>Speed</dt><dd>${a.sog ?? "?"} kn</dd>
-        <dt>Based on</dt><dd>${esc(a.how)}</dd></dl></div>`, { maxWidth: 300 });
-      mk.bindTooltip(esc(a.ship.name || a.ship.mmsi), { direction: "right", offset: [6, 0], className: "shipname" });
-      mk.addTo(groups.ais);
-      if (!still && a.cog !== null && a.sog) {
-        const d = Math.min(900, 120 + a.sog * 40), r = a.cog * Math.PI / 180;
-        const end = [a.lat + d * Math.cos(r) / 111320, a.lon + d * Math.sin(r) / (111320 * Math.cos(a.lat * Math.PI / 180))];
-        L.polyline([[a.lat, a.lon], end], { color: col, weight: 2, opacity: 0.9 }).addTo(groups.ais);
-      }
-    });
-    return list;
-  }
-
   function setPass(i, opts = {}) {
     curIdx = (i + D.passes.length) % D.passes.length;
     const p = D.passes[curIdx];
@@ -694,8 +598,7 @@ footer b { color: var(--ink); font-weight: 600; }
       const li = document.createElement("li");
       const b = document.createElement("button");
       b.className = "row";
-      const title = det.ais === "ais" ? (det.match.ship.name || "AIS ship")
-        : det.dma && det.dma.ship ? (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi) + (shipType(det.dma.ship) ? ` · ${shipType(det.dma.ship).split(",")[0]}` : "")
+      const title = det.dma && det.dma.ship ? (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi) + (shipType(det.dma.ship) ? ` · ${shipType(det.dma.ship).split(",")[0]}` : "")
         : vesselLabel(det);
       b.innerHTML = `<span class="dot" style="background:${color}"></span>
         <span><span class="t1">${esc(title)}${statusChip(det)}</span>
@@ -823,18 +726,10 @@ footer b { color: var(--ink); font-weight: 600; }
         `Each AIS presence unit supports at most one radar candidate. Close: a slow vessel within 1 km. Possible: a vessel could have sailed there in the time gap. Neither identifies the radar candidate. ` +
         `This pass: ${nA} close, ${nU} possible, ${nD} unassociated (no compatible AIS presence returned).`;
       setBanner("");
-    } else if (m.cov === "none") {
-      groups.ais.clearLayers();
-      note.textContent = `No AIS for this pass. Live AIS recording started ${fmtFull(A.from)}, so radar ships here cannot be checked.`;
-      setBanner(`<b>No AIS for this pass.</b><br>AIS recorded from ${fmtFull(A.from)}.`);
-    } else if (m.cov === "anchored") {
-      drawAisAt(p.ts, { anchoredOnly: true });
-      note.textContent = `AIS recording started ${mins(A.from - p.ts)} min after this pass. Only ships that were not moving can be matched; the rest stay unchecked.`;
-      setBanner(`<b>Partial AIS.</b> Recording began ${mins(A.from - p.ts)} min after this pass: only anchored ships are matched.`);
     } else {
-      drawAisAt(p.ts);
-      note.textContent = `AIS positions at ${fmtTime(p.ts)}: ${m.ais.length} ships in the area. ${m.unseen.length} AIS ships had no radar detection (often small boats, or near shore).`;
-      setBanner(`<b>AIS at ${fmtTime(p.ts)}</b>: ${m.ais.length} ships. Green = radar ship with AIS, dashed red = DARK.`);
+      groups.ais.clearLayers();
+      note.textContent = "No AIS is available for this pass, so its radar candidates cannot be checked.";
+      setBanner("<b>No AIS for this pass.</b>");
     }
   }
 
@@ -860,127 +755,6 @@ footer b { color: var(--ink); font-weight: 600; }
       b.addEventListener("click", () => { stop(); setPass(i); });
       track.appendChild(b);
     });
-  }
-
-  function buildAisTab() {
-    const w = document.getElementById("ais-window");
-    if (!A.ships.length) { w.textContent = "No AIS recorded yet."; return; }
-    w.textContent = `Recorded live from ${fmtFull(A.from)} to ${fmtFull(A.to)}: ${A.ships.length} ships. Open "AIS replay" to watch them move.`;
-    const col = css("--ais");
-    const ev = document.getElementById("evtlist");
-    const evs = [...A.events].sort((a, b) => (a.kind === "silence" ? -1 : 1) - (b.kind === "silence" ? -1 : 1) || a.t0 - b.t0);
-    if (!evs.length) ev.innerHTML = '<li class="evt">Nothing unusual yet.</li>';
-    evs.forEach(e => {
-      const li = document.createElement("li");
-      const b = document.createElement("button");
-      b.className = "row";
-      const dur = Math.round((e.t1 - e.t0) / 60);
-      const what = e.kind === "silence"
-        ? `<span class="status st-dark">SILENT</span> ${dur} min without AIS at sea, moving ${e.sog ?? "?"} kn`
-        : `<span class="status st-unk">STOP</span> not moving for ${dur >= 120 ? (dur / 60).toFixed(1) + " h" : dur + " min"} outside port`;
-      b.innerHTML = `<span class="dot" style="background:${e.kind === "silence" ? css("--stay") : col}"></span>
-        <span><span class="t1">${esc(e.name || e.mmsi)}</span><span class="t2" style="display:block">${what}</span></span>
-        <span class="r">${fmtTime(e.t0)}</span>`;
-      b.addEventListener("click", () => { setMode("replay"); setReplayTime(e.t0); map.flyTo([e.lat, e.lon], 13, { animate: !reduced }); });
-      li.appendChild(b); ev.appendChild(li);
-    });
-    const list = document.getElementById("aislist");
-    [...A.ships].sort((a, b) => b.pts.length - a.pts.length).forEach(s => {
-      const last = s.pts[s.pts.length - 1];
-      const still = last[3] !== null && last[3] < 1;
-      const li = document.createElement("li");
-      const b = document.createElement("button");
-      b.className = "row";
-      b.innerHTML = `<span class="dot" style="background:${col};opacity:${still ? 1 : .45}"></span>
-        <span><span class="t1">${esc(s.name || s.mmsi)}</span><span class="t2" style="display:block">${esc(s.type || "type unknown")}${s.len ? " · " + s.len + " m" : ""} · ${still ? "not moving" : "under way"}</span></span>
-        <span class="r">${s.pts.length} pos</span>`;
-      b.addEventListener("click", () => {
-        setMode("replay");
-        const t = Math.min(Math.max(rT, s.pts[0][0]), last[0]);
-        setReplayTime(t);
-        const q = shipAt(s, t) || { lat: last[1], lon: last[2] };
-        map.flyTo([q.lat, q.lon], 13, { animate: !reduced });
-      });
-      li.appendChild(b); list.appendChild(li);
-    });
-  }
-
-  function nearestPass(T) {
-    let best = null;
-    D.passes.forEach(p => { if (Math.abs(p.ts - T) <= 1800 && (!best || Math.abs(p.ts - T) < Math.abs(best.ts - T))) best = p; });
-    return best;
-  }
-  function setReplayTime(T) {
-    rT = Math.max(A.from, Math.min(A.to, Math.round(T)));
-    document.getElementById("rtime").value = rT;
-    document.getElementById("rclock").textContent = fmtFull(rT);
-    document.getElementById("pm-date").textContent = fmtFull(rT);
-    const p = nearestPass(rT);
-    if (p) {
-      overlay.setUrl(p.img);
-      if (document.getElementById("ly-radar").checked) overlay.addTo(map);
-      const m = matchPass(p);
-      drawDetections(p, m);
-      document.getElementById("pm-orbit").textContent = `radar pass at ${fmtTime(p.ts)}`;
-      document.getElementById("pm-src").textContent = p.source;
-      setBanner(`<b>Radar pass at ${fmtTime(p.ts)}</b> is on the map. AIS shown at ${fmtTime(rT)}.`);
-    } else {
-      overlay.remove();
-      ["ships", "small", "fixed", "shore"].forEach(k => groups[k].clearLayers());
-      document.getElementById("pm-orbit").textContent = "AIS replay";
-      document.getElementById("pm-src").textContent = "aisstream.io";
-      const next = D.passes.find(q => q.ts > rT);
-      setBanner(`<b>AIS at ${fmtTime(rT)}</b>. No radar image within 30 min${next ? "" : "; the next pass is expected Sun 29 Nov around 06:38Z"}.`);
-    }
-    const shown = drawAisAt(rT, { tails: true });
-    document.getElementById("rclock").textContent = `${fmtFull(rT)} · ${shown.length} ships`;
-  }
-  function rStop() {
-    if (rPlaying) cancelAnimationFrame(rPlaying);
-    rPlaying = null;
-    document.getElementById("rplayicon").innerHTML = '<path d="M4 2v12l10-6z"/>';
-    document.getElementById("rplay").setAttribute("aria-label", "Play AIS replay");
-  }
-  function rPlay() {
-    if (rPlaying) return rStop();
-    if (rT >= A.to) setReplayTime(A.from);
-    document.getElementById("rplayicon").innerHTML = '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>';
-    document.getElementById("rplay").setAttribute("aria-label", "Pause AIS replay");
-    rLast = performance.now();
-    const step = now => {
-      const speed = +document.getElementById("rspeed").value;
-      const dt = (now - rLast) / 1000; rLast = now;
-      setReplayTime(rT + dt * speed);
-      if (rT >= A.to) return rStop();
-      rPlaying = requestAnimationFrame(step);
-    };
-    rPlaying = requestAnimationFrame(step);
-  }
-  function buildReplay() {
-    const r = document.getElementById("rtime");
-    r.min = A.from; r.max = A.to; r.value = A.from;
-    r.addEventListener("input", () => { rStop(); setReplayTime(+r.value); });
-    document.getElementById("rplay").addEventListener("click", rPlay);
-    const ticks = document.getElementById("rticks");
-    D.passes.filter(p => p.ts >= A.from && p.ts <= A.to).forEach(p => {
-      const t = document.createElement("span");
-      t.className = "tick";
-      t.style.left = (100 * (p.ts - A.from) / Math.max(1, A.to - A.from)) + "%";
-      t.title = "Radar pass " + fmtFull(p.ts);
-      ticks.appendChild(t);
-    });
-  }
-
-  function setMode(m) {
-    if (m === mode) return;
-    mode = m;
-    document.getElementById("mode-passes").setAttribute("aria-pressed", m === "passes");
-    document.getElementById("mode-replay").setAttribute("aria-pressed", m === "replay");
-    document.getElementById("passbar").hidden = m !== "passes";
-    document.getElementById("replaybar").hidden = m !== "replay";
-    stop(); rStop();
-    if (m === "replay") { setLayer("ly-ais", true); setReplayTime(rT || A.to); }
-    else setPass(curIdx, { noScroll: true });
   }
 
   const layerFor = { "ly-ships": "ships", "ly-small": "small", "ly-fixed": "fixed", "ly-shore": "shore", "ly-ais": "ais" };
@@ -1501,7 +1275,6 @@ footer b { color: var(--ink); font-weight: 600; }
   });
 
   async function init() {
-    A = { from: null, to: null, ships: [], events: [] };
     map = L.map("map", { zoomSnap: 0.25, minZoom: 7, maxZoom: 16, attributionControl: true, zoomControl: true })
       .setView([0, 0], 7);
     map.attributionControl.setPrefix(false);
@@ -1528,7 +1301,6 @@ footer b { color: var(--ink); font-weight: 600; }
     document.getElementById("play").addEventListener("click", play);
     document.addEventListener("keydown", ev => {
       if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
-      if (mode !== "passes") return;
       if (ev.key === "ArrowRight") { stop(); setPass(curIdx + 1); }
       if (ev.key === "ArrowLeft") { stop(); setPass(curIdx - 1); }
     });
