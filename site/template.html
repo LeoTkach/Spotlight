@@ -165,7 +165,22 @@ dialog#case::backdrop { background: rgb(0 0 0 / .5); }
 .question { border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--surface-2); border-radius: 0 8px 8px 0; margin: 6px 0 10px; }
 .review textarea { width: 100%; min-height: 56px; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .review .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.tankonly { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 2px 0 6px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 2px 0 6px; }
+.filters label { display: inline-flex; align-items: center; gap: 5px; }
+.filters select, .filters input[type="search"] { font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.filters input[type="search"] { width: 15ch; }
+.fcount { flex-basis: 100%; font-size: 12px; }
+.focusbar { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; color: var(--muted); }
+.focusbar[hidden] { display: none; }
+.focusbar b { color: var(--ink); }
+.leaflet-tooltip.portlabel { background: var(--surface); color: var(--ink); border: 1px solid var(--accent); font-size: 11px; font-weight: 600; padding: 1px 6px; box-shadow: none; }
+.leaflet-tooltip.portlabel.old { border-color: var(--line); color: var(--muted); }
+.leaflet-tooltip.portlabel::before { display: none; }
+.inv { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 6px 0 10px; }
+.inv .grid2 { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 6px 0; color: var(--muted); }
+.inv input[type="number"] { width: 6ch; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; }
+.inv textarea { width: 100%; min-height: 44px; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.btn.small { padding: 2px 8px; font-size: 11.5px; font-weight: 600; }
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 13px; }
 .search[hidden] { display: none; }
 .search label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
@@ -229,6 +244,10 @@ footer b { color: var(--ink); font-weight: 600; }
         <label class="chip" style="color:var(--ais)" title="Aggregated AIS presence (Global Fishing Watch, ~1 km cells, hour of the pass) with no radar candidate paired: mostly ships in harbour, small boats or positions outside the image."><input type="checkbox" id="ly-ais" checked><span class="sw" style="background:var(--ais);border-color:var(--ais);width:9px;height:9px"></span><span style="color:var(--ink)">AIS presence without radar candidate</span></label>
       </div>
     </div>
+    <div class="focusbar" id="focusbar" hidden>
+      <span id="focus-text"></span>
+      <button class="btn small" type="button" id="focus-clear">Back to the area</button>
+    </div>
     <div id="map" role="region" aria-label="Radar map of Dublin Bay"></div>
 
     <div class="timeline" id="passbar">
@@ -254,13 +273,53 @@ footer b { color: var(--ink); font-weight: 600; }
       <p class="note" id="pass-ais-note"></p>
       <h2>What the radar saw</h2>
       <p>Brightest first. Select one to fly there.</p>
+      <div class="filters" role="group" aria-label="Filter radar candidates">
+        <label>Show <select id="f-cand">
+          <option value="all">All candidates</option>
+          <option value="unassoc">Unassociated</option>
+          <option value="assoc">AIS close / identified</option>
+          <option value="ambig">Possible / ambiguous</option>
+          <option value="weak">Likely ghost or weak</option>
+        </select></label>
+        <label><input type="checkbox" id="f-large"> 100 m or longer</label>
+        <label>Decision <select id="f-cand-rv">
+          <option value="all">Any</option>
+          <option value="none">Not reviewed</option>
+          <option value="explained">Closed as explained</option>
+          <option value="needs_more_evidence">Evidence requested</option>
+          <option value="referred">Referred</option>
+        </select></label>
+        <span class="fcount" id="cand-count" aria-live="polite"></span>
+      </div>
       <ul class="list" id="passlist"></ul>
       <div class="subh">AIS presence with no radar candidate</div>
       <p id="aiscell-note" class="evt"></p>
       <ul class="list" id="aiscells"></ul>
       <div class="subh">Named vessels in this area</div>
       <p id="vessels-note" class="evt"></p>
-      <label class="tankonly"><input type="checkbox" id="tankers-only"> Tankers only</label>
+      <div class="filters" role="group" aria-label="Filter named vessels">
+        <input type="search" id="fv-q" placeholder="Name, IMO or MMSI" aria-label="Search named vessels by name, IMO or MMSI">
+        <label>Type <select id="fv-type">
+          <option value="all">All</option>
+          <option value="tanker">Tankers</option>
+          <option value="other">Other types</option>
+          <option value="unknown">Type unknown</option>
+        </select></label>
+        <label>Status <select id="fv-status">
+          <option value="all">All</option>
+          <option value="review">Review</option>
+          <option value="no_lead_detected">No lead detected</option>
+          <option value="not_assessed">Not assessed</option>
+        </select></label>
+        <label>Decision <select id="fv-rv">
+          <option value="all">Any</option>
+          <option value="none">Not reviewed</option>
+          <option value="explained">Closed as explained</option>
+          <option value="needs_more_evidence">Evidence requested</option>
+          <option value="referred">Referred</option>
+        </select></label>
+        <span class="fcount" id="vessel-count" aria-live="polite"></span>
+      </div>
       <ul class="list" id="vessellist"></ul>
     </section>
   </aside>
@@ -559,6 +618,26 @@ footer b { color: var(--ink); font-weight: 600; }
     drawPass();
   }
 
+  function candidateClass(det) {
+    const a = det.ais;
+    if (a === "ais" || a === "g-ais" || a === "d-supported") return "assoc";
+    if (a === "g-unclear" || a === "d-ambiguous") return "ambig";
+    if (a === "dark" || a === "g-lead" || a === "d-unassociated") return "unassoc";
+    if (a === "g-unconfirmed") return "weak";
+    return "other";
+  }
+  const lastDecision = (kind, id) => {
+    const done = REVIEWS.filter(r => r.subject_kind === kind && r.subject_id === id);
+    return done.length ? done[done.length - 1].decision : "none";
+  };
+  function candidateShown(det) {
+    const cls = document.getElementById("f-cand").value, rv = document.getElementById("f-cand-rv").value;
+    if (cls !== "all" && candidateClass(det) !== cls) return false;
+    if (document.getElementById("f-large").checked && !(det.len >= 100)) return false;
+    if (rv !== "all" && lastDecision("radar_candidate", candidateId(det)) !== rv) return false;
+    return true;
+  }
+
   function drawDetections(p, m) {
     ["ships", "fixed", "shore", "small"].forEach(k => groups[k].clearLayers());
     (D.known || []).forEach(k => {
@@ -575,7 +654,12 @@ footer b { color: var(--ink); font-weight: 600; }
     const list = document.getElementById("passlist");
     list.innerHTML = "";
     let nSmall = 0;
-    dets.forEach(det => {
+    const nCand = dets.filter(d => d.cat === "ship").length;
+    const shown = dets.filter(d => d.cat !== "ship" || candidateShown(d));
+    const nShown = shown.filter(d => d.cat === "ship").length;
+    const filtering = document.getElementById("f-cand").value !== "all" || document.getElementById("f-large").checked || document.getElementById("f-cand-rv").value !== "all";
+    setText("cand-count", nShown === nCand ? "" : `${nShown} of ${nCand} radar candidates on this pass match the filters (map and list).`);
+    shown.forEach(det => {
       const c = CAT[det.cat];
       let color = css(c.color), dash = null;
       if (det.cat === "ship") {
@@ -606,6 +690,7 @@ footer b { color: var(--ink); font-weight: 600; }
       mk.addTo(g);
       if (det.cat === "shore") return;
       if (det.cat === "small") { nSmall++; return; }
+      if (det.cat !== "ship" && filtering) return;
       const li = document.createElement("li");
       const b = document.createElement("button");
       b.className = "row";
@@ -623,7 +708,9 @@ footer b { color: var(--ink); font-weight: 600; }
       li.appendChild(b);
       list.appendChild(li);
     });
-    if (!list.children.length) list.innerHTML = '<li class="t2" style="color:var(--muted)">No vessels detected at sea on this pass.</li>';
+    if (!list.children.length) list.innerHTML = nCand && !nShown
+      ? '<li class="t2" style="color:var(--muted)">No radar candidate on this pass matches the filters.</li>'
+      : '<li class="t2" style="color:var(--muted)">No vessels detected at sea on this pass.</li>';
     if (nSmall) {
       const li = document.createElement("li");
       li.className = "evt";
@@ -719,7 +806,7 @@ footer b { color: var(--ink); font-weight: 600; }
     setText("st-ais", m.cov === "none" ? "–" : (nU ? `${nA}+${nU}` : `${nA}`));
     setText("st-ais-l", m.cov === "dma" ? (nU ? "identified (+ ambiguous)" : "identified by AIS") : nU ? "with AIS (exact + nearby)" : "with AIS");
     setText("st-dark", m.cov === "full" || m.cov === "gfw" || m.cov === "dma" ? nD : "–");
-    setText("st-dark-l", m.cov === "full" || m.cov === "gfw" || m.cov === "dma" ? "vessels with no AIS" : "dark: not checkable");
+    setText("st-dark-l", m.cov === "full" || m.cov === "gfw" || m.cov === "dma" ? "unassociated" : "not checkable");
     const note = document.getElementById("pass-ais-note");
     document.querySelectorAll(".legend .lg").forEach(b => { b.textContent = m.cov === "dma" ? b.dataset.dma : b.dataset.gfw; });
     if (m.cov === "dma") {
@@ -920,7 +1007,7 @@ footer b { color: var(--ink); font-weight: 600; }
   }
   let AREAS = [];
   let region = null;
-  let drawn = null, pollTimer = null;
+  let drawn = null, pollTimer = null, areaBounds = null, vesselLayer = null, pendingFollowUp = null;
 
   async function loadRegion(key) {
     const area = AREAS.find(a => a.key === key) || AREAS[0];
@@ -928,6 +1015,7 @@ footer b { color: var(--ink); font-weight: 600; }
     SCOPE = `area:${area.key}`;
     showArea(data, `areas/${area.key}/`, area.name, area.key);
     await loadReviews();
+    if (D.passes.length) drawPass();
     loadVessels(`areas/${area.key}/`);
   }
 
@@ -947,6 +1035,8 @@ footer b { color: var(--ink); font-weight: 600; }
     document.title = `Spotlight · ${name}`;
     const [w, s, e, n] = D.bbox;
     const bounds = L.latLngBounds([s, w], [n, e]);
+    areaBounds = bounds;
+    clearVesselOnMap(false);
     overlay.setBounds(bounds);
     map.setMaxBounds(null);
     requestAnimationFrame(() => { map.invalidateSize(); map.fitBounds(bounds, { animate: false }); map.setMaxBounds(bounds.pad(0.35)); });
@@ -1023,6 +1113,7 @@ footer b { color: var(--ink); font-weight: 600; }
   function startDrawing(h) {
     stop();
     clearDrawn();
+    pendingFollowUp = null;
     map.setMaxBounds(null);
     map.setMinZoom(3);
     map.dragging.disable();
@@ -1067,12 +1158,21 @@ footer b { color: var(--ink); font-weight: 600; }
     go.disabled = true;
     const body = { bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(x => +x.toFixed(4)),
                    start: document.getElementById("s-start").value, end: document.getElementById("s-end").value };
+    const fu = pendingFollowUp;
+    if (fu) body.name = fu.name.slice(0, 80);
     const r = await apiPost("api/searches", body);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       searchStatus(typeof j.detail === "string" ? j.detail : "The search could not start. Check the area and dates.");
       go.disabled = false;
       return;
+    }
+    if (fu) {
+      const [wk, hk] = areaKm(b);
+      await apiPost("api/reviews", { scope: fu.scope, subject_kind: fu.kind, subject_id: fu.id, decision: "needs_more_evidence",
+        note: `Follow-up search ${j.id}: ${wk.toFixed(0)} × ${hk.toFixed(0)} km around ${pos(b.getCenter().lat, b.getCenter().lng)}, ${body.start} to ${body.end}. Question: ${fu.question}` }).catch(() => null);
+      try { localStorage.setItem(`spotlight-followup-${j.id}`, JSON.stringify({ question: fu.question, parent: fu.parentLabel })); } catch (e) {}
+      pendingFollowUp = null;
     }
     location.hash = `search-${j.id}`;
   }
@@ -1090,8 +1190,12 @@ footer b { color: var(--ink); font-weight: 600; }
       SCOPE = `search:${id}`;
       showArea(data, `${BASE}searches/${id}/`, s.name, null);
       await loadReviews();
+      if (D.passes.length) drawPass();
       loadVessels(`${BASE}searches/${id}/`);
-      searchStatus(`Search ${s.name}, ${s.start} to ${s.end}: ${data.passes.length} radar passes.`);
+      let fu = null;
+      try { fu = JSON.parse(localStorage.getItem(`spotlight-followup-${id}`) || "null"); } catch (e) {}
+      searchStatus(`Search ${s.name}, ${s.start} to ${s.end}: ${data.passes.length} radar passes.` +
+        (fu ? ` Follow-up of ${fu.parent}. Question: ${fu.question} A follow-up search shows what the radar saw here; it does not track the earlier ship.` : ""));
       return;
     }
     const pass = s.passes_total ? `, pass ${s.passes_done} of ${s.passes_total}` : "";
@@ -1154,8 +1258,23 @@ footer b { color: var(--ink); font-weight: 600; }
     setText("vessels-note", `${c.vessels_returned} ${c.denominator}. Discovery in ${c.period[0]} – ${c.period[1]}: ${disc}. ` +
       `${c.vessels_profiled} profiled with history ${c.history_window[0]} – ${c.history_window[1]}${c.truncated ? " (tankers first; the rest were not profiled)" : ""}. ` +
       `None of these vessels is linked to a radar candidate.`);
-    const only = document.getElementById("tankers-only").checked;
-    c.vessels.filter(v => !only || v.is_tanker).forEach(v => {
+    const q = document.getElementById("fv-q").value.trim().toLowerCase();
+    const ty = document.getElementById("fv-type").value, st = document.getElementById("fv-status").value, rv = document.getElementById("fv-rv").value;
+    const shown = c.vessels.filter(v => {
+      if (ty === "tanker" && !v.is_tanker) return false;
+      if (ty === "other" && (v.is_tanker || !v.type)) return false;
+      if (ty === "unknown" && v.type) return false;
+      if (st !== "all" && v.disposition !== st) return false;
+      if (rv !== "all" && lastDecision("vessel", v.id) !== rv) return false;
+      if (q) {
+        const hay = [v.name, v.imo, v.mmsi, v.callsign, ...(v.claims || []).flatMap(k => [k.name, k.imo, k.mmsi])].filter(Boolean).join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    setText("vessel-count", `${shown.length} of ${c.vessels.length} profiled vessels shown.`);
+    if (!shown.length) list.innerHTML = '<li class="t2" style="color:var(--muted)">No named vessel matches the filters.</li>';
+    shown.forEach(v => {
       const li = document.createElement("li"), b = document.createElement("button");
       b.className = "row";
       b.innerHTML = `<span class="dot" style="background:${css(v.is_tanker ? "--accent" : "--oneoff")}"></span>
@@ -1181,6 +1300,110 @@ footer b { color: var(--ink); font-weight: 600; }
     return `<h3>Analyst decision</h3><div class="review" data-kind="${kind}" data-id="${esc(id)}">${history}${form}</div>`;
   }
 
+  const isoDay = t => (t || "").slice(0, 10);
+  const shortDay = t => t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "?";
+  const addDays = (d, k) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
+
+  function clearVesselOnMap(refit) {
+    if (vesselLayer) { vesselLayer.remove(); vesselLayer = null; }
+    document.getElementById("focusbar").hidden = true;
+    if (refit && areaBounds) {
+      map.setMinZoom(7);
+      map.fitBounds(areaBounds, { animate: !reduced });
+      map.setMaxBounds(areaBounds.pad(0.35));
+    }
+  }
+
+  function showVesselOnMap(id) {
+    const v = VESSELS && VESSELS.vessels.find(x => x.id === id);
+    if (!v) return;
+    clearVesselOnMap(false);
+    const evs = v.events.filter(e => e.position && e.position.lat != null && e.position.lon != null)
+      .sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+    if (!evs.length) return;
+    const p0 = VESSELS.period[0], p1end = addDays(VESSELS.period[1], 1);
+    const places = new Map();
+    evs.forEach((e, k) => {
+      const key = e.kind === "port_visit" && e.port ? `port:${e.port}` : `${e.kind}:${e.position.lat.toFixed(2)},${e.position.lon.toFixed(2)}`;
+      if (!places.has(key)) places.set(key, { lat: e.position.lat, lon: e.position.lon, items: [] });
+      places.get(key).items.push({ n: k + 1, e, inPeriod: (e.start || "") < p1end && (e.end || "9999") >= p0 });
+    });
+    vesselLayer = L.layerGroup().addTo(map);
+    places.forEach(pl => {
+      const now = pl.items.some(x => x.inPeriod), first = pl.items[0].e;
+      const col = css(now ? "--accent" : "--muted");
+      const what = first.kind === "port_visit" ? (first.port || "unnamed anchorage") : (kindName[first.kind] || first.kind);
+      const label = `${pl.items.map(x => x.n).join(", ")} · ${what}`;
+      const rows = pl.items.map(x => `<tr><td class="mono">${x.n}</td><td>${esc(kindName[x.e.kind] || x.e.kind)}${x.e.port ? " " + esc(x.e.port) : ""}${x.e.port_country ? ` (${esc(x.e.port_country)})` : ""}</td>` +
+        `<td class="mono">${esc(day(x.e.start))} – ${esc(day(x.e.end))}</td></tr>`).join("");
+      L.circleMarker([pl.lat, pl.lon], { radius: 7, color: col, weight: 2.2, fillColor: col, fillOpacity: now ? 0.45 : 0.15 })
+        .bindTooltip(esc(label), { permanent: true, direction: "right", offset: [8, 0], className: "portlabel" + (now ? "" : " old") })
+        .bindPopup(`<div class="pop"><h3>${esc(v.name || "Vessel")}: ${esc(what)}</h3><table>${rows}</table>
+          <p class="why">Global Fishing Watch event, inferred from AIS. The point is the event's representative position (for port visits, the anchorage), not where the ship was at a given minute. Movement between events is unknown, so no route is drawn.</p></div>`, { maxWidth: 360 })
+        .addTo(vesselLayer);
+    });
+    const b = L.latLngBounds(evs.map(e => [e.position.lat, e.position.lon]));
+    if (areaBounds) b.extend(areaBounds);
+    map.setMaxBounds(null);
+    map.setMinZoom(2);
+    map.fitBounds(b, { padding: [40, 40], maxZoom: 12, animate: !reduced });
+    const nNow = [...places.values()].reduce((a, pl) => a + pl.items.filter(x => x.inPeriod).length, 0);
+    document.getElementById("focus-text").innerHTML = `<b>${esc(v.name || "Vessel")}</b>: ${evs.length} dated events from ${esc(VESSELS.history_window[0])} to ${esc(VESSELS.history_window[1])}, numbered in time order ` +
+      `(${nNow} in the searched period, bright; earlier or later ones grey). Points are anchorages or representative event positions. No route is drawn: movement between them is unknown.`;
+    document.getElementById("focusbar").hidden = false;
+    document.getElementById("case").close();
+  }
+
+  // Follow-up search: a bounded area and period around one observation or event, with an explicit question.
+  const FOLLOW = {};
+  function followUpBlock(ctx) {
+    if (!API) return `<h3>Investigate</h3><p>Preparing a follow-up search needs the live Spotlight service. This published page shows saved results only and starts no new analysis.</p>`;
+    FOLLOW[ctx.key] = ctx;
+    const maxHalf = Math.floor((API.max_days - 1) / 2);
+    return `<h3>Investigate</h3><div class="inv" data-fu="${esc(ctx.key)}">
+      <p>Prepares a new search of a small area and period around ${esc(ctx.where)} and records the question on this case. It searches only that area and period: it does not track the ship${ctx.kind === "vessel" ? "" : ", and a candidate found there later is not automatically the same object"}.</p>
+      <textarea id="fu-q" aria-label="Question for the follow-up search">${esc(ctx.question)}</textarea>
+      <div class="grid2">
+        <label>Area <input type="number" id="fu-side" min="${API.min_side_km}" max="${API.max_side_km}" value="${Math.min(ctx.side, API.max_side_km)}"> km a side</label>
+        <label>Days before and after <input type="number" id="fu-days" min="0" max="${maxHalf}" value="${Math.min(ctx.days, maxHalf)}"></label>
+        <button class="btn primary" type="button" data-fu-go="${esc(ctx.key)}">Prepare follow-up search</button>
+      </div>
+      <p style="margin:0">Search window is limited to ${esc(API.first_day)} – ${esc(API.last_day)} and ${API.max_days} days; you can still adjust the area and dates on the map before pressing Search.</p></div>`;
+  }
+
+  function prepareFollowUp(key) {
+    const ctx = FOLLOW[key];
+    if (!ctx || !API) return;
+    const side = Math.max(API.min_side_km, Math.min(API.max_side_km, Number(document.getElementById("fu-side").value) || ctx.side));
+    const days = Math.max(0, Math.min(Math.floor((API.max_days - 1) / 2), Math.round(Number(document.getElementById("fu-days").value) || 0)));
+    const question = document.getElementById("fu-q").value.trim() || ctx.question;
+    const dLat = side / 2 / 111.32, dLon = side / 2 / (111.32 * Math.cos(ctx.lat * Math.PI / 180));
+    const b = L.latLngBounds([ctx.lat - dLat, ctx.lon - dLon], [ctx.lat + dLat, ctx.lon + dLon]);
+    let start = addDays(ctx.from, -days), end = addDays(ctx.to, days);
+    if (start < API.first_day) start = API.first_day;
+    if (end > API.last_day) end = API.last_day;
+    while ((new Date(end) - new Date(start)) / 864e5 + 1 > API.max_days) end = addDays(end, -1);
+    document.getElementById("case").close();
+    clearVesselOnMap(false);
+    stop();
+    clearDrawn();
+    map.setMaxBounds(null);
+    map.setMinZoom(3);
+    drawn = L.rectangle(b, { color: css("--accent"), weight: 2, fillOpacity: 0.08 }).addTo(map);
+    addHandles(API);
+    document.getElementById("s-start").value = start;
+    document.getElementById("s-end").value = end;
+    pendingFollowUp = { name: `Follow-up: ${ctx.short}`, question, scope: SCOPE, kind: ctx.kind, id: ctx.id, parentLabel: ctx.parentLabel };
+    map.fitBounds(b.pad(0.6), { animate: !reduced });
+    if (start > end) {
+      searchStatus(`This ${ctx.kind === "vessel" ? "event" : "observation"} is outside the searchable dates (${API.first_day} – ${API.last_day}), so no follow-up search can run.`);
+      document.getElementById("s-go").disabled = true;
+      return;
+    }
+    if (checkArea(API)) searchStatus(`Follow-up prepared: ${question} Area ${side} × ${side} km, ${start} to ${end}. Adjust if needed and press Search. Starting it records "evidence requested" with this question on the case.`);
+    document.getElementById("searchbox").scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }
+
   function openCase(title, html) {
     setText("case-title", title);
     document.getElementById("case-body").innerHTML = html;
@@ -1190,7 +1413,18 @@ footer b { color: var(--ink); font-weight: 600; }
 
   function openVessel(v) {
     const claims = v.claims.map(c => `<tr><td>${esc(c.name || "")}</td><td class="mono">${esc(c.imo || "")}</td><td class="mono">${esc(c.mmsi || "")}</td><td>${esc(c.flag || "")}</td><td class="mono">${esc(day(c.from))} – ${esc(day(c.to))}</td><td>${esc(c.source)}</td></tr>`).join("");
-    const events = v.events.map(e => `<tr><td class="mono">${esc(day(e.start))}<br>${esc(day(e.end))}</td><td>${esc(kindName[e.kind] || e.kind)}</td>
+    const evKey = e => `ev:${v.id}:${e.id}`;
+    v.events.forEach(e => {
+      if (!e.position || e.position.lat == null) return;
+      const place = e.kind === "port_visit" ? (e.port || "an unnamed anchorage") : `the ${(kindName[e.kind] || e.kind).toLowerCase()} position`;
+      FOLLOW[evKey(e)] = { key: evKey(e), kind: "vessel", id: v.id, lat: e.position.lat, lon: e.position.lon,
+        from: isoDay(e.start), to: isoDay(e.end || e.start), side: 20, days: 1,
+        where: `${place} (${shortDay(e.start)} – ${shortDay(e.end)})`,
+        short: `${v.name || "vessel"} at ${e.port || kindName[e.kind] || e.kind} ${isoDay(e.start)}`,
+        parentLabel: `${v.name || "a named vessel"} (${kindName[e.kind] || e.kind}${e.port ? " " + e.port : ""}, ${isoDay(e.start)})`,
+        question: `Which radar candidates were near ${place} while ${v.name || "this vessel"} was reported there (${day(e.start)} – ${day(e.end)} UTC), and can any of them be linked to it with identified positions?` };
+    });
+    const events = v.events.map(e => `<tr><td class="mono">${esc(day(e.start))}<br>${esc(day(e.end))}</td><td>${esc(kindName[e.kind] || e.kind)}${API && FOLLOW[evKey(e)] ? `<br><button class="btn small" type="button" data-fu-open="${esc(evKey(e))}">Investigate</button>` : ""}</td>
       <td>${esc(e.port || "")}${e.port_country ? ` (${esc(e.port_country)})` : ""}${e.other_vessel ? `with ${esc(e.other_vessel.name || e.other_vessel.id)}` : ""}</td>
       <td class="mono">${e.hours != null ? Number(e.hours).toFixed(1) + " h" : ""}</td>
       <td>${e.kind === "gap" && e.intentional_disabling ? "GFW: likely intentional disabling" : ""}${e.confidence != null ? `confidence ${esc(e.confidence)}` : ""}</td></tr>`).join("");
@@ -1206,6 +1440,8 @@ footer b { color: var(--ink); font-weight: 600; }
       <p>Last sourced port before ${esc(VESSELS.period[0])}: ${lp ? `<b>${esc(lp.port)}</b>${lp.country ? ` (${esc(lp.country)})` : ""}, ${esc(day(lp.start))} – ${esc(day(lp.end))}` : "none in the searched history"}.
       Next sourced port after ${esc(VESSELS.period[1])}: ${np ? `<b>${esc(np.port)}</b>${np.country ? ` (${esc(np.country)})` : ""}, from ${esc(day(np.start))}` : "none yet in the searched history"}.
       Movement between ports is unknown: no track is drawn. Port visits are inferred by GFW from AIS around anchorages.</p>
+      ${v.events.some(e => e.position && e.position.lat != null) ? `<p><button class="btn" type="button" data-vmap="${esc(v.id)}">Show dated events on the map</button></p>` : ""}
+      <div id="fu-slot"></div>
       <h3>Events ${esc(VESSELS.history_window[0])} – ${esc(VESSELS.history_window[1])} (Global Fishing Watch)</h3>
       <table><tr><th>Start / end (UTC)</th><th>Event</th><th>Place</th><th>Duration</th><th>Note</th></tr>${events || "<tr><td colspan=5>No events returned.</td></tr>"}</table>
       <p style="margin-top:6px">Event and anchorage positions are representative points, not this vessel's position at a radar image time. This vessel is not linked to any radar candidate.</p>
@@ -1222,12 +1458,31 @@ footer b { color: var(--ink); font-weight: 600; }
         : det.dma.state === "ambiguous" ? "Two AIS ships are nearly as close: compare their lengths and headings with the radar return, or request VTS records for the minute of the pass."
         : "Identified from the ship's own AIS. Its claims (name, type, destination) are self-reported: check them against the registry, port calls and the named vessels list.")
         : det.gfw && (det.gfw.s === "lead") ? "Identity is unresolved and no compatible AIS presence was returned. Request identified minute-level AIS or VTS positions around the image time and the anchorage or berth log for this area." : "Identity is unresolved: aggregated AIS presence cannot name this object. Request identified positions around the image time if this candidate matters."}</div>
+      ${followUpBlock({ key: "cand:" + id, kind: "radar_candidate", id, lat: det.lat, lon: det.lon,
+        from: isoDay(D.passes.find(p => p.id === det.p).t), to: isoDay(D.passes.find(p => p.id === det.p).t), side: 20, days: 2,
+        where: `this candidate (${pos(det.lat, det.lon)}, ${fmtFull(D.passes.find(p => p.id === det.p).ts)})`,
+        short: `${vesselLabel(det)} ${isoDay(D.passes.find(p => p.id === det.p).t)} ${det.lat.toFixed(3)},${det.lon.toFixed(3)}`,
+        parentLabel: `${vesselLabel(det).toLowerCase()} at ${pos(det.lat, det.lon)} on ${fmtFull(D.passes.find(p => p.id === det.p).ts)}`,
+        question: det.dma && det.dma.state === "supported" && det.dma.ship
+          ? `${det.dma.ship.name || "MMSI " + det.dma.ship.mmsi} was identified here from its own AIS at ${fmtFull(D.passes.find(p => p.id === det.p).ts).replace(/Z$/, " UTC")}. Where was it on the passes before and after, and do its registry, port calls and declared destination agree?`
+          : `Who was at ${pos(det.lat, det.lon)} at ${fmtFull(D.passes.find(p => p.id === det.p).ts).replace(/Z$/, " UTC")}? Look for this object on the passes before and after, and for identified positions around the image time.` })}
       ${reviewBlock("radar_candidate", id)}`);
   }
 
   document.addEventListener("click", async ev => {
     const cand = ev.target.closest("[data-cand]");
     if (cand) { openCandidate(cand.dataset.cand); return; }
+    const vm = ev.target.closest("[data-vmap]");
+    if (vm) { showVesselOnMap(vm.dataset.vmap); return; }
+    const fo = ev.target.closest("[data-fu-open]");
+    if (fo) {
+      const slot = document.getElementById("fu-slot");
+      slot.innerHTML = followUpBlock(FOLLOW[fo.dataset.fuOpen]);
+      slot.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+      return;
+    }
+    const fg = ev.target.closest("[data-fu-go]");
+    if (fg) { prepareFollowUp(fg.dataset.fuGo); return; }
     if (ev.target.closest("#case-close")) { document.getElementById("case").close(); return; }
     const rv = ev.target.closest("[data-rv]");
     if (!rv || !API) return;
@@ -1239,6 +1494,7 @@ footer b { color: var(--ink); font-weight: 600; }
     rv.disabled = false;
     if (!r.ok) { alert("The decision could not be saved."); return; }
     REVIEWS.push(await r.json());
+    if (VESSELS) renderVessels();
     const fresh = document.createElement("div");
     fresh.innerHTML = reviewBlock(box.dataset.kind, box.dataset.id);
     box.parentElement.replaceChild(fresh.querySelector(".review"), box);
@@ -1300,7 +1556,9 @@ footer b { color: var(--ink); font-weight: 600; }
     if (health && runtime.api) note.textContent = "Live search runs on the team's Spotlight service." + (health.key_required ? " Starting a search or recording a decision asks for the demo key." : "");
     else if (!health && runtime.api) note.textContent = "Published view: the live Spotlight service is offline, so only the precomputed areas are shown.";
     note.hidden = !!health && !runtime.api;
-    document.getElementById("tankers-only").addEventListener("change", renderVessels);
+    ["fv-q", "fv-type", "fv-status", "fv-rv"].forEach(id => document.getElementById(id).addEventListener("input", renderVessels));
+    ["f-cand", "f-large", "f-cand-rv"].forEach(id => document.getElementById(id).addEventListener("change", () => { if (D && D.passes.length) drawPass(); }));
+    document.getElementById("focus-clear").addEventListener("click", () => clearVesselOnMap(true));
     if (health) setupSearch(health);
     window.addEventListener("hashchange", () => {
       const k = location.hash.slice(1);
