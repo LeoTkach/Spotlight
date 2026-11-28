@@ -13,7 +13,7 @@ import known_objects as ko
 import ship_detect as sd
 
 COLS = ["id", "status", "lat", "lon", "pixels", "length_m_est", "peak_vv_db", "dist_to_land_m",
-        "pair_with", "known", "status_detector"]
+        "pair_with", "known", "status_detector", "vh_contrast_db", "ghost_db", "axis_deg", "elong"]
 
 
 def series_files(area, start, end):
