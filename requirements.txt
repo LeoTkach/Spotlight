@@ -7,3 +7,4 @@ pillow==13.0.0
 pystac-client==0.9.1
 planetary-computer==1.0.0
 requests==2.34.2
+pycountry==26.2.16

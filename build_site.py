@@ -26,7 +26,9 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
 import known_objects as ko
+import pycountry
 import run_series as rs
+import sentinel2 as s2
 import ship_detect as sd
 
 PAGE_DIR = "site"
@@ -59,14 +61,20 @@ def render(src_path_or_url, out_jpg, land_merc, bbox):
     Image.fromarray((rgb * 255).astype("uint8")).save(out_jpg, quality=72, optimize=True)
 
 
+def flag_info(iso3):
+    c = pycountry.countries.get(alpha_3=iso3) if iso3 else None
+    return {"flag_name": getattr(c, "common_name", None) or c.name, "flag2": c.alpha_2} if c else {}
+
+
 def stamp_to_iso(stamp):
     return datetime.strptime(stamp, "%Y-%m-%dT%H%M%S").replace(tzinfo=timezone.utc).isoformat()
 
 
-def build_area(area, start, end, with_images=True):
-    """Map data and radar images of the area's passes from start to end (YYYY-MM-DD)."""
+def build_area(area, start, end, with_images=True, site_dir=None, optical=True):
+    """Map data and radar images of the area's passes from start to end (YYYY-MM-DD), written to
+    site_dir (default site/areas/<key>/). Returns the map data."""
     bbox = list(area.bbox)
-    SITE = os.path.join(AREAS_DIR, area.key)
+    SITE = site_dir or os.path.join(AREAS_DIR, area.key)
     os.makedirs(f"{SITE}/img", exist_ok=True)
     cat = sd.open_catalog()
     tr, shape = merc_grid(bbox)
@@ -93,8 +101,11 @@ def build_area(area, start, end, with_images=True):
         mt = matches.get(stamp)
         if mt:
             passes[-1]["gfw"] = {}
-            passes[-1]["ais_only"] = mt["ais_only"]
+            passes[-1]["ais_only"] = [{**x, **flag_info(x["flag"])} for x in mt["ais_only"]
+                                      if area.contains(x["lat"], x["lon"])]
         for r in rows:
+            if not area.contains(float(r["lat"]), float(r["lon"])):
+                continue
             det = {"p": stamp, "lat": round(float(r["lat"]), 5), "lon": round(float(r["lon"]), 5),
                    "len": int(float(r["length_m_est"])), "db": round(float(r["peak_vv_db"]), 1),
                    "land_m": int(float(r["dist_to_land_m"])), "status": r["status"]}
@@ -107,8 +118,13 @@ def build_area(area, start, end, with_images=True):
                     m = g.get("m")
                     det["gfw"] = {"s": "lead" if not m else ("ais" if m["conf"] == "sure" else "unclear"),
                                   "flag": m["flag"] if m else "", "dist": m["dist"] if m else None,
-                                  "still": m["still"] if m else None, "speed": m["speed"] if m else None}
+                                  "still": m["still"] if m else None, "speed": m["speed"] if m else None,
+                                  "reach": m["reach"] if m else None, "names": m.get("names", []) if m else [],
+                                  "gap_min": mt.get("gap_min"), **(flag_info(m["flag"]) if m else {})}
             detections.append(det)
+
+    if optical and with_images:
+        add_optical(detections, cat, bbox, start, end, SITE)
 
     data = {
         "key": area.key,
@@ -118,12 +134,29 @@ def build_area(area, start, end, with_images=True):
         "generated": datetime.now(timezone.utc).isoformat(timespec="minutes"),
         "passes": passes,
         "detections": detections,
-        "known": ko.load(area),
+        "known": [k for k in ko.load(area) if area.contains(k["lat"], k["lon"])],
     }
     with open(f"{SITE}/data.json", "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
     print(f"data.json: {len(passes)} passes, {len(detections)} detections "
           f"({os.path.getsize(f'{SITE}/data.json') // 1024} KB)")
+    return data
+
+
+def add_optical(detections, cat, bbox, start, end, site):
+    """Sentinel-2 close-ups for ships without AIS and for large ships."""
+    targets = [d for d in detections if d["status"] == "ship" and
+               ((d.get("gfw") or {}).get("s") == "lead" or (d["len"] >= 150 and d["db"] >= 5))]
+    if not targets:
+        return
+    items = s2.scenes(cat, bbox, start, end)
+    os.makedirs(os.path.join(site, "s2"), exist_ok=True)
+    for i, d in enumerate(targets):
+        rel = f"s2/{d['p']}_{i}.jpg"
+        t = datetime.fromisoformat(stamp_to_iso(d["p"]))
+        meta = s2.chip(items, d["lat"], d["lon"], t, os.path.join(site, rel))
+        d["s2"] = {**meta, "img": rel} if meta else {"none": True}
+    print(f"Sentinel-2: {sum('img' in d['s2'] for d in targets)} of {len(targets)} ships had a clear image", flush=True)
 
 
 def write_index():
