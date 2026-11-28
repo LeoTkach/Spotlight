@@ -1,0 +1,115 @@
+"""HTTP API: start a search for an area and period, follow it, get its map data."""
+
+import math
+import os
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timedelta, timezone
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from redis import Redis
+from rq import Callback, Queue
+
+from server import db
+
+MAX_SIDE_KM = 60
+MIN_SIDE_KM = 2
+MAX_DAYS = 14
+FIRST_DAY = date(2017, 1, 1)
+AIS_DELAY_DAYS = 4
+
+redis = Redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
+queue = Queue("searches", connection=redis)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    db.init_schema()
+    yield
+
+
+app = FastAPI(title="Spotlight API", lifespan=lifespan)
+
+
+class SearchIn(BaseModel):
+    bbox: list[float] = Field(min_length=4, max_length=4, description="west, south, east, north")
+    start: date
+    end: date
+    name: str | None = Field(default=None, max_length=80)
+
+
+def side_km(bbox):
+    w, s, e, n = bbox
+    return (e - w) * 111.32 * math.cos(math.radians((s + n) / 2)), (n - s) * 111.32
+
+
+def check(req):
+    w, s, e, n = req.bbox
+    if not (-180 <= w < e <= 180 and -85 <= s < n <= 85):
+        raise HTTPException(422, "The area must be west < east and south < north, in degrees.")
+    wk, hk = side_km(req.bbox)
+    if max(wk, hk) > MAX_SIDE_KM or min(wk, hk) < MIN_SIDE_KM:
+        raise HTTPException(422, f"Each side of the area must be {MIN_SIDE_KM}-{MAX_SIDE_KM} km "
+                                 f"(this one is {wk:.0f} x {hk:.0f} km).")
+    last_day = datetime.now(timezone.utc).date() - timedelta(days=AIS_DELAY_DAYS)
+    if req.start > req.end:
+        raise HTTPException(422, "The start date must not be after the end date.")
+    if req.start < FIRST_DAY:
+        raise HTTPException(422, f"Radar images start on {FIRST_DAY}.")
+    if req.end > last_day:
+        raise HTTPException(422, f"AIS arrives about {AIS_DELAY_DAYS} days late: the last day you can "
+                                 f"search is {last_day}.")
+    if (req.end - req.start).days + 1 > MAX_DAYS:
+        raise HTTPException(422, f"Search at most {MAX_DAYS} days at a time.")
+
+
+def public(s):
+    return {"id": s["id"], "name": s["name"], "bbox": [s["w"], s["s"], s["e"], s["n"]],
+            "start": s["start_date"].isoformat(), "end": s["end_date"].isoformat(),
+            **{k: s[k] for k in ("status", "step", "passes_done", "passes_total", "error") if k in s}}
+
+
+@app.post("/api/searches", status_code=201)
+def create_search(req: SearchIn):
+    check(req)
+    bbox = [round(x, 4) for x in req.bbox]
+    existing = db.find_search(bbox, req.start, req.end)
+    if existing:
+        return {"id": existing}
+    lat, lon = (bbox[1] + bbox[3]) / 2, (bbox[0] + bbox[2]) / 2
+    name = req.name or f"{abs(lat):.2f}°{'N' if lat >= 0 else 'S'} {abs(lon):.2f}°{'E' if lon >= 0 else 'W'}"
+    search_id = db.create_search(name, bbox, req.start, req.end)
+    queue.enqueue("server.jobs.run_search", search_id, job_timeout="2h", job_id=f"search-{search_id}",
+                  on_failure=Callback(db.mark_failed))
+    return {"id": search_id}
+
+
+@app.get("/api/searches")
+def list_searches():
+    return [public(s) for s in db.recent_searches()]
+
+
+@app.get("/api/searches/{search_id}")
+def get_search(search_id: int):
+    s = db.get_search(search_id)
+    if not s:
+        raise HTTPException(404, "No such search.")
+    return public(s)
+
+
+@app.get("/api/searches/{search_id}/data")
+def get_data(search_id: int):
+    s = db.get_search(search_id)
+    if not s:
+        raise HTTPException(404, "No such search.")
+    if s["status"] != "done":
+        raise HTTPException(409, f"The search is {s['status']}.")
+    return db.get_results(search_id)
+
+
+@app.get("/api/health")
+def health():
+    db.ping()
+    redis.ping()
+    return {"ok": True, "last_day": (datetime.now(timezone.utc).date() - timedelta(days=AIS_DELAY_DAYS)).isoformat(),
+            "max_side_km": MAX_SIDE_KM, "min_side_km": MIN_SIDE_KM, "max_days": MAX_DAYS, "first_day": FIRST_DAY.isoformat()}
