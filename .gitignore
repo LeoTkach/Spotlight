@@ -17,3 +17,6 @@ site/.leaflet.min.css
 site/**/ais.json
 
 .DS_Store
+
+# Local Claude Code settings
+.claude/
