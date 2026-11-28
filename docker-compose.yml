@@ -1,0 +1,80 @@
+x-app-env: &app-env
+  DATABASE_URL: postgresql://spotlight:${DB_PASSWORD:?set DB_PASSWORD in .env}@db:5432/spotlight
+  REDIS_URL: redis://redis:6379/0
+  SEARCHES_DIR: /app/searches
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro
+      - searches:/srv/searches:ro
+      - caddy_data:/data
+    depends_on:
+      - api
+
+  api:
+    build: .
+    restart: unless-stopped
+    command: uvicorn server.api:app --host 0.0.0.0 --port 8000
+    env_file: .env
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: rq worker searches --url redis://redis:6379/0
+    env_file: .env
+    environment: *app-env
+    volumes:
+      - searches:/app/searches
+      - output:/app/output
+    mem_limit: 3g
+    deploy:
+      replicas: 2
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+
+  db:
+    image: postgis/postgis:16-3.4
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: spotlight
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: spotlight
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spotlight"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  searches:
+  output:
+  redis_data:
+  db_data:
+  caddy_data:

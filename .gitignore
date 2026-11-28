@@ -20,3 +20,6 @@ site/**/ais.json
 
 # Local Claude Code settings
 .claude/
+
+# Search results of a local worker
+searches/

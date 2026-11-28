@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+.claude
+output
+site
+flypix
+validation
+case_studies
+**/__pycache__
+*.tif
