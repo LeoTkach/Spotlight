@@ -1,0 +1,9 @@
+numpy==2.5.5
+scipy==1.18.1
+rasterio==1.5.2
+shapely==2.2.0
+matplotlib==3.11.2
+pillow==13.0.0
+pystac-client==0.9.1
+planetary-computer==1.0.0
+requests==2.34.2
