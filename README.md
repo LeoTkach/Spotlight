@@ -71,12 +71,41 @@ Steps: `known` (lighthouses, buoys, islands), `detect` (ships on every pass), `a
 Downloaded data and intermediate results go to `output/<key>/` (not in git); map data and radar
 previews to `site/areas/<key>/`, listed in `site/areas/index.json` for the area switcher.
 
+## Web service
+
+Users draw an area on the map, pick dates and start a search. The page asks the API for progress
+every few seconds and shows the result when it is ready.
+
+| Service | What it does |
+|---|---|
+| `caddy` | HTTPS, serves the map (`site/`) and search results, passes `/api/` to the API |
+| `api` | FastAPI (`server/api.py`): start a search, its status and its map data |
+| `worker` | RQ worker (`server/jobs.py`): runs the pipeline for one search |
+| `redis` | Queue between the API and the worker |
+| `db` | PostgreSQL + PostGIS (`server/schema.sql`): searches, map data, detections |
+
+Limits: each side of the area 2-60 km, up to 14 days, from 2017 to 4 days ago (AIS delay).
+
+The worker processes the area widened by 5 km on every side and the map shows only the drawn
+area, so a ship just outside the edge still takes part in the AIS pairing.
+
+```bash
+cp .env.example .env        # set GFW_TOKEN and DB_PASSWORD; SITE_ADDRESS is your domain or :80
+docker compose up -d --build
+```
+
+The API is at `/api/health`, `/api/searches` and `/api/searches/<id>`.
+
 ## Data sources
 
 - Copernicus Sentinel-1 RTC via Microsoft Planetary Computer
 - ESA WorldCover 2021 (land mask and islands)
 - OpenStreetMap seamarks via the Overpass API
 - Global Fishing Watch API v3 (AIS presence by hour, flag and speed; about 4 days behind real time)
+- Global Fishing Watch port visits: names, flags and types of ships in nearby ports at the time of an
+  image, shown as candidates for a radar ship of the same flag (`gfw_presence.port_visits`)
+- Copernicus Sentinel-2 L2A via Microsoft Planetary Computer: a cloud-free optical close-up of ships
+  without AIS and of large ships, from within 36 hours of the radar image (`sentinel2.py`)
 
 ## Validation and case studies
 
