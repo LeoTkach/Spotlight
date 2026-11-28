@@ -1,278 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotlight</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /*LEAFLET_CSS*/
 </style>
 <style>
 :root {
-  --bg: #eef2f5;
-  --surface: #ffffff;
-  --surface-2: #f5f8fa;
-  --ink: #13202b;
-  --muted: #586977;
-  --line: #d3dce3;
-  --accent: #0a6a86;
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface-2: #f4f6f8;
+  --ink: #14212b;
+  --muted: #51606c;
+  --line: #d5dce2;
+  --control: #788693;
+  --accent: #0b4f75;
+  --accent-strong: #083c5a;
   --accent-ink: #ffffff;
-  --sea: #1a2630;
-  --ship: #ef5a2f;
-  --fixed: #3f86e0;
-  --buoy: #22b0c2;
-  --shore: #b8923e;
-  --stay: #d93b54;
-  --oneoff: #9aa7b2;
-  --ais: #2fae6b;
-  --focus: #0a6a86;
+  --accent-tint: #e6eff5;
+  --ais: #13794a;
+  --unassoc: #b3223a;
+  --ghost: #5c6b78;
+  --fixed: #2a62b8;
+  --buoy: #0d7785;
+  --casing: #ffffff;
+  --warn-bg: #fff6e0;
+  --warn-line: #b7791f;
+  --warn-ink: #7a4b00;
+  --sea: #d0cfd4;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --target: 44px;
+  --shadow-float: 0 2px 8px rgba(20, 33, 43, .18);
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0d141a; --surface: #131d25; --surface-2: #182530; --ink: #e5edf3; --muted: #8fa1af;
-    --line: #253540; --accent: #5cc0dc; --accent-ink: #062330; --sea: #0a1015; --focus: #5cc0dc;
-    --oneoff: #6f7f8c; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0d141a; --surface: #131d25; --surface-2: #182530; --ink: #e5edf3; --muted: #8fa1af;
-  --line: #253540; --accent: #5cc0dc; --accent-ink: #062330; --sea: #0a1015; --focus: #5cc0dc;
-  --oneoff: #6f7f8c; color-scheme: dark;
-}
-
 * { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px;
-  line-height: 1.45;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 14px 28px;
-}
-h1, h2, h3 { font-family: var(--font-head); text-wrap: balance; margin: 0; }
-button { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
-.label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/22px var(--font-body); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; text-wrap: balance; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--font-data); font-size: 13px; font-variant-numeric: tabular-nums; }
+.small { font-size: 13px; line-height: 18px; color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 3000; background: var(--bg); padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--radius-sm); }
+.skip:focus { left: 8px; }
+.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; }
 
-.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin-bottom: 12px; }
-.brand h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
-.brand p { margin: 2px 0 0; color: var(--muted); max-width: 62ch; }
-.passmeta { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; }
-.passmeta .big { font-family: var(--font-head); font-size: 20px; font-weight: 600; }
-.passmeta .mono { color: var(--muted); font-size: 12px; }
-.timenote { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--muted); }
-.timenote .t { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
-.timenote .t b { color: var(--ink); font-family: var(--font-data); font-variant-numeric: tabular-nums; font-weight: 600; }
-.timenote .gap { font-size: 12.5px; }
-.chip .sw.dot { border-style: dotted; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--target); padding: 0 14px; border: 1px solid var(--control); border-radius: var(--radius-sm); background: var(--bg); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--surface-2); border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+.btn:disabled { background: var(--surface-2); border-color: var(--line); color: var(--muted); cursor: default; }
+.btn.small { min-height: 32px; padding: 0 10px; font-size: 13px; color: var(--ink); }
+.btn.float { box-shadow: var(--shadow-float); }
+.iconbtn { display: inline-grid; place-items: center; width: var(--target); height: var(--target); flex: none; border: 1px solid var(--control); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; }
+.iconbtn:hover { background: var(--surface-2); border-color: var(--accent); }
+.iconbtn.plain { border-color: transparent; }
+.iconbtn svg.solid { width: 14px; height: 14px; fill: currentColor; }
+.linkbtn { border: 0; background: none; padding: 4px 0; color: var(--accent); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.linkbtn:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
+input[type="date"], input[type="search"], input[type="number"], select, textarea { border: 1px solid var(--control); border-radius: var(--radius-sm); background: var(--bg); padding: 0 8px; min-height: 36px; }
+textarea { width: 100%; min-height: 64px; padding: 8px; }
+input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); }
 
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
-@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-.mapwrap { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-#map { height: min(72vh, 760px); min-height: 380px; border-radius: 10px; background: var(--sea); border: 1px solid var(--line); }
+/* First screen: header, map with legend, passes */
+.work { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 520px; }
+.has-case .work { height: calc(100vh - 72px); height: calc(100dvh - 72px); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.top h1 { font-size: 22px; line-height: 28px; font-weight: 700; margin-right: 12px; }
+#case-name { font-weight: 600; min-width: 0; }
+#case-name span { font-weight: 400; color: var(--muted); margin-left: 8px; }
+.svc { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.svc::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--muted); }
+.svc.on::before { background: var(--ais); border-color: var(--ais); }
+.menu { position: relative; }
+.menu ul { position: absolute; top: calc(100% + 4px); left: 0; z-index: 2000; min-width: 280px; margin: 0; padding: 4px; list-style: none; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius-md); box-shadow: var(--shadow-float); }
+.menu li button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: none; text-align: left; cursor: pointer; }
+.menu li button:hover, .menu li button:focus-visible { background: var(--surface-2); }
+.menu li button[aria-checked="true"] { background: var(--accent-tint); }
+.menu li b { display: block; font-weight: 600; }
+
+.stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.has-case .stage { grid-template-columns: minmax(0, 1fr) 280px; }
+.mapbox { position: relative; min-width: 0; min-height: 0; }
+#map { position: absolute; inset: 0; background: var(--sea); }
 .leaflet-container { font-family: var(--font-body); background: var(--sea); }
+.leaflet-container img.leaflet-tile { mix-blend-mode: normal; }   /* plus-lighter leaves white seams on a light basemap */
+.leaflet-container.capturing, .leaflet-container.capturing .leaflet-interactive { cursor: crosshair; }
+.leaflet-container.capturing .leaflet-interactive, .leaflet-container.capturing .leaflet-marker-icon { pointer-events: none; }
+.leaflet-container.capturing { touch-action: none; }
+path.ring:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.leaflet-bar, .leaflet-touch .leaflet-bar { border: 1px solid var(--control); border-radius: var(--radius-sm); box-shadow: var(--shadow-float); }
+.leaflet-bar a, .leaflet-touch .leaflet-bar a { width: var(--target); height: var(--target); line-height: 42px; background: var(--bg); color: var(--ink); border-color: var(--line); }
+.leaflet-bar a:hover, .leaflet-bar a:focus { background: var(--surface-2); color: var(--ink); }
+.leaflet-container .leaflet-control-attribution { background: rgb(255 255 255 / .9); color: var(--muted); font-size: 11px; }
+.leaflet-container .leaflet-control-attribution a { color: var(--accent); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg); color: var(--ink); box-shadow: var(--shadow-float); }
+.leaflet-popup-content-wrapper { border-radius: var(--radius-md); }
+.leaflet-popup-content { margin: 12px; font-size: 13px; line-height: 18px; }
+.leaflet-popup-content h3 { font-size: 16px; line-height: 22px; margin-bottom: 4px; }
+.leaflet-popup-content td { padding: 2px 8px 2px 0; vertical-align: top; }
+.leaflet-popup-content p { margin: 8px 0 0; color: var(--muted); }
+.leaflet-tooltip.maplabel { background: var(--bg); color: var(--ink); border: 1px solid var(--control); border-radius: var(--radius-sm); box-shadow: none; padding: 0 6px; font: 600 12px/18px var(--font-body); }
+.leaflet-tooltip.maplabel.unassoc { color: var(--unassoc); border-color: var(--unassoc); }
+.leaflet-tooltip.maplabel.old { color: var(--muted); }
+.leaflet-tooltip.maplabel::before { display: none; }
+.far .leaflet-tooltip.shipname { display: none; }
+.handle { width: 16px; height: 16px; border: 2px solid var(--casing); border-radius: 2px; background: var(--accent); }
 
-.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--surface); cursor: pointer; font-size: 12.5px; user-select: none; }
-.chip input { position: absolute; opacity: 0; pointer-events: none; }
-.chip .sw { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; }
-.chip .sw.dash { border-style: dashed; }
-.chip .sws { display: inline-flex; gap: 3px; }
-.chip .sq { width: 10px; height: 10px; border: 2px solid var(--ais); border-radius: 2px; background: color-mix(in srgb, var(--ais) 55%, transparent); }
-.chip .sq.hollow { background: none; }
-.chip.off { opacity: .45; }
-.chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+#capture-btn { position: absolute; left: 12px; bottom: 12px; z-index: 1000; }
+#capture-hint { position: absolute; left: 12px; bottom: 64px; z-index: 1000; max-width: calc(100% - 24px); padding: 8px 12px; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius-sm); box-shadow: var(--shadow-float); font-size: 13px; line-height: 18px; }
+#back-area { position: absolute; right: 12px; top: 12px; z-index: 1000; }
+.capture { position: absolute; z-index: 1010; width: max-content; max-width: calc(100% - 16px); padding: 10px 12px; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius-md); box-shadow: var(--shadow-float); }
+.capture .row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.capture label { display: grid; gap: 2px; font-size: 13px; line-height: 18px; color: var(--muted); }
+.capture label input { color: var(--ink); font-size: 15px; min-height: var(--target); }
+.capture .size { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-bottom: 4px; font-weight: 600; }
+.capture .size .iconbtn { width: 32px; height: 32px; }
+.capture .size.bad span { color: var(--unassoc); }
+.capture .note { width: 0; min-width: 100%; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--muted); }
+.toasts { position: absolute; bottom: 32px; left: 50%; z-index: 1100; width: min(440px, calc(100% - 24px)); transform: translateX(-50%); pointer-events: none; }
+.toast { display: flex; align-items: flex-start; gap: 8px; padding: 10px 6px 10px 14px; border: 1px solid var(--warn-line); border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn-ink); box-shadow: var(--shadow-float); pointer-events: auto; }
+.toast span { flex: 1; padding: 5px 0; }
+.toast.info { border-color: var(--control); background: var(--bg); color: var(--ink); }
+.toast .iconbtn { width: 32px; height: 32px; background: none; color: inherit; }
+#hover { position: fixed; z-index: 2500; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 10px 12px; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius-md); box-shadow: var(--shadow-float); font-size: 13px; line-height: 18px; pointer-events: none; }
+#hover dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 6px 0 0; }
+#hover dt { color: var(--muted); }
+#hover dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+#hover p { color: var(--muted); }
+#hover .hint { margin-top: 6px; }
 
-.timeline { display: flex; align-items: stretch; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
-.tl-controls { display: flex; gap: 4px; align-items: center; }
-.iconbtn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; display: grid; place-items: center; }
-.iconbtn:hover { border-color: var(--accent); }
-.iconbtn svg { width: 14px; height: 14px; fill: currentColor; }
-.tl-track { display: flex; gap: 4px; overflow-x: auto; flex: 1; min-width: 0; padding-bottom: 2px; }
-.tl-pass { flex: 0 0 auto; min-width: 64px; border: 1px solid transparent; border-radius: 8px; background: var(--surface-2); cursor: pointer; padding: 5px 6px 6px; text-align: left; }
-.tl-pass:hover { border-color: var(--line); }
-.tl-pass[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.tl-pass .d { font-family: var(--font-head); font-weight: 600; font-size: 13px; display: block; }
-.tl-pass .h { font-family: var(--font-data); font-size: 10.5px; opacity: .8; display: block; }
-.tl-pass .segs { display: flex; gap: 1px; height: 5px; margin-top: 5px; }
-.tl-pass .segs i { display: block; height: 100%; border-radius: 1px; }
-.tl-pass .segs i[style*="width:0.0%"] { display: none; }
-.tl-pass[aria-pressed="true"] .segs { outline: 1px solid color-mix(in srgb, var(--accent-ink) 40%, transparent); outline-offset: 1px; border-radius: 2px; }
-.tl-pass .aisdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ais); margin-left: 4px; vertical-align: middle; }
+.legend { border-left: 1px solid var(--line); padding: 12px 16px 16px; overflow-y: auto; }
+.legend h2 { font-size: 16px; line-height: 22px; margin-bottom: 4px; }
+.legend fieldset, .legend .grp { margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
+.legend legend { float: left; width: 100%; padding: 0 0 4px; font-weight: 600; }
+.legend legend + * { clear: both; }
+.legend label { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
+.legend label.layer { font-weight: 600; }
+.legend ul { margin: 0; padding: 0 0 0 26px; list-style: none; font-size: 13px; line-height: 18px; }
+.legend li { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.legend .off { color: var(--muted); }
+.mk { width: 18px; height: 18px; flex: none; overflow: visible; }
 
-aside { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; max-height: calc(min(72vh, 760px) + 118px); }
-@media (max-width: 900px) { aside { max-height: none; } }
-.panel { padding: 12px 14px 14px; overflow-y: auto; min-height: 0; }
-.panel h2 { font-size: 16px; margin-bottom: 6px; }
-.panel p { margin: 0 0 10px; color: var(--muted); }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0 12px; }
-.stat { background: var(--surface-2); border-radius: 8px; padding: 8px; }
-.stat b { display: block; font-family: var(--font-head); font-size: 22px; line-height: 1.1; }
-.stat span { font-size: 11.5px; color: var(--muted); }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; background: none; width: 100%; text-align: left; }
-.row:hover, .row.sel { background: var(--surface-2); border-color: var(--line); }
-.row .dot { width: 10px; height: 10px; border-radius: 50%; }
-.row .t1 { font-weight: 500; }
-.row .t2 { font-size: 12px; color: var(--muted); }
-.row .r { font-family: var(--font-data); font-size: 12px; color: var(--muted); text-align: right; }
-.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; color: #fff; letter-spacing: .02em; }
-.note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 10px 0; }
-.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; font-size: 12.5px; margin: 8px 0 12px; }
-.legend span { display: flex; align-items: center; gap: 6px; }
-.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
-.legend .lg { font-weight: inherit; }
+.focusbar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 13px; line-height: 18px; }
+.passes { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.passes .ctl { display: flex; gap: 4px; }
+.track { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; padding: 3px; }
+.pass { flex: 0 0 auto; min-width: 112px; min-height: var(--target); padding: 4px 8px 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); text-align: left; cursor: pointer; }
+.pass:hover { border-color: var(--accent); }
+.pass[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.pass b { display: block; font: 600 14px/18px var(--font-head); }
+.pass span { display: block; font-size: 13px; line-height: 18px; }
+.empty { padding: 12px 16px; border-top: 1px solid var(--line); color: var(--muted); }
 
-.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
-.leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.4; }
-.pop h3 { font-size: 15px; margin: 4px 0 6px; }
-.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
-.pop dt { color: var(--muted); }
-.pop dd { margin: 0; font-family: var(--font-data); font-size: 12px; }
-.pop .why { margin-top: 8px; color: var(--muted); font-size: 12px; max-width: 34ch; }
-.pop dd .sub { display: block; margin-top: 2px; font-family: var(--font-body, inherit); font-size: 11px; color: var(--muted); }
-.pop .s2 { margin: 8px 0 0; }
-.pop .s2 img { display: block; width: 180px; height: 180px; border-radius: 6px; border: 1px solid var(--line); }
-.pop .s2 figcaption { margin-top: 4px; font-size: 11px; color: var(--muted); max-width: 300px; }
-.leaflet-tooltip.shipname { background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 11px; font-weight: 600; padding: 1px 6px; box-shadow: none; }
-.leaflet-tooltip.shipname::before { display: none; }
-.leaflet-control-attribution { font-size: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent) !important; color: var(--muted); }
-.leaflet-control-attribution a { color: var(--accent); }
-.leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
-
-.modebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); }
-.seg button { border: 0; background: none; padding: 7px 12px; cursor: pointer; font-family: var(--font-head); font-weight: 600; font-size: 13px; color: var(--muted); }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-dialog#case { width: min(760px, 94vw); max-height: 88vh; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; }
-dialog#case::backdrop { background: rgb(0 0 0 / .5); }
-.case-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
-.case-head h2 { font-size: 17px; margin: 0; }
-#case-body { padding: 12px 16px 18px; font-size: 13px; }
-#case-body h3 { font-size: 13.5px; margin: 14px 0 6px; }
-#case-body p { margin: 0 0 8px; color: var(--muted); }
-#case-body table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-#case-body th, #case-body td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-#case-body th { color: var(--muted); font-weight: 500; white-space: nowrap; }
-#case-body td.mono { font-family: var(--font-data); font-size: 12px; }
-.badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
-.badge.review { color: var(--stay); border-color: var(--stay); }
+/* Under the map */
+.results { padding: 14px 16px 40px; max-width: 1400px; }
+.results h2 { font-size: 20px; line-height: 26px; }
+.results details { margin-top: 8px; max-width: 90ch; }
+.results summary { cursor: pointer; width: fit-content; min-height: 24px; color: var(--accent); font-weight: 600; font-size: 13px; }
+.results details p { margin-top: 6px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0 12px; border-bottom: 1px solid var(--line); }
+.tabs button { min-height: var(--target); padding: 0 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font-weight: 600; cursor: pointer; }
+.tabs button:hover { color: var(--ink); background: var(--surface-2); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.filters label { display: inline-flex; align-items: center; gap: 8px; }
+.filters .small { flex-basis: 100%; }
+.tblwrap { position: relative; overflow-x: auto; }
+table.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { padding: 8px 12px; background: var(--surface-2); color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 600; text-align: left; white-space: nowrap; }
+.tbl td { padding: 6px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl tbody tr:hover { background: var(--surface-2); }
+.tbl .num { text-align: right; white-space: nowrap; }
+.tbl .act { text-align: right; }
+.tbl td.none { color: var(--muted); padding: 16px 12px; }
+.about { max-width: 80ch; display: grid; gap: 12px; }
+.tag { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
+.tag.ais { color: var(--ais); } .tag.unassoc { color: var(--unassoc); } .tag.ghost, .tag.known { color: var(--muted); }
+.badge { display: inline-block; padding: 0 8px; border: 1px solid var(--control); border-radius: var(--radius-sm); font-size: 13px; line-height: 20px; color: var(--muted); }
+.badge.review { color: var(--unassoc); border-color: var(--unassoc); }
 .badge.tanker { color: var(--accent); border-color: var(--accent); }
-.question { border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--surface-2); border-radius: 0 8px 8px 0; margin: 6px 0 10px; }
-.review textarea { width: 100%; min-height: 56px; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
-.review .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.filters { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 2px 0 6px; }
-.filters label { display: inline-flex; align-items: center; gap: 5px; }
-.filters select, .filters input[type="search"] { font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
-.filters input[type="search"] { width: 15ch; }
-.fcount { flex-basis: 100%; font-size: 12px; }
-.focusbar { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; color: var(--muted); }
-.focusbar[hidden] { display: none; }
-.focusbar b { color: var(--ink); }
-.leaflet-tooltip.portlabel { background: var(--surface); color: var(--ink); border: 1px solid var(--accent); font-size: 11px; font-weight: 600; padding: 1px 6px; box-shadow: none; }
-.leaflet-tooltip.portlabel.old { border-color: var(--line); color: var(--muted); }
-.leaflet-tooltip.portlabel::before { display: none; }
-.inv { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 6px 0 10px; }
-.inv .grid2 { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 6px 0; color: var(--muted); }
-.inv input[type="number"] { width: 6ch; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; }
-.inv textarea { width: 100%; min-height: 44px; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
-.btn.small { padding: 2px 8px; font-size: 11.5px; font-weight: 600; }
-.search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 13px; }
-.search[hidden] { display: none; }
-.search label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
-.search input[type="date"] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
-.btn { font: inherit; font-weight: 600; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
-.btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn:disabled { opacity: .5; cursor: default; }
-#s-status { flex-basis: 100%; color: var(--muted); font-size: 12.5px; }
-.replay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
-.replay .clock { font-family: var(--font-data); font-size: 13px; min-width: 15ch; }
-.slider { flex: 1 1 260px; min-width: 0; position: relative; padding-top: 10px; }
-.slider input { width: 100%; accent-color: var(--accent); }
-.slider .tick { position: absolute; top: 0; width: 2px; height: 12px; background: var(--ship); transform: translateX(-1px); border-radius: 1px; }
-.replay select { font: inherit; font-size: 12.5px; padding: 5px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
-.banner { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; max-width: 280px; line-height: 1.35; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-.banner b { font-weight: 600; }
-.status { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; letter-spacing: .04em; margin-left: 6px; vertical-align: 1px; }
-.st-ais { background: color-mix(in srgb, var(--ais) 22%, transparent); color: var(--ais); }
-.st-dark { background: color-mix(in srgb, var(--stay) 20%, transparent); color: var(--stay); }
-.st-unk { background: var(--surface-2); color: var(--muted); }
-.evt { font-size: 12px; color: var(--muted); }
-.subh { font-family: var(--font-head); font-size: 13px; font-weight: 600; margin: 14px 0 6px; color: var(--ink); }
 
-footer { margin-top: 16px; color: var(--muted); font-size: 12.5px; display: grid; gap: 6px; max-width: 110ch; }
-footer b { color: var(--ink); font-weight: 600; }
+/* Case window */
+dialog#case { width: min(820px, 94vw); max-height: 90vh; padding: 0; border: 1px solid var(--control); border-radius: var(--radius-md); background: var(--bg); color: var(--ink); overflow: hidden; }
+dialog#case[open] { display: flex; flex-direction: column; }
+dialog#case::backdrop { background: rgb(20 33 43 / .45); }
+.case-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--line); }
+.case-head h2 { font-size: 20px; line-height: 26px; }
+#case-body { padding: 16px 20px 24px; overflow-y: auto; }
+#case-body > * + * { margin-top: 12px; }
+#case-body h3 { font-size: 16px; line-height: 22px; margin: 24px 0 8px; }
+#case-body table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+#case-body th, #case-body td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+#case-body th { background: var(--surface-2); color: var(--muted); font-weight: 600; }
+#case-body td.mono { white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.facts { display: grid; grid-template-columns: 150px minmax(0, 1fr); margin: 0; border-top: 1px solid var(--line); }
+.facts dt, .facts dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.facts dt { color: var(--muted); padding-right: 12px; }
+.evidence { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.evidence .facts { flex: 1 1 380px; }
+.evidence figure { margin: 0; width: 200px; }
+.evidence img { display: block; width: 200px; height: 200px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.evidence figcaption { margin-top: 6px; }
+.question { padding: 10px 14px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.inv .grid2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+.inv input[type="number"] { width: 72px; margin: 0 4px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.formerr { color: var(--unassoc); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .work, .has-case .work { height: auto; min-height: 0; }
+  .has-case .stage { grid-template-columns: minmax(0, 1fr); }
+  .mapbox { height: 68vh; min-height: 420px; }
+  #capture-btn { bottom: 48px; }
+  #capture-hint { bottom: 100px; }
+  .toasts { bottom: 100px; }
+  .top h1 { margin-right: 0; }
+  .legend { border-left: 0; border-top: 1px solid var(--line); }
+  #case-name, .svc { flex-basis: 100%; }
+  .svc { margin-left: 0; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts dt { border-bottom: 0; padding-bottom: 0; }
+  .facts dd { padding-top: 0; }
+  .capture { width: calc(100% - 16px); }
+  .capture .row label { flex: 1 1 130px; }
+  .capture .row label input { width: 100%; min-width: 0; }
+  .capture .row .btn { flex: 1 1 100%; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
+</head>
+<body>
+<a class="skip" href="#results">Skip the map</a>
 
-<div class="top">
-  <div class="brand">
+<div class="work">
+  <header class="top">
     <h1>Spotlight</h1>
-    <p id="brand-sub">Candidate vessels found by our detector in available Sentinel-1 radar acquisitions, compared with aggregated AIS presence (Global Fishing Watch) around the image time. A radar candidate is not an identified ship.</p>
-    <div class="seg" role="group" aria-label="Sea area" id="regionseg" style="margin-top:10px"></div>
-    <p id="mode-note" class="evt" hidden style="margin-top:8px">Published view: precomputed areas only. Drawing a new area and recording analyst decisions need the local Spotlight service.</p>
-    <div class="search" id="searchbox" hidden>
-      <button class="btn" id="draw" type="button">Draw an area</button>
-      <label>From <input type="date" id="s-start"></label>
-      <label>To <input type="date" id="s-end"></label>
-      <button class="btn primary" id="s-go" type="button" disabled>Search</button>
-      <span id="s-status" aria-live="polite"></span>
+    <div class="menu" id="cases">
+      <button class="btn" id="cases-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cases-list">Test cases <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+      <ul id="cases-list" role="menu" aria-labelledby="cases-btn" hidden></ul>
     </div>
+    <button class="btn" id="case-clear" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg> Close case</button>
+    <p id="case-name" aria-live="polite"></p>
+    <p class="svc small" id="mode-note" hidden></p>
+  </header>
+
+  <div class="stage">
+    <section class="mapbox" aria-label="Map">
+      <div id="map"></div>
+      <button class="btn float" id="back-area" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4L2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 4 4V13"/></svg> Back to area</button>
+      <button class="btn float" id="capture-btn" type="button" aria-pressed="false" aria-describedby="capture-help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg> <span>Capture area</span></button>
+      <span class="sr" id="capture-help">Drag on the map to outline an area. From the keyboard, Enter places a square in the middle of the map and Escape cancels.</span>
+      <p id="capture-hint" hidden>Drag on the map to outline an area. Esc cancels.</p>
+      <form class="capture" id="capture" aria-label="Search the captured area" novalidate hidden>
+        <div class="size"><span id="capture-size"></span>
+          <button class="iconbtn plain" id="capture-x" type="button" aria-label="Discard the captured area"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+        <div class="row">
+          <label>From <input type="date" id="s-start"></label>
+          <label>To <input type="date" id="s-end"></label>
+          <button class="btn primary" id="s-go" type="submit">Search</button>
+        </div>
+        <p class="note" id="capture-note" hidden></p>
+        <p class="note" id="s-status" aria-live="polite" hidden></p>
+      </form>
+      <div class="toasts" id="toasts"></div>
+    </section>
+
+    <aside class="legend" id="legend" aria-label="Map legend" hidden>
+      <h2>Legend</h2>
+      <div class="grp">
+        <label class="layer"><input type="checkbox" id="ly-ships" checked> Radar candidates</label>
+        <ul id="lg-ships"></ul>
+      </div>
+      <div class="grp">
+        <label class="layer"><input type="checkbox" id="ly-ais" checked> AIS without radar</label>
+        <ul><li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4.5" fill="var(--ais)"/></svg><span class="lg" data-gfw="AIS presence, no radar candidate" data-dma="AIS ship, no radar candidate"></span></li>
+          <li id="lg-track"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 13L17 5" fill="none" stroke="var(--ais)" stroke-width="2" stroke-dasharray="3 3"/></svg><span>AIS track, 20 min either side</span></li></ul>
+      </div>
+      <div class="grp">
+        <label class="layer"><input type="checkbox" id="ly-fixed" checked> Known objects</label>
+        <ul>
+          <li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="var(--fixed)"/></svg>Lighthouse or platform</li>
+          <li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="var(--buoy)"/></svg>Buoy or light</li>
+          <li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/></svg>Island</li>
+        </ul>
+      </div>
+      <div class="grp">
+        <label class="layer"><input type="checkbox" id="ly-small"> Faint dots</label>
+        <ul><li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="none" stroke="var(--ghost)" stroke-width="2"/></svg>Small boat, buoy or noise</li></ul>
+      </div>
+      <fieldset>
+        <legend>Satellite image</legend>
+        <label><input type="radio" name="img" value="radar" checked> Radar (Sentinel-1)</label>
+        <label><input type="radio" name="img" value="optical"> Optical (Sentinel-2)</label>
+        <label><input type="radio" name="img" value="none"> None</label>
+        <p class="small" id="img-note" aria-live="polite"></p>
+      </fieldset>
+    </aside>
   </div>
-  <div class="passmeta" aria-live="polite">
-    <span class="big" id="pm-date">Loading…</span>
-    <span class="mono" id="pm-orbit"></span>
-    <span class="mono" id="pm-src"></span>
-    <div class="timenote" id="pm-times"></div>
+
+  <div class="focusbar" id="focusbar" hidden>
+    <span id="focus-text"></span>
+    <button class="btn small" type="button" id="focus-clear">Clear events</button>
   </div>
+  <p class="empty" id="empty">Open a test case, or capture an area on the map.</p>
+  <nav class="passes" id="passbar" aria-label="Satellite passes" hidden>
+    <div class="ctl">
+      <button class="iconbtn" id="prev" type="button" aria-label="Previous pass"><svg class="solid" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6z"/></svg></button>
+      <button class="iconbtn" id="play" type="button" aria-label="Play through passes"><svg class="solid" viewBox="0 0 16 16" id="playicon" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg></button>
+      <button class="iconbtn" id="next" type="button" aria-label="Next pass"><svg class="solid" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2l6 6-6 6z"/></svg></button>
+    </div>
+    <div class="track" id="track"></div>
+  </nav>
 </div>
 
-<div class="grid">
-  <div class="mapwrap">
-    <div class="modebar">
-      <div class="toggles" role="group" aria-label="Map layers">
-        <label class="chip" style="color:var(--muted)" title="Sentinel-1 radar picture of this pass. Ships show up as bright dots."><input type="checkbox" id="ly-radar" checked><span class="sw" style="border-radius:3px"></span><span style="color:var(--ink)">Radar picture</span></label>
-        <label class="chip off" style="color:var(--ais)" title="Show the Sentinel-2 optical image nearest to this radar pass instead of the radar picture (only when the area is mostly clear). Its time is shown above the map."><input type="checkbox" id="ly-s2"><span class="sw" style="border-radius:3px"></span><span style="color:var(--ink)">Sentinel-2 picture</span></label>
-        <label class="chip" style="color:var(--ship)" title="Vessel-like returns found by the detector. The ring shows whether compatible AIS presence was returned nearby; AIS presence is aggregated and gives no identity."><input type="checkbox" id="ly-ships" checked><span class="sws" aria-hidden="true"><span class="sw" style="color:var(--ais)"></span><span class="sw dash" style="color:var(--ais)"></span><span class="sw dash" style="color:var(--stay)"></span></span><span style="color:var(--ink)">Radar candidates</span></label>
-        <label class="chip off" style="color:var(--oneoff)" title="Faint points a few pixels across: small boats, buoys or sea clutter. Never raise an alert."><input type="checkbox" id="ly-small"><span class="sw"></span><span style="color:var(--ink)">Faint dots (boats, buoys, noise)</span></label>
-        <label class="chip" style="color:var(--fixed)" title="Loaded before the ship search: lighthouses, buoys and platforms from OpenStreetMap, small islands from ESA WorldCover (dotted grey)."><input type="checkbox" id="ly-fixed" checked><span class="sws" aria-hidden="true"><span class="sw" style="color:var(--fixed)"></span><span class="sw" style="color:var(--buoy)"></span><span class="sw dot" style="color:var(--muted)"></span></span><span style="color:var(--ink)">Lighthouses, buoys &amp; islands</span></label>
-        <label class="chip" style="color:var(--ais)" title="Aggregated AIS presence (Global Fishing Watch, ~1 km cells, hour of the pass) with no radar candidate paired: mostly ships in harbour, small boats or positions outside the image."><input type="checkbox" id="ly-ais" checked><span class="sw" style="background:var(--ais);border-color:var(--ais);width:9px;height:9px"></span><span style="color:var(--ink)">AIS presence without radar candidate</span></label>
-      </div>
-    </div>
-    <div class="focusbar" id="focusbar" hidden>
-      <span id="focus-text"></span>
-      <button class="btn small" type="button" id="focus-clear">Back to the area</button>
-    </div>
-    <div id="map" role="region" aria-label="Radar map of Dublin Bay"></div>
+<main class="results" id="results" tabindex="-1" hidden>
+  <h2 id="pm-date"></h2>
+  <p id="pm-sum" aria-live="polite"></p>
+  <details id="pm-more">
+    <summary>How this pass was checked</summary>
+    <p class="small"><span id="pm-orbit"></span><span id="pm-src"></span></p>
+    <p class="small" id="pm-times"></p>
+    <p class="small" id="pass-ais-note"></p>
+  </details>
 
-    <div class="timeline" id="passbar">
-      <div class="tl-controls">
-        <button class="iconbtn" id="prev" aria-label="Previous pass"><svg viewBox="0 0 16 16"><path d="M10.5 2 4.5 8l6 6z"/></svg></button>
-        <button class="iconbtn" id="play" aria-label="Play through passes"><svg viewBox="0 0 16 16" id="playicon"><path d="M4 2v12l10-6z"/></svg></button>
-        <button class="iconbtn" id="next" aria-label="Next pass"><svg viewBox="0 0 16 16"><path d="M5.5 2l6 6-6 6z"/></svg></button>
-      </div>
-      <div class="tl-track" id="track" role="group" aria-label="Satellite passes"></div>
+  <div id="tabbox">
+    <div class="tabs" role="tablist" aria-label="Evidence for this pass">
+      <button type="button" role="tab" id="t-cand" aria-controls="p-cand" aria-selected="true">Radar candidates</button>
+      <button type="button" role="tab" id="t-ais" aria-controls="p-ais" aria-selected="false" tabindex="-1">AIS without radar</button>
+      <button type="button" role="tab" id="t-ves" aria-controls="p-ves" aria-selected="false" tabindex="-1">Named vessels</button>
+      <button type="button" role="tab" id="t-about" aria-controls="p-about" aria-selected="false" tabindex="-1">About the data</button>
     </div>
 
-  </div>
-
-  <aside>
-    <section class="panel" id="p-pass">
-      <div class="legend" aria-label="Map key">
-        <span><i style="border:2.5px solid var(--ais);background:none"></i><b class="lg" data-gfw="Radar candidate, AIS presence close" data-dma="Radar candidate identified by AIS">Radar candidate, AIS presence close</b></span>
-        <span><i style="border:2.5px dashed var(--ais);background:none"></i><b class="lg" data-gfw="Radar candidate, AIS presence possible" data-dma="Identity ambiguous: two AIS ships nearly as close">Radar candidate, AIS presence possible</b></span>
-        <span><i style="border:2.5px dashed var(--stay);background:none"></i><b class="lg" data-gfw="Unassociated radar candidate" data-dma="No AIS ship in reach at the image second">Unassociated radar candidate</b></span>
-        <span><i style="border:2.5px dotted var(--oneoff);background:none"></i>Unassociated, likely radar ghost or weak in VH</span>
-        <span><i style="background:var(--ais);width:8px;height:8px"></i><b class="lg" data-gfw="AIS presence, no radar candidate" data-dma="AIS ship, no radar candidate (dotted: its track ±20 min)">AIS presence, no radar candidate</b></span>
-      </div>
-      <p class="note" id="pass-ais-note"></p>
-      <h2>What the radar saw</h2>
-      <p>Brightest first. Select one to fly there.</p>
+    <section role="tabpanel" id="p-cand" aria-labelledby="t-cand">
       <div class="filters" role="group" aria-label="Filter radar candidates">
         <label>Show <select id="f-cand">
           <option value="all">All candidates</option>
@@ -281,7 +353,6 @@ footer b { color: var(--ink); font-weight: 600; }
           <option value="ambig">Possible / ambiguous</option>
           <option value="weak">Likely ghost or weak</option>
         </select></label>
-        <label><input type="checkbox" id="f-large"> 100 m or longer</label>
         <label>Decision <select id="f-cand-rv">
           <option value="all">Any</option>
           <option value="none">Not reviewed</option>
@@ -289,15 +360,25 @@ footer b { color: var(--ink); font-weight: 600; }
           <option value="needs_more_evidence">Evidence requested</option>
           <option value="referred">Referred</option>
         </select></label>
-        <span class="fcount" id="cand-count" aria-live="polite"></span>
+        <label><input type="checkbox" id="f-large"> 100 m or longer</label>
+        <span class="small" id="cand-count" aria-live="polite"></span>
       </div>
-      <ul class="list" id="passlist"></ul>
-      <div class="subh">AIS presence with no radar candidate</div>
-      <p id="aiscell-note" class="evt"></p>
-      <ul class="list" id="aiscells"></ul>
-      <div class="subh">Named vessels in this area</div>
-      <p id="vessels-note" class="evt"></p>
-      <div class="filters" role="group" aria-label="Filter named vessels">
+      <div class="tblwrap" tabindex="0" role="region" aria-label="Radar candidates, brightest first">
+        <table class="tbl"><thead><tr><th scope="col">Status</th><th scope="col">Candidate</th><th scope="col">Position</th><th scope="col" class="num">Length (radar)</th><th scope="col" class="num">Brightness</th><th scope="col" class="num">From land</th><th scope="col">Decision</th><th scope="col"><span class="sr">Map</span></th></tr></thead>
+        <tbody id="passlist"></tbody></table>
+      </div>
+      <p class="small" id="small-note" style="margin-top:8px"></p>
+    </section>
+
+    <section role="tabpanel" id="p-ais" aria-labelledby="t-ais" hidden>
+      <p id="aiscell-note" class="small" style="margin-bottom:8px;max-width:90ch"></p>
+      <div class="tblwrap" tabindex="0" role="region" aria-label="AIS presence without a radar candidate">
+        <table class="tbl"><thead id="aiscells-head"></thead><tbody id="aiscells"></tbody></table>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="p-ves" aria-labelledby="t-ves" hidden>
+      <div class="filters" id="vessel-filters" role="group" aria-label="Filter named vessels">
         <input type="search" id="fv-q" placeholder="Name, IMO or MMSI" aria-label="Search named vessels by name, IMO or MMSI">
         <label>Type <select id="fv-type">
           <option value="all">All</option>
@@ -318,36 +399,65 @@ footer b { color: var(--ink); font-weight: 600; }
           <option value="needs_more_evidence">Evidence requested</option>
           <option value="referred">Referred</option>
         </select></label>
-        <span class="fcount" id="vessel-count" aria-live="polite"></span>
+        <span class="small" id="vessel-count" aria-live="polite"></span>
       </div>
-      <ul class="list" id="vessellist"></ul>
+      <div class="tblwrap" id="vessel-table" tabindex="0" role="region" aria-label="Named vessels">
+        <table class="tbl"><thead><tr><th scope="col">Vessel</th><th scope="col">Type</th><th scope="col">Flag</th><th scope="col">IMO</th><th scope="col">Last port</th><th scope="col">Status</th></tr></thead>
+        <tbody id="vessellist"></tbody></table>
+      </div>
+      <p class="small" id="vessels-note" style="margin-top:8px;max-width:90ch"></p>
     </section>
-  </aside>
-</div>
+
+    <section role="tabpanel" id="p-about" aria-labelledby="t-about" hidden>
+      <div class="about">
+        <p><b>Data.</b> Contains modified Copernicus Sentinel-1 data (2026), via Microsoft Planetary Computer and Copernicus Data Space Ecosystem. Land mask: ESA WorldCover 2021. AIS: Global Fishing Watch, hourly AIS presence by ~1 km cell (flags, no names); in Danish waters, the Danish Maritime Authority historical AIS archive (every received message, with names).</p>
+        <p><b>Radar candidates.</b> Returns much brighter than the surrounding sea (adaptive threshold), outside land, tidal flats and known lighthouses, buoys and islands. Within 1.5 km of shore only very bright returns count. Radar ghosts and returns weak in the VH channel are marked separately. Faint dots never count.</p>
+        <p><b>AIS comparison.</b> Each candidate is compared with aggregated AIS presence around the image time: "close" when a slow vessel was reported within 1 km, "possible" when a vessel could have sailed there in the time gap, "unassociated" when this query returned no compatible presence. None of these identifies a ship: names and types come only from separately sourced vessel records.</p>
+        <p><b>Known objects.</b> Loaded before the ship search: lighthouses, buoys and platforms from OpenStreetMap, small islands from ESA WorldCover.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="hover" role="tooltip" hidden></div>
 
 <dialog id="case" aria-labelledby="case-title">
-  <div class="case-head"><h2 id="case-title"></h2><button class="iconbtn" id="case-close" type="button" aria-label="Close">×</button></div>
-  <div id="case-body"></div>
+  <div class="case-head"><h2 id="case-title"></h2><button class="iconbtn plain" id="case-close" type="button" aria-label="Close this window"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div id="case-body" tabindex="-1"></div>
 </dialog>
-
-<footer>
-  <div><b>Data.</b> Contains modified Copernicus Sentinel-1 data (2026), via Microsoft Planetary Computer and Copernicus Data Space Ecosystem. Land mask: ESA WorldCover 2021. AIS: Global Fishing Watch, hourly AIS presence by ~1 km cell (flags, no names); in Danish waters, the Danish Maritime Authority historical AIS archive (every received message, with names).</div>
-  <div><b>Method.</b> Radar candidates are returns much brighter than the surrounding sea (adaptive threshold), outside land, tidal flats and known lighthouses, buoys and islands; within 1.5 km of shore only very bright returns count. Each candidate is compared with aggregated AIS presence around the image time: "close" when a slow vessel was reported within 1 km, "possible" when a vessel could have sailed there in the time gap, "unassociated" when this query returned no compatible presence. None of these identifies a ship: names and types come only from separately sourced vessel records. Radar ghosts and returns weak in the VH channel are marked separately. Faint dots never count.</div>
-</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function () {
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const CAT = {
-    ship: { color: "--ship", label: "Radar candidate", why: "Bright radar return at sea compatible with a vessel; it can also be infrastructure, a radar artefact or sea clutter." },
-    small: { color: "--oneoff", label: "Small target", why: "Faint point a few pixels across: a small boat, a buoy or sea clutter. Not used for alerts." },
-    shore: { color: "--shore", label: "Shore clutter", why: "Weak target close to land or tidal flats; rejected." },
+    ship: { color: "--muted", label: "Radar candidate", why: "Bright radar return at sea compatible with a vessel; it can also be infrastructure, a radar artefact or sea clutter." },
+    small: { color: "--ghost", label: "Small target", why: "Faint point a few pixels across: a small boat, a buoy or sea clutter. Not used for alerts." },
+    shore: { color: "--ghost", label: "Shore clutter", why: "Weak target close to land or tidal flats; rejected." },
     known: { color: "--fixed", label: "Known object", why: "Sits on a lighthouse, buoy, platform or small island that was loaded before the ship search (OpenStreetMap seamarks, ESA WorldCover). Not a ship." },
   };
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let D, map, overlay, banner, curIdx = 0, playing = null;
+  // How each AIS state looks on the map, in the legend and in the tables. Line pattern and word carry the state, not colour alone.
+  const STATES = {
+    "d-supported": { tag: "Identified", cls: "ais", dash: null },
+    "d-ambiguous": { tag: "Identity ambiguous", cls: "ais", dash: "6 4" },
+    "d-unassociated": { tag: "No AIS in reach", cls: "unassoc", dash: "9 5" },
+    "g-ais": { tag: "AIS close", cls: "ais", dash: null },
+    "g-unclear": { tag: "AIS possible", cls: "ais", dash: "6 4" },
+    "g-lead": { tag: "Unassociated", cls: "unassoc", dash: "9 5" },
+    "g-unconfirmed": { tag: "Likely ghost or weak", cls: "ghost", dash: "1 6" },
+    unchecked: { tag: "AIS not checked", cls: "ghost", dash: null },
+  };
+  const LEGEND = {
+    dma: [["d-supported", "Identified by AIS"], ["d-ambiguous", "Identity ambiguous"], ["d-unassociated", "No AIS in reach"]],
+    gfw: [["g-ais", "AIS presence close"], ["g-unclear", "AIS presence possible"], ["g-lead", "Unassociated"], ["g-unconfirmed", "Likely ghost or weak"]],
+  };
+  const $ = id => document.getElementById(id);
+  const CROSS = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+  const HOME = { center: [56.5, 8], zoom: 5 };
+
+  let D = null, map, overlay, outline = null, curIdx = 0, playing = null;
   const groups = {};
 
   const metres = (a, b, c, d) => Math.hypot((d - b) * 111320 * Math.cos(a * Math.PI / 180), (c - a) * 111320);
@@ -360,7 +470,8 @@ footer b { color: var(--ink); font-weight: 600; }
   const fmtDate = s => new Date(s * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" });
   const fmtTime = s => new Date(s * 1000).toISOString().slice(11, 16) + "Z";
   const fmtFull = s => new Date(s * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) + ", " + fmtTime(s);
-  const setText = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  const setText = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+  const fmtUTC = s => fmtFull(s).replace(/\d\d:\d\dZ$/, new Date(s * 1000).toISOString().slice(11, 19) + " UTC");
   const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function category(det) {
@@ -377,19 +488,10 @@ footer b { color: var(--ink); font-weight: 600; }
     return { cov };
   }
 
-  function statusChip(d) {
-    if (d.cat !== "ship") return "";
-    if (d.ais === "ais") return '<span class="status st-ais">AIS</span>';
-    if (d.ais === "dark") return '<span class="status st-dark">DARK</span>';
-    if (d.ais === "d-supported") return '<span class="status st-ais">IDENTIFIED</span>';
-    if (d.ais === "d-ambiguous") return '<span class="status st-ais" style="opacity:.75">IDENTITY AMBIGUOUS</span>';
-    if (d.ais === "d-unassociated") return '<span class="status st-dark">NO AIS AT IMAGE TIME</span>';
-    if (d.ais === "g-ais") return '<span class="status st-ais">AIS CLOSE</span>';
-    if (d.ais === "g-lead") return '<span class="status st-dark">UNASSOCIATED</span>';
-    if (d.ais === "g-unconfirmed") return '<span class="status st-unk">UNASSOCIATED?</span>';
-    if (d.ais === "g-unclear") return '<span class="status st-ais" style="opacity:.75">AIS POSSIBLE</span>';
-    return '<span class="status st-unk">AIS NOT CHECKED</span>';
-  }
+  const stateOf = det => STATES[det.ais] || STATES.unchecked;
+  const ringSvg = st => `<svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--${st.cls})" stroke-width="2.6"${st.dash ? ` stroke-dasharray="${st.dash}"` : ""}${st.dash === "1 6" ? ' stroke-linecap="round"' : ""}/></svg>`;
+  const statusTag = det => det.cat === "ship" ? `<span class="tag ${stateOf(det).cls}">${ringSvg(stateOf(det))}${stateOf(det).tag}</span>`
+    : `<span class="tag known">${CAT[det.cat].label}</span>`;
   const knownName = k => (k.kind[0].toUpperCase() + k.kind.slice(1)) + (k.name ? ": " + k.name : "");
   const vesselLabel = det => det.cat === "ship" ? (det.vc === "large" ? "Large radar candidate" : "Radar candidate")
     : det.cat === "known" && det.known ? det.known[0].toUpperCase() + det.known.slice(1) : CAT[det.cat].label;
@@ -431,12 +533,24 @@ footer b { color: var(--ink); font-weight: 600; }
     return [A0, new Date(A0.getTime() + 7200e3)];
   }
 
-  function popupHtml(det) {
-    const c = { ...CAT[det.cat], label: vesselLabel(det) };
+  // The compressed card shown while hovering a radar return.
+  function hoverHtml(det) {
+    const p = D.passes.find(x => x.id === det.p);
+    const name = det.dma && det.dma.ship && (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi);
+    const rows = [["Radar image", p ? fmtUTC(p.ts) : ""], ["Length (radar)", `≈ ${det.len} m`],
+      ["Peak brightness", `${det.db > 0 ? "+" : ""}${det.db} dB`], ["From land", `${(det.land_m / 1000).toFixed(1)} km`]];
+    if (det.cat === "ship") rows.push(["Identity", name ? esc(name) + (det.dma.state === "ambiguous" ? " (ambiguous)" : "") : "Unresolved"]);
+    return `${statusTag(det)}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` +
+      (det.cat === "ship" ? '<p class="hint">Click to open the case</p>' : "");
+  }
+
+  function factsHtml(det) {
+    const c = { ...CAT[det.cat] };
     if (det.vc === "large") c.why = "Large, very bright radar return (≥150 m, ≥+5 dB): the size range of large commercial ships, tankers among them. Radar size does not establish ship type.";
     const p = D.passes.find(x => x.id === det.p);
     const g = det.gfw || {};
-    const rows = [["Radar image", p ? fmtFull(p.ts).replace(/\d\d:\d\dZ$/, new Date(p.ts * 1000).toISOString().slice(11, 19) + " UTC") : ""],
+    const rows = [["Radar image", p ? fmtUTC(p.ts) : ""],
+                  ["Position", `<span class="mono">${pos(det.lat, det.lon)}</span>`],
                   ["Length (radar)", `≈ ${det.len} m`],
                   ["Peak brightness", `${det.db > 0 ? "+" : ""}${det.db} dB`],
                   ["From land", `${(det.land_m / 1000).toFixed(1)} km`]];
@@ -471,55 +585,94 @@ footer b { color: var(--ink); font-weight: 600; }
       const verdict = det.s2.state === "context_only"
         ? "Context only: close in time, but this crop is not matched to the radar object."
         : `Temporally unusable: at 12 kn a vessel covers about ${km} km in that time, so this 1.2 km crop can neither confirm nor exclude the radar candidate. It shows the place, not the object.`;
-      optical = `<figure class="s2"><img src="${esc(/^(blob:|https?:)/.test(det.s2.img) ? det.s2.img : D.dir + det.s2.img)}" alt="Sentinel-2 image of this place at another time" width="180" height="180">
-        <figcaption>Sentinel-2 (${esc(det.s2.sat)}), ${esc(det.s2.t.replace("T", " ").replace("Z", " UTC"))}, ${hoursText(det.s2.dt_h)}. ${verdict}</figcaption></figure>`;
+      optical = `<figure><img src="${esc(/^(blob:|https?:)/.test(det.s2.img) ? det.s2.img : D.dir + det.s2.img)}" alt="Sentinel-2 image of this place at another time" width="200" height="200">
+        <figcaption class="small">Sentinel-2 (${esc(det.s2.sat)}), ${esc(det.s2.t.replace("T", " ").replace("Z", " UTC"))}, ${hoursText(det.s2.dt_h)}. ${verdict}</figcaption></figure>`;
     } else if (det.s2 && (det.s2.state || det.s2.none)) {
       rows.push(["Sentinel-2", det.s2.state === "target_clouded" ? "target clouded in every image within 36 h" : "no Sentinel-2 image within 36 h"]);
     }
-    return `<div class="pop"><span class="pill" style="background:${css(c.color)}">${c.label}</span>${statusChip(det)}
-      <h3>${pos(det.lat, det.lon)}</h3>
-      <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${optical}
-      ${det.cat === "ship" ? `<button class="btn" type="button" data-cand="${esc(candidateId(det))}" style="margin-top:8px">Open case</button>` : ""}
-      <div class="why">${c.why}</div></div>`;
+    return `<p>${statusTag(det)}</p>
+      <div class="evidence"><dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${optical}</div>
+      <p class="small">${c.why}</p>`;
   }
 
-  const Banner = L.Control.extend({
-    options: { position: "topright" },
-    onAdd() { const d = L.DomUtil.create("div", "banner"); L.DomEvent.disableClickPropagation(d); return d; },
-  });
-  const setBanner = html => { banner.getContainer().innerHTML = html; banner.getContainer().hidden = !html; };
+  // Hover card: lives outside the map, so the map edge never cuts it off.
+  function hideHover() { $("hover").hidden = true; }
+  function showHover(html, x, y, gap) {
+    const card = $("hover");
+    if (map.getContainer().classList.contains("capturing")) return;
+    card.innerHTML = html;
+    card.hidden = false;
+    const w = card.offsetWidth, h = card.offsetHeight, m = 8, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    let top = y - gap - h, left = x - w / 2;
+    if (top < m) top = y + gap;
+    if (top + h > vh - m) { top = Math.max(m, Math.min(y - h / 2, vh - h - m)); left = x + gap + w > vw - m ? x - gap - w : x + gap; }
+    card.style.top = `${top}px`;
+    card.style.left = `${Math.max(m, Math.min(left, vw - w - m))}px`;
+  }
+  function attachHover(layer, html, follow) {
+    const at = ev => {
+      const box = map.getContainer().getBoundingClientRect();
+      const pt = follow ? ev.containerPoint : map.latLngToContainerPoint(layer.getLatLng());
+      showHover(typeof html === "function" ? html() : html, box.left + pt.x, box.top + pt.y, (follow ? 4 : layer.getRadius()) + 10);
+    };
+    layer.on("mouseover", at);
+    if (follow) layer.on("mousemove", at);
+    layer.on("mouseout", hideHover);
+    return at;
+  }
+  const note = (title, text) => `<b>${title}</b>${text ? `<p>${text}</p>` : ""}`;
+
+  // Temporary warnings over the map; they leave by themselves and wait while the pointer or focus is on them.
+  function warn(text, kind = "warn") {
+    const box = $("toasts");
+    const el = document.createElement("div");
+    el.className = `toast ${kind}`;
+    el.setAttribute("role", kind === "warn" ? "alert" : "status");
+    el.innerHTML = `<span>${esc(text)}</span><button class="iconbtn plain" type="button" aria-label="Dismiss">${CROSS}</button>`;
+    let timer = null;
+    const wait = () => { clearTimeout(timer); timer = setTimeout(() => el.remove(), 8000); };
+    el.addEventListener("mouseenter", () => clearTimeout(timer));
+    el.addEventListener("mouseleave", wait);
+    el.addEventListener("focusin", () => clearTimeout(timer));
+    el.addEventListener("focusout", wait);
+    el.querySelector("button").addEventListener("click", () => el.remove());
+    box.replaceChildren(el);   // one at a time: the newest is what the analyst just did
+    wait();
+  }
 
   function setPass(i, opts = {}) {
     curIdx = (i + D.passes.length) % D.passes.length;
     const p = D.passes[curIdx];
-    document.getElementById("pm-date").textContent = fmtFull(p.ts);
-    document.getElementById("pm-orbit").textContent = p.orbit;
-    document.getElementById("pm-src").textContent = p.source + (p.coverage != null && p.coverage < 0.98 ? ` · covers ${Math.round(p.coverage * 100)}% of the area` : "");
-    const t = new Date(p.ts * 1000);
-    const hm = hmUTC;
+    hideHover();
+    setText("pm-date", fmtUTC(p.ts).replace(/, (?=\d\d:)/, ` ${new Date(p.ts * 1000).getUTCFullYear()}, `));
+    setText("pm-orbit", p.orbit + " · ");
+    setText("pm-src", p.source + (p.coverage != null && p.coverage < 0.98 ? ` · covers ${Math.round(p.coverage * 100)}% of the area` : ""));
+    const t = new Date(p.ts * 1000).toISOString().slice(11, 19);
     const [A0, A1] = aisWindow(p.ts);
-    document.getElementById("pm-times").innerHTML =
-      `<span class="t">Radar image taken <b>${t.toISOString().slice(11, 19)} UTC</b></span>` +
-      (p.dma ? `<span class="t">AIS positions at <b>${t.toISOString().slice(11, 19)} UTC</b></span>` +
-               `<span class="gap">Danish Maritime Authority AIS: every received message of every ship, interpolated to the image second. Names, types and destinations are what each ship broadcasts.</span>`
-      : p.gfw ? `<span class="t">AIS positions from <b>${hm(A0)}–${hm(A1)} UTC</b></span>` +
-               `<span class="gap">Global Fishing Watch keeps one AIS position per ship per hour: we use the hour of the image and the nearest other hour, and size each ship's reach for its own time gap.</span>`
-             : `<span class="t">No AIS for this pass</span>`);
-    const s2On = document.getElementById("ly-s2").checked;
-    const optical = s2On && p.s2 && p.s2.img;
-    if (s2On) {
-      document.getElementById("pm-times").insertAdjacentHTML("beforeend", optical
-        ? `<span class="t">Sentinel-2 image taken <b>${fmtFull(sec(p.s2.t)).replace(/Z$/, " UTC")}</b></span>` +
-          `<span class="gap">${esc(p.s2.sat)}, ${hoursText(p.s2.dt_h)}, ${Math.round(p.s2.cloud * 100)}% of the area under cloud. Moving ships will be elsewhere on it.</span>`
-        : `<span class="t">No Sentinel-2 image</span><span class="gap">No Sentinel-2 image with the area mostly clear within 36 h of this radar pass: showing the radar picture.</span>`);
-    }
-    overlay.setUrl(optical ? p.s2.img : p.img);
-    if (document.getElementById("ly-radar").checked || optical) overlay.addTo(map);
-    document.querySelectorAll(".tl-pass").forEach((b, k) => b.setAttribute("aria-pressed", k === curIdx ? "true" : "false"));
-    const btn = document.querySelectorAll(".tl-pass")[curIdx];
-    if (btn && !opts.noScroll) btn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduced ? "auto" : "smooth" });
+    $("pm-times").innerHTML = `Radar image taken <b>${t} UTC</b>. ` +
+      (p.dma ? `AIS positions at <b>${t} UTC</b>. Danish Maritime Authority AIS: every received message of every ship, interpolated to the image second. Names, types and destinations are what each ship broadcasts.`
+      : p.gfw ? `AIS positions from <b>${hmUTC(A0)}–${hmUTC(A1)} UTC</b>. Global Fishing Watch keeps one AIS position per ship per hour: we use the hour of the image and the nearest other hour, and size each ship's reach for its own time gap.`
+      : "No AIS for this pass.");
+    showImage();
+    document.querySelectorAll(".pass").forEach((b, k) => b.setAttribute("aria-pressed", k === curIdx ? "true" : "false"));
+    const btn = document.querySelectorAll(".pass")[curIdx], track = $("track");
+    if (btn && !opts.noScroll) track.scrollTo({ left: btn.offsetLeft - track.offsetLeft - (track.clientWidth - btn.offsetWidth) / 2, behavior: reduced ? "auto" : "smooth" });
     [1, -1].forEach(k => { const n = D.passes[(curIdx + k + D.passes.length) % D.passes.length]; const im = new Image(); im.src = n.img; });
     drawPass();
+  }
+
+  // Satellite image under the marks: radar, the nearest clear optical image, or none.
+  function showImage() {
+    const p = D && D.passes[curIdx];
+    if (!p) { overlay.remove(); return; }
+    const want = document.querySelector('input[name="img"]:checked').value;
+    const optical = want === "optical" && p.s2 && p.s2.img;
+    setText("img-note", want !== "optical" ? "" : optical
+      ? `${fmtFull(sec(p.s2.t)).replace(/Z$/, " UTC")}, ${hoursText(p.s2.dt_h)}. ${Math.round(p.s2.cloud * 100)}% under cloud. Moving ships will be elsewhere on it.`
+      : "No clear optical image within 36 h of this pass. Showing radar.");
+    if (want === "none") { overlay.remove(); return; }
+    overlay.setUrl(optical ? p.s2.img : p.img);
+    overlay.addTo(map);
   }
 
   function candidateClass(det) {
@@ -535,265 +688,250 @@ footer b { color: var(--ink); font-weight: 600; }
     return done.length ? done[done.length - 1].decision : "none";
   };
   function candidateShown(det) {
-    const cls = document.getElementById("f-cand").value, rv = document.getElementById("f-cand-rv").value;
+    const cls = $("f-cand").value, rv = $("f-cand-rv").value;
     if (cls !== "all" && candidateClass(det) !== cls) return false;
-    if (document.getElementById("f-large").checked && !(det.len >= 100)) return false;
+    if ($("f-large").checked && !(det.len >= 100)) return false;
     if (rv !== "all" && lastDecision("radar_candidate", candidateId(det)) !== rv) return false;
     return true;
   }
+  const filtering = () => $("f-cand").value !== "all" || $("f-large").checked || $("f-cand-rv").value !== "all";
+  const decisionCell = (kind, id) => { const d = lastDecision(kind, id); return d === "none" ? "" : esc(decisionName[d]); };
 
-  function drawDetections(p, m) {
+  // Scrolls back to the map, flies there and marks the place for a moment.
+  let spot = null;
+  function clearSpot() { if (spot) { spot.remove(); spot = null; } }
+  function showOnMap(lat, lon) {
+    clearSpot();
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    map.flyTo([lat, lon], Math.max(map.getZoom(), 13), { animate: !reduced, duration: 0.8 });
+    const mine = spot = L.circleMarker([lat, lon], { radius: 24, color: css("--accent"), weight: 3, fill: false, interactive: false }).addTo(map);
+    setTimeout(() => { if (spot === mine) clearSpot(); }, 4000);
+  }
+  const mapButton = (lat, lon, what) => `<button class="btn small" type="button" data-fly="${lat},${lon}" aria-label="Show ${esc(what)} on the map">Show on map</button>`;
+
+  function drawDetections(p) {
     ["ships", "fixed", "shore", "small"].forEach(k => groups[k].clearLayers());
     (D.known || []).forEach(k => {
       const island = k.kind === "island";
-      const col = css(island ? "--muted" : ["buoy", "beacon", "pile / mooring", "light"].includes(k.kind) ? "--buoy" : "--fixed");
-      const tip = island ? `${knownName(k)} (land). The detector does not search on land or within 300 m of it.`
-                         : `${knownName(k)} · known object from ${k.src}`;
-      (island ? L.circle([k.lat, k.lon], { radius: k.r, color: col, weight: 1.5, dashArray: "1 5", fill: false })
-              : L.circleMarker([k.lat, k.lon], { radius: 3, color: col, weight: 1.5, fillColor: col, fillOpacity: 0.6 }))
-        .bindTooltip(esc(tip), { direction: "top", className: "shipname" })
-        .addTo(groups.fixed);
+      const col = css(island ? "--ghost" : ["buoy", "beacon", "pile / mooring", "light"].includes(k.kind) ? "--buoy" : "--fixed");
+      const mk = island ? L.circle([k.lat, k.lon], { radius: k.r, color: col, weight: 2, dashArray: "1 5", fill: true, fillOpacity: 0.05 })
+                        : L.circleMarker([k.lat, k.lon], { radius: 4.5, color: css("--casing"), weight: 1.5, fillColor: col, fillOpacity: 1 });
+      attachHover(mk, note(esc(knownName(k)), island ? "Land. The detector does not search on land or within 300 m of it." : `Known object from ${esc(k.src)}`), island);
+      mk.addTo(groups.fixed);
     });
     const dets = D.detections.filter(d => d.p === p.id).sort((a, b) => b.db - a.db);
-    const list = document.getElementById("passlist");
-    list.innerHTML = "";
-    let nSmall = 0;
-    const nCand = dets.filter(d => d.cat === "ship").length;
-    const shown = dets.filter(d => d.cat !== "ship" || candidateShown(d));
-    const nShown = shown.filter(d => d.cat === "ship").length;
-    const filtering = document.getElementById("f-cand").value !== "all" || document.getElementById("f-large").checked || document.getElementById("f-cand-rv").value !== "all";
-    setText("cand-count", nShown === nCand ? "" : `${nShown} of ${nCand} radar candidates on this pass match the filters (map and list).`);
-    shown.forEach(det => {
-      const c = CAT[det.cat];
-      let color = css(c.color), dash = null;
-      if (det.cat === "ship") {
-        if (det.ais === "ais" || det.ais === "g-ais" || det.ais === "d-supported") color = css("--ais");
-        else if (det.ais === "d-ambiguous") { color = css("--ais"); dash = "3 4"; }
-        else if (det.ais === "d-unassociated") { color = css("--stay"); dash = "6 4"; }
-        else if (det.ais === "g-unclear") { color = css("--ais"); dash = "3 4"; }
-        else if (det.ais === "dark" || det.ais === "g-lead") { color = css("--stay"); dash = "6 4"; }
-        else if (det.ais === "g-unconfirmed") { color = css("--oneoff"); dash = "2 4"; }
+    dets.filter(d => d.cat !== "ship" || candidateShown(d)).forEach(det => {
+      const ship = det.cat === "ship", st = ship ? stateOf(det) : null;
+      const color = css(ship ? `--${st.cls}` : CAT[det.cat].color);
+      const g = ship ? groups.ships : det.cat === "shore" ? groups.shore : det.cat === "small" ? groups.small : groups.fixed;
+      const r = ship ? (det.vc === "large" ? Math.max(10, Math.min(16, 6 + det.len / 25)) : 9) : det.cat === "small" ? 4 : 6;
+      const weight = ship ? 3 : 2;
+      const line = { radius: r, dashArray: ship ? st.dash : null, lineCap: ship && st.dash && st.dash !== "1 6" ? "butt" : "round" };
+      L.circleMarker([det.lat, det.lon], { ...line, pane: "casing", color: css("--casing"), weight: weight + 3, opacity: 0.95, fill: false, interactive: false }).addTo(g);
+      const mk = L.circleMarker([det.lat, det.lon], { ...line, color, weight, fill: true, fillColor: css("--casing"), fillOpacity: 0.01, className: ship ? "ring" : "" });
+      const at = attachHover(mk, () => hoverHtml(det));
+      if (ship) {
+        const id = candidateId(det);
+        mk.on("click", () => { hideHover(); openCandidate(id); });
+        mk.on("add", () => {
+          const el = mk.getElement();
+          el.setAttribute("tabindex", "0");
+          el.setAttribute("role", "button");
+          el.setAttribute("aria-label", `${candidateTitle(det)}, ${st.tag}, about ${det.len} m. Open the case`);
+          el.addEventListener("focus", () => { if (el.matches(":focus-visible")) at(); });
+          el.addEventListener("blur", hideHover);
+          el.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); hideHover(); openCandidate(id); } });
+        });
+        const label = st.cls === "unassoc" ? st.tag : det.dma && det.dma.ship && det.vc === "large" ? det.dma.ship.name || null : null;
+        if (label) mk.bindTooltip(esc(label), { permanent: true, direction: "right", offset: [r + 3, 0], className: "maplabel " + (st.cls === "unassoc" ? "unassoc" : "shipname") });
       }
-      const g = det.cat === "ship" ? groups.ships : det.cat === "shore" ? groups.shore : det.cat === "small" ? groups.small : groups.fixed;
-      const r = det.cat === "ship" ? (det.vc === "large" ? Math.max(10, Math.min(16, 6 + det.len / 25)) : 8) : det.cat === "small" ? 4 : 6;
-      const mk = L.circleMarker([det.lat, det.lon], { radius: r, color, weight: det.cat === "ship" ? 2.8 : 1.6, dashArray: dash, fill: true, fillOpacity: det.cat === "small" ? 0 : 0.1 })
-        .bindPopup(popupHtml(det), { maxWidth: 340, maxHeight: Math.max(240, document.getElementById("map").clientHeight - 70), autoPan: false });
-      mk.on("mouseover", () => { if (!mk.isPopupOpen()) mk.openPopup(); });
-      mk.on("mouseout", () => { if (!mk.pinned) mk.closePopup(); });
-      mk.on("click", () => {
-        mk.pinned = true;
-        mk.getPopup().options.autoPan = true;
-        mk.closePopup();
-        mk.openPopup();
-        mk.getPopup().options.autoPan = false;
-      });
-      mk.on("popupclose", () => { mk.pinned = false; });
-      const label = (det.ais === "dark" || det.ais === "g-lead" || det.ais === "d-unassociated") ? "UNASSOCIATED"
-        : det.dma && det.dma.ship && det.vc === "large" ? (det.dma.ship.name || null) : null;
-      if (det.cat === "ship" && label) mk.bindTooltip(esc(label), { permanent: true, direction: "right", offset: [9, 0], className: "shipname" });
       mk.addTo(g);
-      if (det.cat === "shore") return;
-      if (det.cat === "small") { nSmall++; return; }
-      if (det.cat !== "ship" && filtering) return;
-      const li = document.createElement("li");
-      const b = document.createElement("button");
-      b.className = "row";
-      const title = det.dma && det.dma.ship ? (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi) + (shipType(det.dma.ship) ? ` · ${shipType(det.dma.ship).split(",")[0]}` : "")
-        : vesselLabel(det);
-      b.innerHTML = `<span class="dot" style="background:${color}"></span>
-        <span><span class="t1">${esc(title)}${statusChip(det)}</span>
-        <span class="t2 mono" style="display:block">${pos(det.lat, det.lon)}</span></span>
-        <span class="r">≈${det.len} m<br>${det.db > 0 ? "+" : ""}${det.db} dB</span>`;
-      b.addEventListener("click", () => {
-        map.flyTo([det.lat, det.lon], Math.max(map.getZoom(), 13), { animate: !reduced, duration: 0.8 });
-        setTimeout(() => mk.fire("click"), reduced ? 0 : 850);
-      });
-      li.appendChild(b);
-      list.appendChild(li);
     });
-    if (!list.children.length) list.innerHTML = nCand && !nShown
-      ? '<li class="t2" style="color:var(--muted)">No radar candidate on this pass matches the filters.</li>'
-      : '<li class="t2" style="color:var(--muted)">No vessels detected at sea on this pass.</li>';
-    if (nSmall) {
-      const li = document.createElement("li");
-      li.className = "evt";
-      li.style.padding = "6px 8px";
-      li.textContent = `+ ${nSmall} small target${nSmall > 1 ? "s" : ""} (boats, buoys or sea clutter): turn on "Faint dots" to see them.`;
-      list.appendChild(li);
-    }
+    renderCandidates(dets);
     return dets;
   }
 
+  const candidateTitle = det => det.dma && det.dma.ship
+    ? (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi) + (shipType(det.dma.ship) ? ` · ${shipType(det.dma.ship).split(",")[0]}` : "")
+    : vesselLabel(det);
+
+  function renderCandidates(dets) {
+    const ships = dets.filter(d => d.cat === "ship"), shown = ships.filter(candidateShown);
+    const others = filtering() ? [] : dets.filter(d => d.cat === "known");
+    setText("t-cand", `Radar candidates (${ships.length})`);
+    setText("cand-count", shown.length === ships.length ? "" : `${shown.length} of ${ships.length} radar candidates on this pass match the filters (map and list).`);
+    $("passlist").innerHTML = shown.concat(others).map(det => {
+      const id = candidateId(det), title = candidateTitle(det);
+      return `<tr><td>${statusTag(det)}</td>
+        <td>${det.cat === "ship" ? `<button class="linkbtn" type="button" data-cand="${esc(id)}">${esc(title)}</button>` : esc(title)}</td>
+        <td class="mono">${pos(det.lat, det.lon)}</td><td class="num mono">≈ ${det.len} m</td><td class="num mono">${det.db > 0 ? "+" : ""}${det.db} dB</td>
+        <td class="num mono">${(det.land_m / 1000).toFixed(1)} km</td><td>${det.cat === "ship" ? decisionCell("radar_candidate", id) : ""}</td>
+        <td class="act">${mapButton(det.lat, det.lon, title)}</td></tr>`;
+    }).join("") || `<tr><td class="none" colspan="8">${ships.length ? "No radar candidate on this pass matches the filters." : "No vessels detected at sea on this pass."}</td></tr>`;
+    const nSmall = dets.filter(d => d.cat === "small").length;
+    setText("small-note", nSmall ? `${nSmall} small target${nSmall > 1 ? "s" : ""} (boats, buoys or sea clutter) not listed. Turn on "Faint dots" in the legend to see them.` : "");
+  }
+
+  const aisDot = (lat, lon, radius) => L.circleMarker([lat, lon], { radius, color: css("--casing"), weight: 1.5, fillColor: css("--ais"), fillOpacity: 1 });
+  const aisTable = (heads, rows) => {
+    $("aiscells-head").innerHTML = `<tr>${heads.map(h => `<th scope="col"${h[1] ? ` class="${h[1]}"` : ""}>${h[0]}</th>`).join("")}<th scope="col"><span class="sr">Map</span></th></tr>`;
+    $("aiscells").innerHTML = rows.join("") || `<tr><td class="none" colspan="${heads.length + 1}">None at sea on this pass.</td></tr>`;
+  };
+
   function drawAisCells(p) {
     const left = p.ais_only || [];
-    const col = css("--ais");
     left.forEach(c => {
       const port = c.land_m < 1500;
-      L.circleMarker([c.lat, c.lon], { radius: port ? 3 : 4 + Math.min(4, c.n - 1), color: col, weight: 1, fillColor: col, fillOpacity: port ? 0.35 : 0.85, opacity: port ? 0.5 : 1 })
-        .bindTooltip(`AIS: ${flagText(c.flag, c.flag_name, c.flag2)} ×${c.n}, ${esc(c.speed || "")} kn, ${port ? "in harbour or by the shore, where the radar detector does not look" : (c.land_m / 1000).toFixed(1) + " km from land: no radar ship paired"}`, { direction: "top" })
-        .addTo(groups.ais);
+      const mk = aisDot(c.lat, c.lon, port ? 4 : 5 + Math.min(4, c.n - 1));
+      attachHover(mk, note(`AIS: ${flagText(c.flag, c.flag_name, c.flag2)} ×${c.n}, ${esc(c.speed || "")} kn`,
+        port ? "In harbour or by the shore, where the radar detector does not look." : `${(c.land_m / 1000).toFixed(1)} km from land. No radar ship paired.`));
+      mk.addTo(groups.ais);
     });
     const total = left.reduce((a, c) => a + c.n, 0);
     const sea = left.filter(c => c.land_m >= 1500);
     const nSea = sea.reduce((a, c) => a + c.n, 0);
+    setText("t-ais", `AIS without radar (${total})`);
     setText("aiscell-note", total
       ? `${total} AIS ship${total > 1 ? "s" : ""} in the area had no radar ship paired: ${total - nSea} in harbours or right by the shore, where the radar detector does not look, and ${nSea} at sea.`
       : "Every AIS ship in the area was paired with a radar ship.");
-    const list = document.getElementById("aiscells");
-    list.innerHTML = "";
-    sea.forEach(c => {
-      const li = document.createElement("li");
-      const b = document.createElement("button");
-      b.className = "row";
-      b.innerHTML = `<span class="dot" style="background:${col}"></span>
-        <span><span class="t1">${esc(c.flag)}-flagged ship${c.n > 1 ? "s ×" + c.n : ""}</span>
-        <span class="t2" style="display:block">${c.still ? "not moving" : "moving"} · ${(c.land_m / 1000).toFixed(1)} km from land</span></span>
-        <span class="r"></span>`;
-      b.addEventListener("click", () => map.flyTo([c.lat, c.lon], Math.max(map.getZoom(), 13), { animate: !reduced, duration: 0.8 }));
-      li.appendChild(b);
-      list.appendChild(li);
-    });
+    aisTable([["Flag"], ["Ships", "num"], ["Movement"], ["From land", "num"]], sea.map(c => `<tr><td>${flagText(c.flag, c.flag_name, c.flag2)}</td>
+      <td class="num mono">${c.n}</td><td>${c.still ? "not moving" : `moving, ${esc(c.speed || "?")} kn`}</td><td class="num mono">${(c.land_m / 1000).toFixed(1)} km</td>
+      <td class="act">${mapButton(c.lat, c.lon, `${c.flag_name || c.flag} ship`)}</td></tr>`));
   }
 
   function drawTrack(tr, col, tip) {
     if (!tr || tr.length < 2) return;
-    L.polyline(tr.map(q => [q[0], q[1]]), { color: col, weight: 1.6, opacity: 0.8, dashArray: "2 4", interactive: !!tip })
-      .bindTooltip(tip || "", { sticky: true })
-      .addTo(groups.ais);
+    const pts = tr.map(q => [q[0], q[1]]);
+    L.polyline(pts, { pane: "casing", color: css("--casing"), weight: 4, opacity: 0.55, interactive: false }).addTo(groups.ais);
+    const line = L.polyline(pts, { color: col, weight: 2, dashArray: "3 4", lineCap: "butt", interactive: !!tip });
+    if (tip) attachHover(line, tip, true);
+    line.addTo(groups.ais);
   }
   function drawDmaShips(p) {
     groups.ais.clearLayers();
-    const col = css("--ais");
     const T = d => `${esc(d.name || "MMSI " + d.mmsi)}${shipType(d) ? " · " + esc(shipType(d)) : ""}${d.length ? " · " + esc(d.length) + " m" : ""}`;
     D.detections.filter(d => d.p === p.id && d.dma && d.dma.ship).forEach(d =>
-      drawTrack(d.dma.track, col, `${T(d.dma.ship)}: Danish AIS track 20 min before and after the image`));
+      drawTrack(d.dma.track, css("--ais"), note(T(d.dma.ship), "Danish AIS track, 20 min before and after the image")));
     const left = p.dma.ais_only;
     left.forEach(a => {
-      drawTrack(a.track, css("--muted"), null);
-      L.circleMarker([a.lat, a.lon], { radius: 3.5, color: col, weight: 1, fillColor: col, fillOpacity: 0.85 })
-        .bindTooltip(`AIS: ${T(a)}, ${a.sog ?? "?"} kn at the image time. No radar candidate within reach.`, { direction: "top" })
-        .addTo(groups.ais);
+      drawTrack(a.track, css("--ghost"), null);
+      const mk = aisDot(a.lat, a.lon, 4.5);
+      attachHover(mk, note(T(a), `AIS at the image time, ${a.sog ?? "?"} kn. No radar candidate within reach.`));
+      mk.addTo(groups.ais);
     });
     const big = left.filter(a => parseFloat(a.length) >= 100);
+    setText("t-ais", `AIS without radar (${left.length})`);
     setText("aiscell-note", left.length
       ? `${left.length} AIS ship${left.length > 1 ? "s" : ""} in the area had no radar candidate within reach: mostly small craft, ships by the shore where the detector does not look, or ships at anchor beside a larger hull. ${big.length} of them are 100 m or longer.`
       : "Every AIS ship in the area was paired with a radar candidate.");
-    const list = document.getElementById("aiscells");
-    list.innerHTML = "";
-    left.slice().sort((a, b) => (parseFloat(b.length) || 0) - (parseFloat(a.length) || 0)).forEach(a => {
-      const li = document.createElement("li");
-      const b = document.createElement("button");
-      b.className = "row";
-      b.innerHTML = `<span class="dot" style="background:${col}"></span>
-        <span><span class="t1">${esc(a.name || "MMSI " + a.mmsi)}</span>
-        <span class="t2" style="display:block">${esc(shipType(a) || "type not given")} · ${a.sog ?? "?"} kn</span></span>
-        <span class="r">${a.length ? esc(a.length) + " m" : ""}</span>`;
-      b.addEventListener("click", () => map.flyTo([a.lat, a.lon], Math.max(map.getZoom(), 13), { animate: !reduced, duration: 0.8 }));
-      li.appendChild(b);
-      list.appendChild(li);
-    });
+    aisTable([["Ship"], ["Type"], ["Length", "num"], ["Speed", "num"]],
+      left.slice().sort((a, b) => (parseFloat(b.length) || 0) - (parseFloat(a.length) || 0)).map(a => `<tr><td><b>${esc(a.name || "MMSI " + a.mmsi)}</b></td>
+        <td>${esc(shipType(a) || "type not given")}</td><td class="num mono">${a.length ? esc(a.length) + " m" : ""}</td><td class="num mono">${a.sog ?? "?"} kn</td>
+        <td class="act">${mapButton(a.lat, a.lon, a.name || "MMSI " + a.mmsi)}</td></tr>`));
   }
 
   function drawPass() {
     const p = D.passes[curIdx];
     const m = matchPass(p);
-    const dets = drawDetections(p, m);
+    const dets = drawDetections(p);
     const ships = dets.filter(d => d.cat === "ship");
-    setText("st-ships", ships.length);
-    const nA = ships.filter(d => d.ais === "ais" || d.ais === "g-ais" || d.ais === "d-supported").length;
-    const nU = ships.filter(d => d.ais === "g-unclear" || d.ais === "d-ambiguous").length;
-    const nD = ships.filter(d => d.ais === "dark" || d.ais === "g-lead" || d.ais === "d-unassociated").length;
+    const count = cls => ships.filter(d => candidateClass(d) === cls).length;
+    const nA = count("assoc"), nU = count("ambig"), nD = count("unassoc"), nW = count("weak");
     const nL = ships.filter(d => d.vc === "large").length;
-    setText("st-ships", `${ships.length}`);
-    setText("st-ships-l", `vessels at sea (${nL} large)`);
-    setText("st-ais", m.cov === "none" ? "–" : (nU ? `${nA}+${nU}` : `${nA}`));
-    setText("st-ais-l", m.cov === "dma" ? (nU ? "identified (+ ambiguous)" : "identified by AIS") : nU ? "with AIS (exact + nearby)" : "with AIS");
-    setText("st-dark", m.cov === "full" || m.cov === "gfw" || m.cov === "dma" ? nD : "–");
-    setText("st-dark-l", m.cov === "full" || m.cov === "gfw" || m.cov === "dma" ? "unassociated" : "not checkable");
-    const note = document.getElementById("pass-ais-note");
-    document.querySelectorAll(".legend .lg").forEach(b => { b.textContent = m.cov === "dma" ? b.dataset.dma : b.dataset.gfw; });
-    if (m.cov === "dma") {
+    const head = `${ships.length} radar candidate${ships.length === 1 ? "" : "s"}${nL ? ` (${nL} large)` : ""}`;
+    setText("pm-sum", m.cov === "none" || !ships.length ? `${head}.` : m.cov === "dma"
+      ? `${head}: ${nA} identified, ${nU} ambiguous, ${nD} with no AIS in reach.`
+      : `${head}: ${nA} with AIS close, ${nU} with AIS possible, ${nD} unassociated${nW ? `, ${nW} likely ghost or weak` : ""}.`);
+    const dma = m.cov === "dma";
+    $("lg-ships").innerHTML = LEGEND[dma ? "dma" : "gfw"].map(([k, t]) => `<li>${ringSvg(STATES[k])}<span>${t}</span></li>`).join("");
+    $("lg-track").hidden = !dma;
+    document.querySelectorAll(".legend .lg").forEach(b => { b.textContent = dma ? b.dataset.dma : b.dataset.gfw; });
+    if (dma) {
       drawDmaShips(p);
-      note.textContent = `Identified AIS from the Danish Maritime Authority archive: every received message, to the second. ` +
+      setText("pass-ais-note", `Identified AIS from the Danish Maritime Authority archive: every received message, to the second. ` +
         `Each ship's position is interpolated to the image second and paired one to one with radar candidates, nearest first, within ` +
         `${D.dma.rules.base_m} m plus the shift a moving ship shows on radar (${D.dma.rules.sar_shift_s} s of its speed). ` +
-        `Ambiguous: a second ship nearly as close. This pass: ${p.dma.ais_ships} AIS ships at the image time, ${nA} radar candidates identified, ${nU} ambiguous, ${nD} with no AIS ship in reach.`;
-      setBanner(`<b>Danish AIS at the image second</b>: names come from the ships' own AIS. Green = identified, dashed red = no AIS ship in reach.`);
+        `Ambiguous: a second ship nearly as close. This pass: ${p.dma.ais_ships} AIS ships at the image time.`);
     } else if (m.cov === "gfw") {
       groups.ais.clearLayers();
       drawAisCells(p);
-      note.textContent = `AIS context from Global Fishing Watch: aggregated presence, one position per vessel per hour in ~1 km cells, no names. ` +
-        `Each AIS presence unit supports at most one radar candidate. Close: a slow vessel within 1 km. Possible: a vessel could have sailed there in the time gap. Neither identifies the radar candidate. ` +
-        `This pass: ${nA} close, ${nU} possible, ${nD} unassociated (no compatible AIS presence returned).`;
-      setBanner("");
+      setText("pass-ais-note", `AIS context from Global Fishing Watch: aggregated presence, one position per vessel per hour in ~1 km cells, no names. ` +
+        `Each AIS presence unit supports at most one radar candidate. Close: a slow vessel within 1 km. Possible: a vessel could have sailed there in the time gap. Neither identifies the radar candidate.`);
     } else {
       groups.ais.clearLayers();
-      note.textContent = "No AIS is available for this pass, so its radar candidates cannot be checked.";
-      setBanner("<b>No AIS for this pass.</b>");
+      setText("t-ais", "AIS without radar");
+      setText("aiscell-note", "");
+      aisTable([["Ship"]], []);
+      setText("pass-ais-note", "No AIS is available for this pass, so its radar candidates cannot be checked.");
     }
   }
 
   function buildTimeline() {
-    const track = document.getElementById("track");
-    const max = Math.max(...D.passes.map(p => p.nShips), 1);
+    const track = $("track");
+    track.innerHTML = "";
     D.passes.forEach((p, i) => {
       const b = document.createElement("button");
-      b.className = "tl-pass";
+      b.className = "pass";
+      b.type = "button";
       b.setAttribute("aria-pressed", "false");
-      const v = D.detections.filter(d => d.p === p.id && d.cat === "ship");
-      const st = d => p.dma ? (d.dma ? d.dma.state : null) : d.gfw ? { ais: "supported", unclear: "ambiguous", lead: "unassociated" }[d.gfw.s] : null;
-      const ok = v.filter(d => st(d) === "supported").length;
-      const near = v.filter(d => st(d) === "ambiguous").length;
-      const dark = v.filter(d => st(d) === "unassociated").length;
-      const w = n => (100 * n / max).toFixed(1) + "%";
-      const vs = `${v.length} ${v.length === 1 ? "vessel" : "vessels"}`;
-      const words = p.dma ? ["identified by Danish AIS", "ambiguous", "with no AIS ship in reach"] : ["with AIS presence close", "possible", "unassociated"];
-      b.setAttribute("aria-label", `${fmtFull(p.ts)}: ${vs}, ${ok} ${words[0]}, ${near} ${words[1]}, ${dark} ${words[2]}`);
-      b.title = `${vs}: ${ok} ${words[0]}, ${near} ${words[1]}, ${dark} ${words[2]}`;
-      b.innerHTML = `<span class="d">${fmtDate(p.ts)}${p.coverage != null && p.coverage < 0.98 ? ` · ${Math.round(p.coverage * 100)}%` : ""}</span><span class="h">${fmtTime(p.ts)} · ${v.length} ${v.length === 1 ? "ship" : "ships"}</span>
-        <span class="segs"><i style="width:${w(ok)};background:var(--ais)"></i><i style="width:${w(near)};background:color-mix(in srgb, var(--ais) 45%, transparent)"></i><i style="width:${w(dark)};background:var(--stay)"></i></span>`;
+      const n = p.nShips;
+      b.setAttribute("aria-label", `${fmtUTC(p.ts)}, ${n} radar candidate${n === 1 ? "" : "s"}`);
+      b.innerHTML = `<b>${fmtDate(p.ts)}, ${fmtTime(p.ts).replace("Z", "")}</b><span>${n} candidate${n === 1 ? "" : "s"}${p.coverage != null && p.coverage < 0.98 ? ` · ${Math.round(p.coverage * 100)}%` : ""}</span>`;
+      if (p.coverage != null && p.coverage < 0.98) b.title = `The image covers ${Math.round(p.coverage * 100)}% of the area`;
       b.addEventListener("click", () => { stop(); setPass(i); });
       track.appendChild(b);
     });
   }
 
-  const layerFor = { "ly-ships": "ships", "ly-small": "small", "ly-fixed": "fixed", "ly-shore": "shore", "ly-ais": "ais" };
+  const layerFor = { "ly-ships": "ships", "ly-small": "small", "ly-fixed": "fixed", "ly-ais": "ais" };
   function setLayer(id, on) {
-    const box = document.getElementById(id);
-    if (box) {
-      box.checked = on;
-      box.closest(".chip").classList.toggle("off", !on);
-    }
-    if (id === "ly-radar") { on ? overlay.addTo(map) : overlay.remove(); return; }
     const g = groups[layerFor[id]];
     on ? g.addTo(map) : g.remove();
+    const list = $(id).closest(".grp").querySelector("ul");
+    if (list) list.classList.toggle("off", !on);
   }
   function stop() {
     if (playing) { clearInterval(playing); playing = null; }
-    document.getElementById("playicon").innerHTML = '<path d="M4 2v12l10-6z"/>';
-    document.getElementById("play").setAttribute("aria-label", "Play through passes");
+    $("playicon").innerHTML = '<path d="M4 2v12l10-6z"/>';
+    $("play").setAttribute("aria-label", "Play through passes");
   }
   function play() {
     if (playing) return stop();
-    document.getElementById("playicon").innerHTML = '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>';
-    document.getElementById("play").setAttribute("aria-label", "Pause");
+    $("playicon").innerHTML = '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>';
+    $("play").setAttribute("aria-label", "Pause");
     playing = setInterval(() => setPass(curIdx + 1), 1700);
   }
   let AREAS = [];
   let region = null;
-  let drawn = null, pollTimer = null, areaBounds = null, vesselLayer = null, pendingFollowUp = null;
+  let areaBounds = null, vesselLayer = null, openSeq = 0, pollTimer = null;
+  let drawn = null, handles = [], capturing = null, pendingFollowUp = null;
+
+  const fmtDay = (d, year) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+  const fmtPeriod = (a, b) => a === b ? fmtDay(a, true) : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${fmtDay(b, true)}`
+    : `${fmtDay(a, a.slice(0, 4) !== b.slice(0, 4))} – ${fmtDay(b, true)}`;
 
   async function loadRegion(key) {
-    const area = AREAS.find(a => a.key === key) || AREAS[0];
+    const area = AREAS.find(a => a.key === key);
+    if (!area) return;
+    const seq = ++openSeq;
+    clearTimeout(pollTimer);
     const data = await fetch(`areas/${area.key}/data.json`).then(r => r.json());
+    if (seq !== openSeq) return;
+    clearDrawn();
     SCOPE = `area:${area.key}`;
-    showArea(data, `areas/${area.key}/`, area.name, area.key);
+    showArea(data, `areas/${area.key}/`, area.name, fmtPeriod(...area.period), area.key);
     await loadReviews();
+    if (seq !== openSeq) return;
     if (D.passes.length) drawPass();
     loadVessels(`areas/${area.key}/`);
   }
 
-  function showArea(data, dir, name, key) {
+  function fitTo(bounds, animate) {
+    map.invalidateSize({ animate: false });
+    map.fitBounds(bounds, { padding: [24, 24], animate: !!animate && !reduced });
+  }
+
+  function showArea(data, dir, name, period, key) {
     clearTimeout(pollTimer);
     region = key;
     D = data;
@@ -802,78 +940,178 @@ footer b { color: var(--ink); font-weight: 600; }
     D.passes.forEach(p => { p.img = at(p.img); p.ts = sec(p.t); if (p.s2 && p.s2.img) p.s2.img = at(p.s2.img); });
     D.detections.forEach(d => { d.cat = category(d); });
     D.passes.forEach(p => { p.nShips = D.detections.filter(d => d.p === p.id && d.cat === "ship").length; });
-    document.querySelectorAll("#regionseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.region === region ? "true" : "false"));
-    setText("brand-sub", D.passes.some(p => p.dma)
-      ? `Candidate vessels found by our detector in available Sentinel-1 radar acquisitions of ${name}, paired with identified AIS positions from the Danish Maritime Authority at the second of each image. A name comes from the ship's own AIS; a candidate with no AIS ship in reach stays unidentified.`
-      : `Candidate vessels found by our detector in available Sentinel-1 radar acquisitions of ${name}, compared with aggregated AIS presence (Global Fishing Watch) around the image time. A radar candidate is not an identified ship.`);
+    const any = D.passes.length > 0;
+    document.body.classList.add("has-case");
+    $("case-clear").hidden = false;
+    $("empty").hidden = true;
+    $("legend").hidden = !any;
+    $("passbar").hidden = !any;
+    $("results").hidden = false;
+    $("tabbox").hidden = !any;
+    $("pm-more").hidden = !any;
+    $("case-name").innerHTML = `${esc(name)}<span>${esc(period)}</span>`;
+    document.querySelectorAll("#cases-list button").forEach(b => b.setAttribute("aria-checked", b.dataset.region === region ? "true" : "false"));
     document.title = `Spotlight · ${name}`;
     const [w, s, e, n] = D.bbox;
-    const bounds = L.latLngBounds([s, w], [n, e]);
-    areaBounds = bounds;
+    areaBounds = L.latLngBounds([s, w], [n, e]);
     clearVesselOnMap(false);
-    overlay.setBounds(bounds);
-    map.setMaxBounds(null);
-    requestAnimationFrame(() => { map.invalidateSize(); map.fitBounds(bounds, { animate: false }); map.setMaxBounds(bounds.pad(0.35)); });
+    overlay.setBounds(areaBounds);
+    if (outline) outline.remove();
+    outline = L.rectangle(areaBounds, { pane: "casing", color: css("--accent"), weight: 2, fill: false, interactive: false }).addTo(map);
     ["ships", "small", "fixed", "shore", "ais"].forEach(k => groups[k].clearLayers());
-    document.getElementById("track").innerHTML = "";
-    if (!D.passes.length) {
+    fitTo(areaBounds);
+    if (!any) {
+      overlay.remove();
       setText("pm-date", "No full Sentinel-1 pass over this area on these dates.");
-      ["pm-orbit", "pm-src", "pm-times"].forEach(id => setText(id, ""));
-      overlay.setUrl("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
-      document.getElementById("passlist").innerHTML = "";
-      document.getElementById("aiscells").innerHTML = "";
+      setText("pm-sum", "Capture the area again with other dates.");
       return;
     }
     buildTimeline();
     setPass(D.passes.length - 1, { noScroll: true });
-    document.getElementById("track").scrollLeft = 1e6;
+    $("track").scrollLeft = 1e6;
   }
 
-  const searchStatus = t => setText("s-status", t);
-
-  function setupSearch(h) {
-    document.getElementById("searchbox").hidden = false;
-    const from = document.getElementById("s-start"), to = document.getElementById("s-end");
-    [from, to].forEach(x => { x.min = h.first_day; x.max = h.last_day; });
-    to.value = h.last_day;
-    const d = new Date(h.last_day + "T00:00:00Z");
-    d.setUTCDate(d.getUTCDate() - 6);
-    from.value = d.toISOString().slice(0, 10);
-    document.getElementById("draw").addEventListener("click", () => startDrawing(h));
-    document.getElementById("s-go").addEventListener("click", submitSearch);
+  // Back to the empty map, for a test case and for a searched area alike.
+  function closeCase() {
+    openSeq++;
+    clearTimeout(pollTimer);
+    stop();
+    map.stop();
+    clearSpot();
+    hideHover();
+    if (capturing) capturing();
+    clearDrawn();
+    if ($("case").open) $("case").close();
+    clearVesselOnMap(false);
+    ["ships", "small", "fixed", "shore", "ais"].forEach(k => groups[k].clearLayers());
+    overlay.remove();
+    if (outline) { outline.remove(); outline = null; }
+    D = null; region = null; areaBounds = null; SCOPE = null; VESSELS = null; REVIEWS = [];
+    document.body.classList.remove("has-case");
+    ["case-clear", "legend", "passbar", "results"].forEach(id => { $(id).hidden = true; });
+    $("empty").hidden = false;
+    $("case-name").textContent = "";
+    document.querySelectorAll("#cases-list button").forEach(b => b.setAttribute("aria-checked", "false"));
+    document.title = "Spotlight";
+    if (location.hash) history.pushState(null, "", location.pathname + location.search);
+    window.scrollTo(0, 0);
+    map.invalidateSize({ animate: false });
+    updateBack();
   }
 
-  let handles = [];
+  // "Back to area" shows once the open or captured area has been moved mostly out of view.
+  function updateBack() {
+    const b = drawn ? drawn.getBounds() : areaBounds, btn = $("back-area");
+    if (!b || capturing) { btn.hidden = true; return; }
+    const p = map.latLngToContainerPoint(b.getNorthWest()), q = map.latLngToContainerPoint(b.getSouthEast()), sz = map.getSize();
+    const w = q.x - p.x, h = q.y - p.y;
+    const seen = Math.max(0, Math.min(q.x, sz.x) - Math.max(p.x, 0)) * Math.max(0, Math.min(q.y, sz.y) - Math.max(p.y, 0));
+    btn.hidden = seen / Math.max(1, Math.min(w * h, sz.x * sz.y)) >= 0.6 && Math.max(w, h) >= 80;
+  }
+
+  // ---- Capture area: draw on the map, choose dates beside the square, search ----
+  const todayMinus = k => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
+  const limits = () => API || { max_side_km: 60, min_side_km: 2, max_days: 14, first_day: "2017-01-01", last_day: todayMinus(4) };
 
   function areaKm(b) {
     const c = b.getCenter();
     return [metres(c.lat, b.getWest(), c.lat, b.getEast()) / 1000, metres(b.getSouth(), c.lng, b.getNorth(), c.lng) / 1000];
   }
+  const kmText = x => x < 10 ? x.toFixed(1) : x.toFixed(0);
 
-  function checkArea(h) {
-    const [wk, hk] = areaKm(drawn.getBounds());
-    const ok = Math.max(wk, hk) <= h.max_side_km && Math.min(wk, hk) >= h.min_side_km;
-    drawn.setStyle({ color: css(ok ? "--accent" : "--stay") });
-    document.getElementById("s-go").disabled = !ok;
-    searchStatus(ok ? `Area ${wk.toFixed(0)} × ${hk.toFixed(0)} km. Drag a corner to adjust, pick the dates and press Search.`
-                    : `Area ${wk.toFixed(0)} × ${hk.toFixed(0)} km: each side must be ${h.min_side_km}-${h.max_side_km} km.`);
-    return ok;
+  function areaProblem() {
+    const [wk, hk] = areaKm(drawn.getBounds()), h = limits();
+    if (Math.max(wk, hk) <= h.max_side_km && Math.min(wk, hk) >= h.min_side_km) return "";
+    return `This area is ${kmText(wk)} × ${kmText(hk)} km. Each side must be ${h.min_side_km}–${h.max_side_km} km.`;
+  }
+  function dateProblem(start, end) {
+    const h = limits(), days = (new Date(end) - new Date(start)) / 864e5 + 1;
+    if (!start || !end) return "Choose both dates before searching.";
+    if (start > end) return "The start date is after the end date.";
+    if (start < h.first_day) return `Radar images start on ${fmtDay(h.first_day, true)}. Choose a later start date.`;
+    if (end > h.last_day) return `AIS data arrives about 4 days late. The last day you can search is ${fmtDay(h.last_day, true)}.`;
+    if (days > h.max_days) return `These dates cover ${days} days. Search at most ${h.max_days} days at a time.`;
+    return "";
+  }
+  function checkArea() {
+    const [wk, hk] = areaKm(drawn.getBounds()), bad = !!areaProblem();
+    drawn.setStyle({ color: css(bad ? "--unassoc" : "--accent") });
+    setText("capture-size", `${kmText(wk)} × ${kmText(hk)} km`);
+    document.querySelector(".capture .size").classList.toggle("bad", bad);
+    return !bad;
   }
 
-  function addHandles(h) {
+  function setDates(start, end) {
+    const h = limits();
+    [$("s-start"), $("s-end")].forEach(x => { x.min = h.first_day; x.max = h.last_day; });
+    $("s-start").value = start;
+    $("s-end").value = end;
+  }
+
+  function placeCapture() {
+    const panel = $("capture");
+    if (!drawn || panel.hidden) return;
+    const b = drawn.getBounds(), nw = map.latLngToContainerPoint(b.getNorthWest()), se = map.latLngToContainerPoint(b.getSouthEast());
+    const sz = map.getSize(), w = panel.offsetWidth, h = panel.offsetHeight, g = 8;
+    panel.style.visibility = se.x < 0 || se.y < 0 || nw.x > sz.x || nw.y > sz.y ? "hidden" : "";
+    let top = nw.y - h - g;
+    if (top < g) top = Math.max(nw.y + g + 4, g);   // no room above the square: inside its top left corner
+    panel.style.top = `${Math.max(g, Math.min(top, sz.y - h - g))}px`;
+    panel.style.left = `${Math.max(g, Math.min(nw.x, sz.x - w - g))}px`;
+  }
+
+  function showCapture(text) {
+    $("capture").hidden = false;
+    $("capture-note").hidden = !text;
+    setText("capture-note", text || "");
+    checkArea();
+    placeCapture();
+    updateBack();
+  }
+
+  // Fits the captured square with room above it for its panel.
+  function fitDrawn(animate) {
+    map.invalidateSize({ animate: false });
+    const side = Math.max(40, map.getSize().x * 0.12);
+    map.fitBounds(drawn.getBounds(), { paddingTopLeft: [side, $("capture").offsetHeight + 28], paddingBottomRight: [side, 72], animate: !!animate && !reduced });
+  }
+
+  function setBusy(text) {
+    const on = text != null;
+    ["s-start", "s-end", "s-go"].forEach(id => { $(id).disabled = on; });
+    setText("s-go", on ? "Searching" : "Search");
+    $("s-status").hidden = !on;
+    setText("s-status", text || "");
+    if (on) { handles.forEach(m => m.remove()); handles = []; }
+    else if (drawn && !handles.length) addHandles();
+    placeCapture();
+  }
+
+  function addHandles() {
     handles.forEach(m => m.remove());
-    const icon = L.divIcon({ className: "", iconSize: [12, 12], html: `<div style="width:12px;height:12px;border-radius:3px;background:${css("--accent")};border:2px solid ${css("--bg")}"></div>` });
     const b = drawn.getBounds();
+    const names = ["bottom left", "top left", "top right", "bottom right"];
+    const moveTo = (i, ll) => {
+      drawn.setBounds(L.latLngBounds(handles[(i + 2) % 4].getLatLng(), ll));
+      const nb = drawn.getBounds();
+      [nb.getSouthWest(), nb.getNorthWest(), nb.getNorthEast(), nb.getSouthEast()].forEach((p, k) => { if (k !== i) handles[k].setLatLng(p); });
+      checkArea();
+      placeCapture();
+    };
     handles = [b.getSouthWest(), b.getNorthWest(), b.getNorthEast(), b.getSouthEast()].map((ll, i) => {
-      const m = L.marker(ll, { icon, draggable: true, keyboard: false, title: "Drag to resize" }).addTo(map);
-      m.on("drag", ev => {
-        const opposite = handles[(i + 2) % 4].getLatLng();
-        drawn.setBounds(L.latLngBounds(opposite, ev.target.getLatLng()));
-        const nb = drawn.getBounds();
-        [nb.getSouthWest(), nb.getNorthWest(), nb.getNorthEast(), nb.getSouthEast()].forEach((p, k) => { if (k !== i) handles[k].setLatLng(p); });
-        checkArea(h);
+      const m = L.marker(ll, { icon: L.divIcon({ className: "handle", iconSize: [16, 16] }), draggable: true, keyboard: true, alt: `Resize from the ${names[i]} corner`, title: "Drag to resize" }).addTo(map);
+      m.on("drag", ev => moveTo(i, ev.target.getLatLng()));
+      m.on("dragend", () => { addHandles(); const t = areaProblem(); if (t) warn(t); });
+      m.getElement().setAttribute("aria-label", `Resize from the ${names[i]} corner with the arrow keys`);
+      m.getElement().addEventListener("keydown", ev => {
+        const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[ev.key];
+        if (!step) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const p = map.latLngToContainerPoint(m.getLatLng()), to = map.containerPointToLatLng([p.x + step[0], p.y + step[1]]);
+        m.setLatLng(to);
+        moveTo(i, to);
       });
-      m.on("dragend", () => addHandles(h));
       return m;
     });
   }
@@ -882,63 +1120,121 @@ footer b { color: var(--ink); font-weight: 600; }
     handles.forEach(m => m.remove());
     handles = [];
     if (drawn) { drawn.remove(); drawn = null; }
+    $("capture").hidden = true;
+    setBusy(null);
+    pendingFollowUp = null;
+    updateBack();
   }
 
-  function startDrawing(h) {
+  const rectStyle = () => ({ color: css("--accent"), weight: 2.5, fillColor: css("--accent"), fillOpacity: 0.08, interactive: false });
+
+  function finishCapture() {
+    addHandles();
+    showCapture("");
+    const t = areaProblem();
+    if (t) warn(t);
+    $("s-start").focus({ preventScroll: true });
+  }
+
+  function startCapture() {
+    if (capturing) { capturing(); return; }
+    if (drawn && $("s-go").disabled) { warn("A search is running. Wait for it to finish, or discard its area first."); return; }
     stop();
+    hideHover();
     clearDrawn();
-    pendingFollowUp = null;
-    map.setMaxBounds(null);
-    map.setMinZoom(3);
-    map.dragging.disable();
-    map.getContainer().style.cursor = "crosshair";
-    document.getElementById("s-go").disabled = true;
-    searchStatus(`Drag on the map to draw the area, ${h.min_side_km}-${h.max_side_km} km a side. Zoom out first to search elsewhere. Esc cancels.`);
-    let from = null;
-    const finish = () => {
-      map.off("mousedown", down); map.off("mousemove", move); map.off("mouseup", up);
-      document.removeEventListener("keydown", onKey);
-      map.dragging.enable();
-      map.getContainer().style.cursor = "";
+    if (!API) warn("Live search is not connected. You can outline an area, but it cannot be searched yet.");
+    const box = map.getContainer(), btn = $("capture-btn");
+    let from = null, start = null;
+    const at = ev => map.mouseEventToLatLng(ev);
+    const end = () => {
+      box.removeEventListener("pointerdown", down); box.removeEventListener("pointermove", move);
+      box.removeEventListener("pointerup", up); box.removeEventListener("pointercancel", cancel);
+      document.removeEventListener("keydown", key, true);
+      map.dragging.enable(); map.doubleClickZoom.enable(); map.boxZoom.enable();
+      box.classList.remove("capturing");
+      btn.setAttribute("aria-pressed", "false");
+      btn.querySelector("span").textContent = "Capture area";
+      $("capture-hint").hidden = true;
+      capturing = null;
     };
+    const cancel = () => { end(); if (from) { from = null; clearDrawn(); } updateBack(); };
     const down = ev => {
-      from = ev.latlng;
-      drawn = L.rectangle([from, from], { color: css("--accent"), weight: 2, fillOpacity: 0.08 }).addTo(map);
+      if (ev.button > 0 || ev.target.closest(".leaflet-control")) return;
+      from = at(ev);
+      start = [ev.clientX, ev.clientY];
+      box.setPointerCapture(ev.pointerId);
+      drawn = L.rectangle([from, from], rectStyle()).addTo(map);
     };
     const move = ev => {
       if (!from) return;
-      drawn.setBounds(L.latLngBounds(from, ev.latlng));
-      checkArea(h);
+      drawn.setBounds(L.latLngBounds(from, at(ev)));
+      checkArea();
     };
-    const up = () => {
+    const up = ev => {
       if (!from) return;
+      if (Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) < 12) {
+        from = null;
+        drawn.remove();
+        drawn = null;
+        warn("Press and drag across the map to outline an area.");
+        return;
+      }
       from = null;
-      finish();
-      checkArea(h);
-      addHandles(h);
+      end();
+      finishCapture();
     };
-    const onKey = ev => {
-      if (ev.key !== "Escape") return;
-      finish();
-      clearDrawn();
-      searchStatus("Drawing cancelled.");
+    const key = ev => {
+      if (ev.key === "Escape") { ev.preventDefault(); cancel(); }
+      else if (ev.key === "Enter" && !ev.target.closest("a, select, input, textarea, [role=menu], #cases-btn, #case-clear")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const c = map.getCenter(), side = Math.min(20, limits().max_side_km), dLat = side / 2 / 111.32, dLon = dLat / Math.cos(c.lat * Math.PI / 180);
+        drawn = L.rectangle([[c.lat - dLat, c.lng - dLon], [c.lat + dLat, c.lng + dLon]], rectStyle()).addTo(map);
+        end();
+        finishCapture();
+        fitDrawn(true);
+      }
     };
-    map.on("mousedown", down); map.on("mousemove", move); map.on("mouseup", up);
-    document.addEventListener("keydown", onKey);
+    capturing = cancel;
+    map.dragging.disable(); map.doubleClickZoom.disable(); map.boxZoom.disable();
+    box.classList.add("capturing");
+    btn.setAttribute("aria-pressed", "true");
+    btn.querySelector("span").textContent = "Cancel capture";
+    $("capture-hint").hidden = false;
+    $("back-area").hidden = true;
+    box.addEventListener("pointerdown", down); box.addEventListener("pointermove", move);
+    box.addEventListener("pointerup", up); box.addEventListener("pointercancel", cancel);
+    document.addEventListener("keydown", key, true);
   }
 
-  async function submitSearch() {
-    const b = drawn.getBounds(), go = document.getElementById("s-go");
-    go.disabled = true;
-    const body = { bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(x => +x.toFixed(4)),
-                   start: document.getElementById("s-start").value, end: document.getElementById("s-end").value };
+  async function submitSearch(ev) {
+    ev.preventDefault();
+    const b = drawn.getBounds(), start = $("s-start").value, end = $("s-end").value;
+    const problem = areaProblem() || dateProblem(start, end);
+    if (problem) { warn(problem); return; }
+    let w = b.getWest(), e = b.getEast();
+    const turn = Math.floor((w + 180) / 360) * 360;
+    w -= turn; e -= turn;
+    if (e > 180) { warn("This area crosses the 180° meridian. Choose an area on one side of it."); return; }
+    if (!API) API = await readHealth();
+    showService();
+    if (!API) { warn("Live search is not connected, so this area cannot be searched. The test cases still open."); return; }
+    setBusy("Starting the search.");
+    const body = { bbox: [w, b.getSouth(), e, b.getNorth()].map(x => +x.toFixed(4)), start, end };
     const fu = pendingFollowUp;
     if (fu) body.name = fu.name.slice(0, 80);
-    const r = await apiPost("api/searches", body);
-    const j = await r.json().catch(() => ({}));
+    let r, j;
+    try {
+      r = await apiPost("api/searches", body);
+      j = await r.json().catch(() => ({}));
+    } catch (err) {
+      setBusy(null);
+      warn("The search service did not answer. Try again in a moment.");
+      return;
+    }
     if (!r.ok) {
-      searchStatus(typeof j.detail === "string" ? j.detail : "The search could not start. Check the area and dates.");
-      go.disabled = false;
+      setBusy(null);
+      warn(typeof j.detail === "string" ? j.detail : "The search could not start. Check the area and dates.");
       return;
     }
     if (fu) {
@@ -948,33 +1244,67 @@ footer b { color: var(--ink); font-weight: 600; }
       try { localStorage.setItem(`spotlight-followup-${j.id}`, JSON.stringify({ question: fu.question, parent: fu.parentLabel })); } catch (e) {}
       pendingFollowUp = null;
     }
-    location.hash = `search-${j.id}`;
+    if (location.hash === `#search-${j.id}`) followSearch(j.id);
+    else location.hash = `search-${j.id}`;
   }
 
-  async function followSearch(id) {
+  async function followSearch(id, seq = ++openSeq) {
     clearTimeout(pollTimer);
-    const r = await rfetch(`${BASE}api/searches/${id}`);
-    if (!r.ok) { searchStatus("This search does not exist."); return; }
-    const s = await r.json();
-    if (s.status === "failed") { searchStatus(`The search failed: ${s.error || "unknown error"}.`); return; }
+    let s;
+    try {
+      const r = await rfetch(`${BASE}api/searches/${id}`);
+      if (seq !== openSeq) return;
+      if (!r.ok) { setBusy(null); warn("This search does not exist."); return; }
+      s = await r.json();
+    } catch (err) {
+      if (seq !== openSeq) return;
+      pollTimer = setTimeout(() => followSearch(id, seq), 5000);
+      return;
+    }
+    if (seq !== openSeq) return;
     if (s.status === "done") {
       const data = await rfetch(`${BASE}api/searches/${id}/data`).then(x => x.json());
       if (BASE) await localImages(data, `${BASE}searches/${id}/`);
+      if (seq !== openSeq) return;
       clearDrawn();
       SCOPE = `search:${id}`;
-      showArea(data, `${BASE}searches/${id}/`, s.name, null);
+      showArea(data, `${BASE}searches/${id}/`, s.name, fmtPeriod(s.start, s.end), null);
       await loadReviews();
+      if (seq !== openSeq) return;
       if (D.passes.length) drawPass();
       loadVessels(`${BASE}searches/${id}/`);
       let fu = null;
       try { fu = JSON.parse(localStorage.getItem(`spotlight-followup-${id}`) || "null"); } catch (e) {}
-      searchStatus(`Search ${s.name}, ${s.start} to ${s.end}: ${data.passes.length} radar passes.` +
-        (fu ? ` Follow-up of ${fu.parent}. Question: ${fu.question} A follow-up search shows what the radar saw here; it does not track the earlier ship.` : ""));
+      if (fu) warn(`Follow-up of ${fu.parent}. ${fu.question} A follow-up search shows what the radar saw here; it does not track the earlier ship.`, "info");
+      return;
+    }
+    if (!drawn) {   // opened from a link or after a reload: show the area being searched
+      const [w, so, e, n] = s.bbox;
+      drawn = L.rectangle([[so, w], [n, e]], rectStyle()).addTo(map);
+      setDates(s.start, s.end);
+      showCapture("");
+      fitDrawn(false);
+    }
+    if (s.status === "failed") {
+      setBusy(null);
+      warn(`The search failed: ${(s.error || "unknown error").replace(/\.$/, "")}.`);
       return;
     }
     const pass = s.passes_total ? `, pass ${s.passes_done} of ${s.passes_total}` : "";
-    searchStatus(s.status === "queued" ? "Waiting for the worker…" : `Working: ${s.step}${pass}…`);
-    pollTimer = setTimeout(() => followSearch(id), 2500);
+    setBusy(s.status === "queued" ? "Waiting for the search service." : `Working: ${s.step}${pass}.`);
+    pollTimer = setTimeout(() => followSearch(id, seq), 2500);
+  }
+
+  function discardCapture() {
+    const running = $("s-go").disabled;
+    if (running) {
+      openSeq++;
+      clearTimeout(pollTimer);
+      history.replaceState(null, "", region ? `#${region}` : location.pathname + location.search);
+      warn("Stopped following this search. It keeps running on the service.", "info");
+    }
+    clearDrawn();
+    $("capture-btn").focus({ preventScroll: true });
   }
 
   let API = null, SCOPE = null, VESSELS = null, REVIEWS = [], BASE = "";
@@ -1017,23 +1347,33 @@ footer b { color: var(--ink); font-weight: 600; }
 
   async function loadVessels(dir) {
     VESSELS = null;
-    const list = document.getElementById("vessellist");
-    list.innerHTML = "";
+    $("vessellist").innerHTML = "";
+    const table = on => { $("vessel-filters").hidden = !on; $("vessel-table").hidden = !on; };
+    table(false);
+    setText("t-ves", "Named vessels");
+    setText("vessel-count", "");
     if (!D.vessels) { setText("vessels-note", "The named-vessel lookup (Global Fishing Watch events and identities) has not been run for this area and period."); return; }
-    try { VESSELS = await rfetch(dir + D.vessels.file).then(r => r.json()); } catch (e) { setText("vessels-note", "Named vessels could not be loaded."); return; }
+    const seq = openSeq;
+    let data = null;
+    try { data = await rfetch(dir + D.vessels.file).then(r => r.json()); } catch (e) {}
+    if (seq !== openSeq) return;
+    if (!data) { setText("vessels-note", "Named vessels could not be loaded."); return; }
+    VESSELS = data;
+    table(VESSELS.vessels.length > 0);
+    setText("t-ves", `Named vessels (${VESSELS.vessels.length})`);
     renderVessels();
   }
 
   function renderVessels() {
-    const list = document.getElementById("vessellist");
+    const list = $("vessellist");
     list.innerHTML = "";
     if (!VESSELS) return;
     const c = VESSELS, disc = Object.entries(c.discovery).map(([k, v]) => `${kindName[k] || k} ${v.returned} (${v.state})`).join(", ");
     setText("vessels-note", `${c.vessels_returned} ${c.denominator}. Discovery in ${c.period[0]} – ${c.period[1]}: ${disc}. ` +
       `${c.vessels_profiled} profiled with history ${c.history_window[0]} – ${c.history_window[1]}${c.truncated ? " (tankers first; the rest were not profiled)" : ""}. ` +
       `None of these vessels is linked to a radar candidate.`);
-    const q = document.getElementById("fv-q").value.trim().toLowerCase();
-    const ty = document.getElementById("fv-type").value, st = document.getElementById("fv-status").value, rv = document.getElementById("fv-rv").value;
+    const q = $("fv-q").value.trim().toLowerCase();
+    const ty = $("fv-type").value, st = $("fv-status").value, rv = $("fv-rv").value;
     const shown = c.vessels.filter(v => {
       if (ty === "tanker" && !v.is_tanker) return false;
       if (ty === "other" && (v.is_tanker || !v.type)) return false;
@@ -1047,29 +1387,22 @@ footer b { color: var(--ink); font-weight: 600; }
       return true;
     });
     setText("vessel-count", `${shown.length} of ${c.vessels.length} profiled vessels shown.`);
-    if (!shown.length) list.innerHTML = '<li class="t2" style="color:var(--muted)">No named vessel matches the filters.</li>';
-    shown.forEach(v => {
-      const li = document.createElement("li"), b = document.createElement("button");
-      b.className = "row";
-      b.innerHTML = `<span class="dot" style="background:${css(v.is_tanker ? "--accent" : "--oneoff")}"></span>
-        <span><span class="t1">${esc(v.name || "Name unknown")} <span class="badge${v.is_tanker ? " tanker" : ""}">${esc((v.type || "type unknown").replace(/_/g, " "))}</span></span>
-        <span class="t2" style="display:block">${flagText(v.flag, "", "")} ${v.flag ? esc(v.flag) : "flag unknown"} · IMO ${esc(v.imo || "unknown")} · last port ${esc((v.last_port_before || {}).port || "unknown")}</span></span>
-        <span class="r"><span class="badge${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></span>`;
-      b.addEventListener("click", () => openVessel(v));
-      li.appendChild(b);
-      list.appendChild(li);
-    });
+    list.innerHTML = shown.map(v => `<tr><td><button class="linkbtn" type="button" data-vessel="${esc(v.id)}">${esc(v.name || "Name unknown")}</button></td>
+      <td><span class="badge${v.is_tanker ? " tanker" : ""}">${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</span></td>
+      <td>${v.flag ? esc(v.flag) : "unknown"}</td><td class="mono">${esc(v.imo || "unknown")}</td><td>${esc((v.last_port_before || {}).port || "unknown")}</td>
+      <td><span class="badge${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></td></tr>`).join("")
+      || '<tr><td class="none" colspan="6">No named vessel matches the filters.</td></tr>';
   }
 
   function reviewBlock(kind, id) {
     const done = REVIEWS.filter(r => r.subject_kind === kind && r.subject_id === id);
     const history = done.length ? `<table><tr><th>When (UTC)</th><th>Decision</th><th>Note</th></tr>${done.map(r =>
       `<tr><td class="mono">${esc(day(r.created_at))}</td><td>${esc(decisionName[r.decision])}</td><td>${esc(r.note)}</td></tr>`).join("")}</table>` : "<p>No decision recorded yet.</p>";
-    const form = API ? `<textarea id="rv-note" placeholder="Reason, or the exact record to request (for example the anchorage log and minute-level AIS for this interval)"></textarea>
+    const form = API ? `<textarea id="rv-note" aria-label="Note for this decision" placeholder="Reason, or the exact record to request (for example the anchorage log and minute-level AIS for this interval)"></textarea>
       <div class="btns"><button class="btn" type="button" data-rv="explained">Close as explained</button>
       <button class="btn" type="button" data-rv="needs_more_evidence">Request further evidence</button>
       <button class="btn" type="button" data-rv="referred">Refer for authorised review</button></div>
-      <p style="margin-top:6px">Decisions are stored locally and appended to this history. Nothing is sent to anyone.</p>`
+      <p class="formerr" id="rv-err" role="alert"></p><p class="small" style="margin-top:8px">Decisions are stored locally and appended to this history. Nothing is sent to anyone.</p>`
       : "<p>Read-only: decisions need the local Spotlight service.</p>";
     return `<h3>Analyst decision</h3><div class="review" data-kind="${kind}" data-id="${esc(id)}">${history}${form}</div>`;
   }
@@ -1080,12 +1413,8 @@ footer b { color: var(--ink); font-weight: 600; }
 
   function clearVesselOnMap(refit) {
     if (vesselLayer) { vesselLayer.remove(); vesselLayer = null; }
-    document.getElementById("focusbar").hidden = true;
-    if (refit && areaBounds) {
-      map.setMinZoom(7);
-      map.fitBounds(areaBounds, { animate: !reduced });
-      map.setMaxBounds(areaBounds.pad(0.35));
-    }
+    $("focusbar").hidden = true;
+    if (refit && areaBounds) fitTo(areaBounds, true);
   }
 
   function showVesselOnMap(id) {
@@ -1105,27 +1434,27 @@ footer b { color: var(--ink); font-weight: 600; }
     vesselLayer = L.layerGroup().addTo(map);
     places.forEach(pl => {
       const now = pl.items.some(x => x.inPeriod), first = pl.items[0].e;
-      const col = css(now ? "--accent" : "--muted");
+      const col = css(now ? "--accent" : "--ghost");
       const what = first.kind === "port_visit" ? (first.port || "unnamed anchorage") : (kindName[first.kind] || first.kind);
       const label = `${pl.items.map(x => x.n).join(", ")} · ${what}`;
       const rows = pl.items.map(x => `<tr><td class="mono">${x.n}</td><td>${esc(kindName[x.e.kind] || x.e.kind)}${x.e.port ? " " + esc(x.e.port) : ""}${x.e.port_country ? ` (${esc(x.e.port_country)})` : ""}</td>` +
         `<td class="mono">${esc(day(x.e.start))} – ${esc(day(x.e.end))}</td></tr>`).join("");
-      L.circleMarker([pl.lat, pl.lon], { radius: 7, color: col, weight: 2.2, fillColor: col, fillOpacity: now ? 0.45 : 0.15 })
-        .bindTooltip(esc(label), { permanent: true, direction: "right", offset: [8, 0], className: "portlabel" + (now ? "" : " old") })
-        .bindPopup(`<div class="pop"><h3>${esc(v.name || "Vessel")}: ${esc(what)}</h3><table>${rows}</table>
-          <p class="why">Global Fishing Watch event, inferred from AIS. The point is the event's representative position (for port visits, the anchorage), not where the ship was at a given minute. Movement between events is unknown, so no route is drawn.</p></div>`, { maxWidth: 360 })
+      L.circleMarker([pl.lat, pl.lon], { radius: 7, color: css("--casing"), weight: 2, fillColor: col, fillOpacity: 1 })
+        .bindTooltip(esc(label), { permanent: true, direction: "right", offset: [8, 0], className: "maplabel" + (now ? "" : " old") })
+        .bindPopup(`<div><h3>${esc(v.name || "Vessel")}: ${esc(what)}</h3><table>${rows}</table>
+          <p>Global Fishing Watch event, inferred from AIS. The point is the event's representative position (for port visits, the anchorage), not where the ship was at a given minute. Movement between events is unknown, so no route is drawn.</p></div>`, { maxWidth: 360 })
         .addTo(vesselLayer);
     });
     const b = L.latLngBounds(evs.map(e => [e.position.lat, e.position.lon]));
     if (areaBounds) b.extend(areaBounds);
-    map.setMaxBounds(null);
-    map.setMinZoom(2);
-    map.fitBounds(b, { padding: [40, 40], maxZoom: 12, animate: !reduced });
     const nNow = [...places.values()].reduce((a, pl) => a + pl.items.filter(x => x.inPeriod).length, 0);
-    document.getElementById("focus-text").innerHTML = `<b>${esc(v.name || "Vessel")}</b>: ${evs.length} dated events from ${esc(VESSELS.history_window[0])} to ${esc(VESSELS.history_window[1])}, numbered in time order ` +
-      `(${nNow} in the searched period, bright; earlier or later ones grey). Points are anchorages or representative event positions. No route is drawn: movement between them is unknown.`;
-    document.getElementById("focusbar").hidden = false;
-    document.getElementById("case").close();
+    $("focus-text").innerHTML = `<b>${esc(v.name || "Vessel")}</b>: ${evs.length} dated events, ${fmtPeriod(...VESSELS.history_window)}, numbered in time order ` +
+      `(${nNow} in the searched period, the rest grey). Points are representative positions. No route is drawn: movement between them is unknown.`;
+    $("focusbar").hidden = false;
+    $("case").close();
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    map.invalidateSize({ animate: false });
+    map.fitBounds(b, { padding: [60, 60], maxZoom: 12, animate: !reduced });
   }
 
   // Follow-up search: a bounded area and period around one observation or event, with an explicit question.
@@ -1142,47 +1471,46 @@ footer b { color: var(--ink); font-weight: 600; }
         <label>Days before and after <input type="number" id="fu-days" min="0" max="${maxHalf}" value="${Math.min(ctx.days, maxHalf)}"></label>
         <button class="btn primary" type="button" data-fu-go="${esc(ctx.key)}">Prepare follow-up search</button>
       </div>
-      <p style="margin:0">Search window is limited to ${esc(API.first_day)} – ${esc(API.last_day)} and ${API.max_days} days; you can still adjust the area and dates on the map before pressing Search.</p></div>`;
+      <p class="small">Search window is limited to ${esc(API.first_day)} – ${esc(API.last_day)} and ${API.max_days} days; you can still adjust the area and dates on the map before pressing Search.</p></div>`;
   }
 
   function prepareFollowUp(key) {
     const ctx = FOLLOW[key];
     if (!ctx || !API) return;
-    const side = Math.max(API.min_side_km, Math.min(API.max_side_km, Number(document.getElementById("fu-side").value) || ctx.side));
-    const days = Math.max(0, Math.min(Math.floor((API.max_days - 1) / 2), Math.round(Number(document.getElementById("fu-days").value) || 0)));
-    const question = document.getElementById("fu-q").value.trim() || ctx.question;
+    const side = Math.max(API.min_side_km, Math.min(API.max_side_km, Number($("fu-side").value) || ctx.side));
+    const days = Math.max(0, Math.min(Math.floor((API.max_days - 1) / 2), Math.round(Number($("fu-days").value) || 0)));
+    const question = $("fu-q").value.trim() || ctx.question;
     const dLat = side / 2 / 111.32, dLon = side / 2 / (111.32 * Math.cos(ctx.lat * Math.PI / 180));
     const b = L.latLngBounds([ctx.lat - dLat, ctx.lon - dLon], [ctx.lat + dLat, ctx.lon + dLon]);
     let start = addDays(ctx.from, -days), end = addDays(ctx.to, days);
     if (start < API.first_day) start = API.first_day;
     if (end > API.last_day) end = API.last_day;
     while ((new Date(end) - new Date(start)) / 864e5 + 1 > API.max_days) end = addDays(end, -1);
-    document.getElementById("case").close();
+    $("case").close();
     clearVesselOnMap(false);
     stop();
+    if (capturing) capturing();
     clearDrawn();
-    map.setMaxBounds(null);
-    map.setMinZoom(3);
-    drawn = L.rectangle(b, { color: css("--accent"), weight: 2, fillOpacity: 0.08 }).addTo(map);
-    addHandles(API);
-    document.getElementById("s-start").value = start;
-    document.getElementById("s-end").value = end;
-    pendingFollowUp = { name: `Follow-up: ${ctx.short}`, question, scope: SCOPE, kind: ctx.kind, id: ctx.id, parentLabel: ctx.parentLabel };
-    map.fitBounds(b.pad(0.6), { animate: !reduced });
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     if (start > end) {
-      searchStatus(`This ${ctx.kind === "vessel" ? "event" : "observation"} is outside the searchable dates (${API.first_day} – ${API.last_day}), so no follow-up search can run.`);
-      document.getElementById("s-go").disabled = true;
+      warn(`This ${ctx.kind === "vessel" ? "event" : "observation"} is outside the searchable dates (${fmtPeriod(API.first_day, API.last_day)}), so no follow-up search can run.`);
       return;
     }
-    if (checkArea(API)) searchStatus(`Follow-up prepared: ${question} Area ${side} × ${side} km, ${start} to ${end}. Adjust if needed and press Search. Starting it records "evidence requested" with this question on the case.`);
-    document.getElementById("searchbox").scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    drawn = L.rectangle(b, rectStyle()).addTo(map);
+    addHandles();
+    setDates(start, end);
+    pendingFollowUp = { name: `Follow-up: ${ctx.short}`, question, scope: SCOPE, kind: ctx.kind, id: ctx.id, parentLabel: ctx.parentLabel };
+    showCapture(`Follow-up: ${question} Starting it records "evidence requested" with this question on the case.`);
+    fitDrawn(false);
+    $("s-go").focus({ preventScroll: true });
   }
 
   function openCase(title, html) {
     setText("case-title", title);
-    document.getElementById("case-body").innerHTML = html;
-    const dlg = document.getElementById("case");
+    $("case-body").innerHTML = html;
+    const dlg = $("case");
     if (!dlg.open) dlg.showModal();
+    $("case-body").scrollTop = 0;
   }
 
   function openVessel(v) {
@@ -1208,8 +1536,8 @@ footer b { color: var(--ink); font-weight: 600; }
         <span class="badge${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></p>
       <div class="question"><b>Next step.</b> ${esc(v.question)}</div>
       <h3>Identity claims (dated, as reported to Global Fishing Watch)</h3>
-      <table><tr><th>Name</th><th>IMO</th><th>MMSI</th><th>Flag</th><th>Transmitting</th><th>Source</th></tr>${claims || "<tr><td colspan=6>No identity record returned.</td></tr>"}</table>
-      <p style="margin-top:6px">Type: ${esc(v.type || "unknown")}${v.type_source ? ` (${esc(v.type_source.toLowerCase().replace(/_/g, " "))})` : ""}. Length: ${v.length_m ? v.length_m + " m" : "unknown"}${v.length_source ? ` (${esc(v.length_source.toLowerCase().replace(/_/g, " "))})` : ""}. Provider ID ${esc(v.id)}.</p>
+      <div class="scroll"><table><tr><th>Name</th><th>IMO</th><th>MMSI</th><th>Flag</th><th>Transmitting</th><th>Source</th></tr>${claims || "<tr><td colspan=6>No identity record returned.</td></tr>"}</table></div>
+      <p class="small">Type: ${esc(v.type || "unknown")}${v.type_source ? ` (${esc(v.type_source.toLowerCase().replace(/_/g, " "))})` : ""}. Length: ${v.length_m ? v.length_m + " m" : "unknown"}${v.length_source ? ` (${esc(v.length_source.toLowerCase().replace(/_/g, " "))})` : ""}. Provider ID ${esc(v.id)}.</p>
       <h3>Ports</h3>
       <p>Last sourced port before ${esc(VESSELS.period[0])}: ${lp ? `<b>${esc(lp.port)}</b>${lp.country ? ` (${esc(lp.country)})` : ""}, ${esc(day(lp.start))} – ${esc(day(lp.end))}` : "none in the searched history"}.
       Next sourced port after ${esc(VESSELS.period[1])}: ${np ? `<b>${esc(np.port)}</b>${np.country ? ` (${esc(np.country)})` : ""}, from ${esc(day(np.start))}` : "none yet in the searched history"}.
@@ -1217,16 +1545,16 @@ footer b { color: var(--ink); font-weight: 600; }
       ${v.events.some(e => e.position && e.position.lat != null) ? `<p><button class="btn" type="button" data-vmap="${esc(v.id)}">Show dated events on the map</button></p>` : ""}
       <div id="fu-slot"></div>
       <h3>Events ${esc(VESSELS.history_window[0])} – ${esc(VESSELS.history_window[1])} (Global Fishing Watch)</h3>
-      <table><tr><th>Start / end (UTC)</th><th>Event</th><th>Place</th><th>Duration</th><th>Note</th></tr>${events || "<tr><td colspan=5>No events returned.</td></tr>"}</table>
-      <p style="margin-top:6px">Event and anchorage positions are representative points, not this vessel's position at a radar image time. This vessel is not linked to any radar candidate.</p>
+      <div class="scroll"><table><tr><th>Start / end (UTC)</th><th>Event</th><th>Place</th><th>Duration</th><th>Note</th></tr>${events || "<tr><td colspan=5>No events returned.</td></tr>"}</table></div>
+      <p class="small">Event and anchorage positions are representative points, not this vessel's position at a radar image time. This vessel is not linked to any radar candidate.</p>
       ${reviewBlock("vessel", v.id)}`);
   }
 
   function openCandidate(id) {
     const det = D.detections.find(d => candidateId(d) === id);
     if (!det) return;
-    openCase(`${vesselLabel(det)} at ${pos(det.lat, det.lon)}`, `
-      <div class="pop" style="max-width:none">${popupHtml(det).replace(/<button[^>]*data-cand[^>]*>.*?<\/button>/, "")}</div>
+    openCase(candidateTitle(det), `
+      ${factsHtml(det)}
       <div class="question"><b>Next step.</b> ${det.dma ? (det.dma.state === "unassociated"
         ? "No AIS ship was in reach at the image second. Check the radar return in the image, request VTS or coastal radar for the minute of the pass, and look for this position on the next pass."
         : det.dma.state === "ambiguous" ? "Two AIS ships are nearly as close: compare their lengths and headings with the radar return, or request VTS records for the minute of the pass."
@@ -1244,106 +1572,175 @@ footer b { color: var(--ink); font-weight: 600; }
   }
 
   document.addEventListener("click", async ev => {
+    const fly = ev.target.closest("[data-fly]");
+    if (fly) { showOnMap(...fly.dataset.fly.split(",").map(Number)); return; }
+    const ves = ev.target.closest("[data-vessel]");
+    if (ves) { const v = VESSELS && VESSELS.vessels.find(x => x.id === ves.dataset.vessel); if (v) openVessel(v); return; }
     const cand = ev.target.closest("[data-cand]");
     if (cand) { openCandidate(cand.dataset.cand); return; }
     const vm = ev.target.closest("[data-vmap]");
     if (vm) { showVesselOnMap(vm.dataset.vmap); return; }
     const fo = ev.target.closest("[data-fu-open]");
     if (fo) {
-      const slot = document.getElementById("fu-slot");
+      const slot = $("fu-slot");
       slot.innerHTML = followUpBlock(FOLLOW[fo.dataset.fuOpen]);
       slot.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
       return;
     }
     const fg = ev.target.closest("[data-fu-go]");
     if (fg) { prepareFollowUp(fg.dataset.fuGo); return; }
-    if (ev.target.closest("#case-close")) { document.getElementById("case").close(); return; }
+    if (ev.target.closest("#case-close")) { $("case").close(); return; }
     const rv = ev.target.closest("[data-rv]");
     if (!rv || !API) return;
     const box = rv.closest(".review");
     const body = { scope: SCOPE, subject_kind: box.dataset.kind, subject_id: box.dataset.id, decision: rv.dataset.rv,
-                   note: document.getElementById("rv-note").value };
+                   note: $("rv-note").value };
     rv.disabled = true;
-    const r = await apiPost("api/reviews", body);
+    const r = await apiPost("api/reviews", body).catch(() => null);
     rv.disabled = false;
-    if (!r.ok) { alert("The decision could not be saved."); return; }
+    if (!r || !r.ok) { setText("rv-err", "The decision could not be saved. Try again."); return; }
     REVIEWS.push(await r.json());
     if (VESSELS) renderVessels();
+    if (D && D.passes.length) renderCandidates(D.detections.filter(d => d.p === D.passes[curIdx].id).sort((a, b) => b.db - a.db));
     const fresh = document.createElement("div");
     fresh.innerHTML = reviewBlock(box.dataset.kind, box.dataset.id);
     box.parentElement.replaceChild(fresh.querySelector(".review"), box);
   });
 
+  const readHealth = () => rfetch(`${BASE}api/health`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  function showService() {
+    const el = $("mode-note");
+    el.hidden = false;
+    el.classList.toggle("on", !!API);
+    el.textContent = API ? "Live search connected" : "Live search not connected";
+  }
+
+  function setupMenu() {
+    const btn = $("cases-btn"), list = $("cases-list");
+    const items = () => [...list.querySelectorAll("button")];
+    const open = on => {
+      list.hidden = !on;
+      btn.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) (items().find(b => b.getAttribute("aria-checked") === "true") || items()[0] || btn).focus();
+    };
+    list.innerHTML = AREAS.map(a => `<li role="none"><button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-region="${esc(a.key)}"><b>${esc(a.name)}</b><span class="small">${esc(fmtPeriod(...a.period))} · ${a.passes} passes</span></button></li>`).join("");
+    btn.addEventListener("click", () => open(list.hidden));
+    btn.addEventListener("keydown", ev => { if (ev.key === "ArrowDown") { ev.preventDefault(); open(true); } });
+    list.addEventListener("keydown", ev => {
+      const all = items(), k = all.indexOf(document.activeElement);
+      const to = { ArrowDown: (k + 1) % all.length, ArrowUp: (k - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[ev.key];
+      if (to != null) { ev.preventDefault(); all[to].focus(); }
+      else if (ev.key === "Escape") { open(false); btn.focus(); }
+      else if (ev.key === "Tab") open(false);
+    });
+    document.addEventListener("pointerdown", ev => { if (!list.hidden && !ev.target.closest("#cases")) open(false); });
+    list.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      open(false);
+      btn.focus();
+      stop();
+      if (capturing) capturing();
+      if (b.dataset.region === region) { fitTo(areaBounds, true); return; }
+      if (location.hash !== "#" + b.dataset.region) location.hash = b.dataset.region;
+      else loadRegion(b.dataset.region);
+    });
+  }
+
+  function setupTabs() {
+    const tabs = [...document.querySelectorAll("[role=tab]")];
+    const pick = t => tabs.forEach(x => {
+      const on = x === t;
+      x.setAttribute("aria-selected", on ? "true" : "false");
+      x.tabIndex = on ? 0 : -1;
+      $(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => pick(t));
+      t.addEventListener("keydown", ev => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[ev.key];
+        if (to == null) return;
+        ev.preventDefault();
+        const n = tabs[(to + tabs.length) % tabs.length];
+        pick(n);
+        n.focus();
+      });
+    });
+  }
+
+  function route() {
+    const k = location.hash.slice(1);
+    if (k.startsWith("search-")) {
+      stop();
+      if (API) followSearch(Number(k.slice(7)));
+      else warn("Live search is not connected, so this search cannot be opened.");
+    } else if (AREAS.some(a => a.key === k)) {
+      if (k !== region) { stop(); loadRegion(k); }
+    } else if (!k && D) closeCase();
+  }
+
   async function init() {
-    map = L.map("map", { zoomSnap: 0.25, minZoom: 7, maxZoom: 16, attributionControl: true, zoomControl: true })
-      .setView([0, 0], 7);
+    map = L.map("map", { zoomSnap: 0.25, minZoom: 2, maxZoom: 16, worldCopyJump: true }).setView(HOME.center, HOME.zoom);
     map.attributionControl.setPrefix(false);
     map.attributionControl.addAttribution("Copernicus Sentinel-1 · ESA WorldCover · AIS: Global Fishing Watch, Danish Maritime Authority");
-    window.addEventListener("resize", () => map.invalidateSize());
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-      { maxZoom: 16, attribution: "Basemap © Esri" }).addTo(map);
+    const esri = n => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${n}/MapServer/tile/{z}/{y}/{x}`;
+    L.tileLayer(esri("World_Light_Gray_Base"), { maxZoom: 16, attribution: "Basemap © Esri" }).addTo(map);
+    L.tileLayer(esri("World_Light_Gray_Reference"), { maxZoom: 16 }).addTo(map);
+    [["radar", 350], ["casing", 390]].forEach(([name, z]) => { const p = map.createPane(name); p.style.zIndex = z; p.style.pointerEvents = "none"; });
     const blank = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-    overlay = L.imageOverlay(blank, [[0, 0], [0.001, 0.001]], { opacity: 1, interactive: false }).addTo(map);
-    banner = new Banner().addTo(map);
+    overlay = L.imageOverlay(blank, [[0, 0], [0.001, 0.001]], { pane: "radar", interactive: false });
     ["ships", "small", "fixed", "shore", "ais"].forEach(k => groups[k] = L.layerGroup());
-    groups.ships.addTo(map); groups.fixed.addTo(map); groups.ais.addTo(map);
+    ["fixed", "ais", "ships"].forEach(k => groups[k].addTo(map));
+    new ResizeObserver(() => { map.invalidateSize({ animate: false }); placeCapture(); updateBack(); }).observe(map.getContainer());
+    map.on("move", placeCapture);
+    map.on("zoomstart", () => { $("capture").style.opacity = 0; });
+    const far = () => map.getContainer().classList.toggle("far", map.getZoom() < 11.75);   // ship names would cover each other
+    map.on("zoomend", () => { $("capture").style.opacity = ""; placeCapture(); far(); });
+    far();
+    map.on("movestart zoomstart", hideHover);
+    map.on("moveend", updateBack);
+    window.addEventListener("scroll", hideHover, { passive: true });
 
-    Object.keys(layerFor).concat("ly-radar").forEach(id => {
-      const box = document.getElementById(id);
-      if (box) box.addEventListener("change", () => setLayer(id, box.checked));
-    });
-    document.getElementById("ly-s2").addEventListener("change", ev => {
-      ev.target.closest(".chip").classList.toggle("off", !ev.target.checked);
-      if (D && D.passes.length) setPass(curIdx, { noScroll: true });
-    });
-    document.getElementById("prev").addEventListener("click", () => { stop(); setPass(curIdx - 1); });
-    document.getElementById("next").addEventListener("click", () => { stop(); setPass(curIdx + 1); });
-    document.getElementById("play").addEventListener("click", play);
+    Object.keys(layerFor).forEach(id => $(id).addEventListener("change", () => setLayer(id, $(id).checked)));
+    document.querySelectorAll('input[name="img"]').forEach(r => r.addEventListener("change", showImage));
+    $("prev").addEventListener("click", () => { stop(); setPass(curIdx - 1); });
+    $("next").addEventListener("click", () => { stop(); setPass(curIdx + 1); });
+    $("play").addEventListener("click", play);
     document.addEventListener("keydown", ev => {
-      if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
+      if (!D || !D.passes.length || $("case").open) return;
+      if (ev.target.closest && ev.target.closest("input, textarea, select, #map, [role=tab], [role=menu], .tblwrap")) return;
       if (ev.key === "ArrowRight") { stop(); setPass(curIdx + 1); }
       if (ev.key === "ArrowLeft") { stop(); setPass(curIdx - 1); }
     });
-    AREAS = await fetch("areas/index.json").then(r => r.json());
-    const seg = document.getElementById("regionseg");
-    AREAS.forEach(a => {
-      const b = document.createElement("button");
-      b.dataset.region = a.key;
-      b.textContent = a.name;
-      b.setAttribute("aria-pressed", "false");
-      seg.appendChild(b);
+    $("case-clear").addEventListener("click", () => { closeCase(); $("cases-btn").focus(); });
+    $("back-area").addEventListener("click", () => {
+      if (drawn) fitDrawn(true);
+      else if (areaBounds) fitTo(areaBounds, true);
     });
-    document.querySelectorAll("#regionseg button").forEach(b => b.addEventListener("click", () => {
-      if (b.dataset.region === region) return;
-      stop();
-      if (location.hash !== "#" + b.dataset.region) location.hash = b.dataset.region;
-      else loadRegion(b.dataset.region);
-    }));
+    $("capture-btn").addEventListener("click", startCapture);
+    $("capture").addEventListener("submit", submitSearch);
+    $("capture-x").addEventListener("click", discardCapture);
+    $("focus-clear").addEventListener("click", () => clearVesselOnMap(true));
+    $("case").addEventListener("click", ev => { if (ev.target === $("case")) $("case").close(); });
+    ["fv-q", "fv-type", "fv-status", "fv-rv"].forEach(id => $(id).addEventListener("input", renderVessels));
+    ["f-cand", "f-large", "f-cand-rv"].forEach(id => $(id).addEventListener("change", () => { if (D && D.passes.length) drawPass(); }));
+    setupTabs();
+
+    AREAS = await fetch("areas/index.json").then(r => r.json());
+    setupMenu();
     const runtime = await fetch("runtime.json").then(r => (r.ok ? r.json() : {})).catch(() => ({}));
     BASE = runtime.api ? runtime.api.replace(/\/?$/, "/") : "";
-    const health = runtime.mode === "published" && !runtime.api ? null
-      : await rfetch(`${BASE}api/health`).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    API = health;
-    const note = document.getElementById("mode-note");
-    if (health && runtime.api) note.textContent = "Live search runs on the team's Spotlight service." + (health.key_required ? " Starting a search or recording a decision asks for the demo key." : "");
-    else if (!health && runtime.api) note.textContent = "Published view: the live Spotlight service is offline, so only the precomputed areas are shown.";
-    note.hidden = !!health && !runtime.api;
-    ["fv-q", "fv-type", "fv-status", "fv-rv"].forEach(id => document.getElementById(id).addEventListener("input", renderVessels));
-    ["f-cand", "f-large", "f-cand-rv"].forEach(id => document.getElementById(id).addEventListener("change", () => { if (D && D.passes.length) drawPass(); }));
-    document.getElementById("focus-clear").addEventListener("click", () => clearVesselOnMap(true));
-    if (health) setupSearch(health);
-    window.addEventListener("hashchange", () => {
-      const k = location.hash.slice(1);
-      if (health && k.startsWith("search-")) { stop(); followSearch(Number(k.slice(7))); }
-      else if (AREAS.some(a => a.key === k) && k !== region) { stop(); loadRegion(k); }
-    });
-    const k = location.hash.slice(1);
-    await loadRegion(k);
-    if (health && k.startsWith("search-")) followSearch(Number(k.slice(7)));
+    API = runtime.mode === "published" && !runtime.api ? null : await readHealth();
+    showService();
+    setDates(addDays(limits().last_day, -6), limits().last_day);
+    window.addEventListener("hashchange", route);
+    route();
   }
   init().catch(err => {
-    document.getElementById("pm-date").textContent = "Could not load the map data. Reload the page to try again.";
+    warn("The map data could not be loaded. Reload the page to try again.");
     console.error(err);
   });
 })();
 </script>
+</body>
+</html>

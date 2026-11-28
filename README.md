@@ -34,7 +34,12 @@ The user picks a sea area and a period. Every step takes them as parameters
    makes the pair ambiguous (`spotlight/pipeline/match_dma.py`).
 
 On the map: solid green ring = radar ship with AIS, sure; dashed green = possible; dashed red =
-no AIS ship could have been there; green dot = AIS ship with no radar ship.
+no AIS ship could have been there; green dot = AIS ship with no radar ship. The legend is on the
+right of the map and switches each layer.
+
+The map opens empty. "Test cases" opens one of the precomputed areas, "Close case" empties the map
+again. Hovering a ring shows its key figures, a left click opens its case window. The candidates,
+AIS ships without radar and named vessels of the pass are listed under the map.
 
 ## Results (November 2026)
 
@@ -104,12 +109,13 @@ days: about 0.6 GB of AIS per day), `vessels` (named vessel cohort), `map` (map 
 | `migrations/` | Alembic revisions of the database schema |
 
 Downloaded data and intermediate results go to `output/<key>/` (not in git); map data and radar
-previews to `site/areas/<key>/`, listed in `site/areas/index.json` for the area switcher.
+previews to `site/areas/<key>/`, listed in `site/areas/index.json` for the "Test cases" menu.
 
 ## Web service
 
-Users draw an area on the map, pick dates and start a search. The page asks the API for progress
-every few seconds and shows the result when it is ready.
+"Capture area" (bottom left of the map) lets users draw an area, pick dates at its top left corner and
+start a search. The page asks the API for progress every few seconds and shows the result when it is
+ready. A wrong area or date shows a temporary warning.
 
 | Service | What it does |
 |---|---|
