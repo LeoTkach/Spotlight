@@ -94,7 +94,36 @@ cp .env.example .env        # set GFW_TOKEN and DB_PASSWORD; SITE_ADDRESS is you
 docker compose up -d --build
 ```
 
-The API is at `/api/health`, `/api/searches` and `/api/searches/<id>`.
+The API is at `/api/health`, `/api/searches`, `/api/searches/<id>` and `/api/reviews`.
+
+## Named vessels and analyst decisions
+
+`gfw_vessels.py` builds a sourced cohort for an area and period: every page of Global Fishing Watch
+port-visit, loitering, gap and encounter events, the identity record of each participant (dated
+self-reported and registry claims, GFW classifier type and length) and each participant's events
+30 days either side, anywhere. Profiles show the last sourced port before and the next after the
+period, distinct episodes and the next evidence question. The denominator is "event-associated
+vessels returned by this query"; none of them is linked to a radar candidate, and GFW classifier
+types can be wrong.
+
+Radar candidates keep no AIS identity: aggregated AIS cells give context ("close", "possible",
+"unassociated"), never a name, flag or type. Sentinel-2 crops are labelled context only or
+temporally unusable.
+
+Analysts record "closed as explained", "further evidence requested" or "referred for authorised
+review" with a note; decisions are appended in Postgres (`review_actions`) and nothing is sent
+anywhere.
+
+## Published site (Vercel)
+
+```bash
+.venv/bin/python export_site.py     # writes and validates public/
+```
+
+`public/` holds the page and the precomputed areas in read-only published mode (`runtime.json`,
+no API address): drawing new areas and recording decisions need the local service. The export is
+refused when a referenced file is missing or a secret or local path would ship. `vercel.json`
+serves `public/` as static files with no build step.
 
 ## Data sources
 
@@ -102,8 +131,8 @@ The API is at `/api/health`, `/api/searches` and `/api/searches/<id>`.
 - ESA WorldCover 2021 (land mask and islands)
 - OpenStreetMap seamarks via the Overpass API
 - Global Fishing Watch API v3 (AIS presence by hour, flag and speed; about 4 days behind real time)
-- Global Fishing Watch port visits: names, flags and types of ships in nearby ports at the time of an
-  image, shown as candidates for a radar ship of the same flag (`gfw_presence.port_visits`)
+- Global Fishing Watch events (port visits, loitering, gaps, encounters) and vessel identities:
+  the named vessel cohort (`gfw_vessels.py`)
 - Copernicus Sentinel-2 L2A via Microsoft Planetary Computer: a cloud-free optical close-up of ships
   without AIS and of large ships, from within 36 hours of the radar image (`sentinel2.py`)
 
