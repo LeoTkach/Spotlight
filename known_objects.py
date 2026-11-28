@@ -26,6 +26,7 @@ from rasterio.transform import from_origin
 from scipy import ndimage
 
 
+OSM_CACHE_DIRS = ["output/osm", "data/osm"]
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
             "https://lz4.overpass-api.de/api/interpreter"]
 POINT_M = 150
@@ -58,13 +59,32 @@ def kind_of(tags):
     return None
 
 
+def _shared_cache(box):
+    """An earlier OpenStreetMap answer whose box covers this one (output/osm/ or the shipped data/osm/)."""
+    w, s, e, n = box
+    for d in OSM_CACHE_DIRS:
+        for f in glob.glob(os.path.join(d, "*.json")):
+            try:
+                cw, cs, ce, cn = map(float, os.path.basename(f)[:-5].split("_"))
+            except ValueError:
+                continue
+            if cw <= w and cs <= s and ce >= e and cn >= n:
+                return json.load(open(f))
+    return None
+
+
 def fetch_osm(area):
     cache = area.path("osm_seamarks.json")
     if os.path.exists(cache):
         return json.load(open(cache))
-    w, s, e, n = area.bbox
-    b = f"{s - 0.05},{w - 0.05},{n + 0.05},{e + 0.05}"
-    q = f"""[out:json][timeout:90];
+    w, s, e, n = area.work_bbox
+    box = (round(w - 0.05, 4), round(s - 0.05, 4), round(e + 0.05, 4), round(n + 0.05, 4))
+    shared = _shared_cache(box)
+    if shared:
+        json.dump(shared, open(cache, "w"))
+        return shared
+    b = f"{box[1]},{box[0]},{box[3]},{box[2]}"
+    q = f"""[out:json][timeout:25];
 (
   node["seamark:type"~"^(light|buoy|beacon|daymark|platform|pile|mooring|dolphin)"]({b});
   way["seamark:type"="platform"]({b});
@@ -75,21 +95,23 @@ def fetch_osm(area):
 out center tags;"""
     import time
     data, err = None, None
-    for attempt in range(6):
+    for attempt in range(2):
         url = OVERPASS[attempt % len(OVERPASS)]
         try:
             req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(),
                                          headers={"User-Agent": "spotlight/0.1"})
-            with urllib.request.urlopen(req, timeout=180) as r:
+            with urllib.request.urlopen(req, timeout=30) as r:
                 data = json.load(r)
             break
         except Exception as e:
             err = e
             print(f"  Overpass {url}: {e}, retrying", flush=True)
-            time.sleep(5 * (attempt + 1))
+            time.sleep(3)
     if data is None:
         raise RuntimeError(f"OpenStreetMap Overpass unavailable: {err}")
     json.dump(data, open(cache, "w"))
+    os.makedirs(OSM_CACHE_DIRS[0], exist_ok=True)
+    json.dump(data, open(os.path.join(OSM_CACHE_DIRS[0], "_".join(map(str, box)) + ".json"), "w"))
     return data
 
 
@@ -111,9 +133,9 @@ def build(area):
             osm.append({"kind": k, "name": tags.get("name:en") or tags.get("name") or tags.get("seamark:name") or "",
                         "lat": lat, "lon": lon})
 
-    w, s, e, n = area.bbox
+    w, s, e, n = area.work_bbox
     shape = (int(round((n - s) / RES)), int(round((e - w) / RES)))
-    land = sd.read_land_mask(sd.open_catalog(), list(area.bbox), shape, from_origin(w, n, RES, RES), "EPSG:4326")
+    land = sd.read_land_mask(sd.open_catalog(), list(area.work_bbox), shape, from_origin(w, n, RES, RES), "EPSG:4326")
     ky, kx = 111320 * RES, 111320 * math.cos(math.radians((s + n) / 2)) * RES
     lab, _ = ndimage.label(land, structure=np.ones((3, 3)))
     slices = ndimage.find_objects(lab)
@@ -166,9 +188,9 @@ def land_distance(area, res=0.001):
     Returns (function(lat, lon) -> metres, STAC catalog)."""
     import ship_detect as sd
     cat = sd.open_catalog()
-    w, s, e, n = area.bbox
+    w, s, e, n = area.work_bbox
     shape = (int((n - s) / res), int((e - w) / res))
-    land = sd.read_land_mask(cat, list(area.bbox), shape, from_origin(w, n, res, res), "EPSG:4326")
+    land = sd.read_land_mask(cat, list(area.work_bbox), shape, from_origin(w, n, res, res), "EPSG:4326")
     kx = 111320 * math.cos(math.radians((s + n) / 2))
     dist = ndimage.distance_transform_edt(~land, sampling=(res * 111320, res * kx))
 
