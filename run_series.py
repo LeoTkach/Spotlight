@@ -36,9 +36,10 @@ def save(ships, stamp, source, area):
     return path
 
 
-def run(area, start, end):
-    """Detect ships on every full-coverage pass from start to end (YYYY-MM-DD)."""
-    bbox = list(area.bbox)
+def run(area, start, end, on_pass=None):
+    """Detect ships on every full-coverage pass from start to end (YYYY-MM-DD).
+    on_pass(done, total) is called after each pass."""
+    bbox = list(area.work_bbox)
     known = ko.load(area)
     cat = sd.open_catalog()
     items = [i for i in sd.search(cat, collections=["sentinel-1-rtc"], bbox=bbox,
@@ -46,16 +47,25 @@ def run(area, start, end):
              if sd.coverage(i, bbox) >= 0.95]
     items.sort(key=lambda i: i.properties["datetime"])
     print(f"{len(items)} full-coverage passes on Planetary Computer", flush=True)
-    for item in items:
+    if on_pass:
+        on_pass(0, len(items))
+    for done, item in enumerate(items, start=1):
         stamp = item.properties["datetime"][:19].replace(":", "")
         if os.path.exists(os.path.join(area.out, "series", f"ships_{stamp}.csv")):
             print(f"  {stamp}: already done", flush=True)
+            if on_pass:
+                on_pass(done, len(items))
             continue
         try:
             ships, *_ = sd.run_on_item(cat, item, bbox, known)
         except Exception as e:
             print(f"  {stamp}: FAILED ({type(e).__name__}: {e})", flush=True)
+            if on_pass:
+                on_pass(done, len(items))
             continue
         save(ships, stamp, "planetary-computer", area)
         n = sum(s["status"] == "ship" for s in ships)
         print(f"  {stamp}: {n} candidates at sea", flush=True)
+        if on_pass:
+            on_pass(done, len(items))
+    return len(items)
