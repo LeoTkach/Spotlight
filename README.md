@@ -155,6 +155,25 @@ Analysts record "closed as explained", "further evidence requested" or "referred
 review" with a note; decisions are appended in Postgres (`review_actions`) and nothing is sent
 anywhere.
 
+## Investigating a case
+
+- **Filters.** Radar candidates on a pass can be filtered by AIS state (unassociated, close or
+  identified, possible or ambiguous, likely ghost or weak), by length (100 m or longer) and by the
+  analyst's last decision; the filter applies to the map and the list. Named vessels can be searched
+  by name, IMO or MMSI and filtered by sourced type, status and decision. Counts say how many of how
+  many are shown.
+- **Dated events on the map.** "Show dated events on the map" in a vessel's case window plots its
+  Global Fishing Watch events as numbered points in time order (events in the searched period bright,
+  earlier and later ones grey). Points are anchorages or representative event positions. No route is
+  drawn between them, because movement between events is unknown.
+- **Investigate.** With the live service, a radar candidate or a single vessel event can start a
+  follow-up search: a small area (default 20 km a side) and a few days around the observation, with an
+  explicit question. The area and dates are drawn on the map for the analyst to adjust before
+  pressing Search. Starting it records "further evidence requested" with the question and the new
+  search number on the original case. A follow-up search shows what the radar saw there; it does not
+  track the ship, and a candidate found later is not automatically the same object. The published
+  site only shows saved results and offers no follow-up.
+
 ## Published site (Vercel)
 
 ```bash
