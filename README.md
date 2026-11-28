@@ -9,23 +9,29 @@ Built at the CASSINI Hackathon, Dublin, November 2026.
 ## How it works
 
 The user picks a sea area and a period. Every step takes them as parameters
-(`area.py`: key, name, bounding box, exclusive economic zones). For each Sentinel-1 pass:
+(`spotlight/area.py`: key, name, bounding box, exclusive economic zones). For each Sentinel-1 pass:
 
 1. **Known objects first.** Lighthouses, buoys and platforms come from OpenStreetMap seamarks,
    small islands from ESA WorldCover. A bright radar spot on one of them is that object, not a ship
-   (`known_objects.py`).
+   (`spotlight/adapters/known_objects.py`).
 2. **Ship detection.** Bright pixels against the local sea background on Sentinel-1 RTC
    (Microsoft Planetary Computer), with a land and coast mask, ship length from the bright core,
-   and rejection of objects that sit at the same place on other passes (`ship_detect.py`,
-   `run_series.py`).
+   and rejection of objects that sit at the same place on other passes (`spotlight/pipeline/detect.py`,
+   `spotlight/pipeline/series.py`).
 3. **AIS.** Global Fishing Watch hourly AIS positions with flag and speed for the hour of the image
-   and the hours around it (`gfw_presence.py`, `gfw_api.py`).
+   and the hours around it (`spotlight/adapters/gfw/`).
+   In Danish waters, the Danish Maritime Authority archive adds every received AIS message with the
+   ship's name, IMO and type (`spotlight/adapters/dma.py`).
 4. **Matching, AIS first.** Each AIS ship can only reach a radar ship as far as its speed allows in
    the time between its hourly position and the image; fast ships must also lie on their track.
-   Pairs are one to one (`match_pass.py`). The same rules applied to radar ships moved to random
+   Pairs are one to one (`spotlight/pipeline/match_gfw.py`). The same rules applied to radar ships moved to random
    spots show how often a match happens by chance (`run(..., chance=True)`).
 5. **Map.** A Leaflet page with the radar picture, ships ringed by AIS confidence, AIS ships the
-   radar did not see, known objects and a timeline of passes (`build_site.py`, `site/`).
+   radar did not see, known objects and a timeline of passes (`spotlight/pipeline/map_data.py`, `site/`).
+6. **Identities in Danish waters.** Each AIS ship's position is interpolated to the second of the
+   image and paired one to one with radar candidates, vessel-size candidates first, within 300 m
+   plus the shift a moving ship shows on radar (120 s of its speed). A second ship nearly as close
+   makes the pair ambiguous (`spotlight/pipeline/match_dma.py`).
 
 On the map: solid green ring = radar ship with AIS, sure; dashed green = possible; dashed red =
 no AIS ship could have been there; green dot = AIS ship with no radar ship.
@@ -39,6 +45,23 @@ no AIS ship could have been there; green dot = AIS ship with no radar ship.
 
 The five Gulf of Finland leads are 130–250 m long. Radar alone cannot tell a tanker from other
 large ships, and ships without AIS have no flag or name, so these are leads, not proof.
+
+### Skagen, 24 November 2026: named radar candidates
+
+Skagen anchorage, where tankers wait and bunker off the tip of Denmark, against the Danish Maritime
+Authority archive (every received AIS message, a report every few seconds for a moving ship):
+
+| Pass (UTC) | AIS ships at the image second | Vessel-size radar candidates | Identified | Ambiguous | No AIS ship in reach |
+|---|---|---|---|---|---|
+| 05:40:05 | 103 | 21 | 19 | 2 | 0 |
+| 16:53:10 (94% of the area) | 100 | 20 | 15 | 4 | 1 (+2.5 dB, weak) |
+
+Anchored ships pair within 5–130 m; moving ships 200–490 m along the satellite track, the known
+radar shift of moving targets. Among the identified: HILDA KNUTSEN and EAGLE BERGEN (276 m tankers),
+HALA LIGHT (274 m tanker, 15 m draught, bound for India). Ambiguous pairs are ships alongside each
+other, such as a bunker tanker beside a product tanker. A few large anchored tankers have no radar
+candidate of their own (HAFNIA AMETHYST, STI HAMMERSMITH); where a neighbour lies within a few
+hundred metres, their returns probably merged.
 
 ## Setup
 
@@ -54,19 +77,31 @@ A free Global Fishing Watch API token: https://globalfishingwatch.org/our-apis/t
 
 ## Run
 
-The pipeline is a set of functions that take an `Area` and a period (`start`, `end`). The two
-areas we tested, Dublin Bay and the Gulf of Finland, are defined in `case_studies/`
-together with a runner:
+The code is the `spotlight` package; every command runs from the repository root through
+`python -m spotlight.cli`. The pipeline is a set of functions that take an `Area` and a period
+(`start`, `end`). The areas we tested, Dublin Bay, the Gulf of Finland and Skagen, are defined in
+`spotlight/case_studies.py`:
 
 ```bash
-.venv/bin/python -m case_studies gof                      # all steps, default period
-.venv/bin/python -m case_studies gof --steps ais,map      # only some steps
-.venv/bin/python -m case_studies dublin --start 2026-11-05 --end 2026-11-12
-.venv/bin/python -m http.server 8766 --directory site                 # open http://localhost:8766/#gof
+.venv/bin/python -m spotlight.cli doctor                         # what works here, no secrets printed
+.venv/bin/python -m spotlight.cli run gof                        # all steps, default period
+.venv/bin/python -m spotlight.cli run gof --steps ais,map        # only some steps
+.venv/bin/python -m spotlight.cli run dublin --start 2026-11-05 --end 2026-11-12
+.venv/bin/python -m spotlight.cli run skagen                     # Danish waters: named radar candidates
+.venv/bin/python -m http.server 8766 --directory site            # open http://localhost:8766/#gof
 ```
 
 Steps: `known` (lighthouses, buoys, islands), `detect` (ships on every pass), `ais` (matching),
-`chance` (matching on random spots), `map` (map data and page).
+`chance` (matching on random spots), `dma` (Danish AIS identities, only in Danish waters, up to 7
+days: about 0.6 GB of AIS per day), `vessels` (named vessel cohort), `map` (map data and page).
+
+| Package | What it holds |
+|---|---|
+| `spotlight/adapters/` | Global Fishing Watch (`gfw/`), Sentinel-2 (`copernicus/`), Danish AIS (`dma.py`), seamarks and land (`known_objects.py`) |
+| `spotlight/pipeline/` | detector, passes, AIS association (GFW and Danish), map data |
+| `spotlight/export/` | the validated static site for publishing |
+| `spotlight/api/`, `worker/`, `db/` | the web service |
+| `migrations/` | Alembic revisions of the database schema |
 
 Downloaded data and intermediate results go to `output/<key>/` (not in git); map data and radar
 previews to `site/areas/<key>/`, listed in `site/areas/index.json` for the area switcher.
@@ -79,10 +114,10 @@ every few seconds and shows the result when it is ready.
 | Service | What it does |
 |---|---|
 | `caddy` | HTTPS, serves the map (`site/`) and search results, passes `/api/` to the API |
-| `api` | FastAPI (`server/api.py`): start a search, its status and its map data |
-| `worker` | RQ worker (`server/jobs.py`): runs the pipeline for one search |
+| `api` | FastAPI (`spotlight/api/app.py`): start a search, its status and its map data; applies database migrations before it starts |
+| `worker` | RQ worker (`spotlight/worker/jobs.py`): runs the pipeline for one search, with Danish AIS identities when the area is in Danish waters |
 | `redis` | Queue between the API and the worker |
-| `db` | PostgreSQL + PostGIS (`server/schema.sql`): searches, map data, detections |
+| `db` | PostgreSQL + PostGIS: searches, map data, detections, review actions; schema in `migrations/` (`spotlight/db/schema.sql` is the first revision) |
 
 Limits: each side of the area 2-60 km, up to 14 days, from 2017 to 4 days ago (AIS delay).
 
@@ -91,14 +126,19 @@ area, so a ship just outside the edge still takes part in the AIS pairing.
 
 ```bash
 cp .env.example .env        # set GFW_TOKEN and DB_PASSWORD; SITE_ADDRESS is your domain or :80
-docker compose up -d --build
+docker compose up -d --build                                 # http://localhost:8080 with HTTP_PORT=8080
+docker compose exec api python -m spotlight.cli doctor      # database and queue checks too
+docker compose exec api alembic current                     # schema revision
 ```
+
+A schema change is a new revision: `docker compose exec api alembic revision -m "what changes"`,
+written by hand (there are no ORM models), then `alembic upgrade head` (the API runs it on start).
 
 The API is at `/api/health`, `/api/searches`, `/api/searches/<id>` and `/api/reviews`.
 
 ## Named vessels and analyst decisions
 
-`gfw_vessels.py` builds a sourced cohort for an area and period: every page of Global Fishing Watch
+`spotlight/adapters/gfw/vessels.py` builds a sourced cohort for an area and period: every page of Global Fishing Watch
 port-visit, loitering, gap and encounter events, the identity record of each participant (dated
 self-reported and registry claims, GFW classifier type and length) and each participant's events
 30 days either side, anywhere. Profiles show the last sourced port before and the next after the
@@ -106,8 +146,9 @@ period, distinct episodes and the next evidence question. The denominator is "ev
 vessels returned by this query"; none of them is linked to a radar candidate, and GFW classifier
 types can be wrong.
 
-Radar candidates keep no AIS identity: aggregated AIS cells give context ("close", "possible",
-"unassociated"), never a name, flag or type. Sentinel-2 crops are labelled context only or
+Outside Danish waters radar candidates keep no AIS identity: aggregated AIS cells give context
+("close", "possible", "unassociated"), never a name, flag or type. Inside them the name, IMO, type
+and destination come from the ship's own AIS at the image second, labelled as its claims. Sentinel-2 crops are labelled context only or
 temporally unusable.
 
 Analysts record "closed as explained", "further evidence requested" or "referred for authorised
@@ -117,7 +158,7 @@ anywhere.
 ## Published site (Vercel)
 
 ```bash
-.venv/bin/python export_site.py     # writes and validates public/
+.venv/bin/python -m spotlight.cli export     # writes and validates public/
 ```
 
 `public/` holds the page and the precomputed areas in read-only published mode (`runtime.json`,
@@ -132,21 +173,27 @@ serves `public/` as static files with no build step.
 - OpenStreetMap seamarks via the Overpass API
 - Global Fishing Watch API v3 (AIS presence by hour, flag and speed; about 4 days behind real time)
 - Global Fishing Watch events (port visits, loitering, gaps, encounters) and vessel identities:
-  the named vessel cohort (`gfw_vessels.py`)
+  the named vessel cohort (`spotlight/adapters/gfw/vessels.py`)
+- Danish Maritime Authority historical AIS (http://aisdata.ais.dk): every received AIS message in
+  Danish waters with the ship's name, IMO and type, published about 3 days later
+  (`spotlight/adapters/dma.py`)
 - Copernicus Sentinel-2 L2A via Microsoft Planetary Computer: a cloud-free optical close-up of ships
-  without AIS and of large ships, from within 36 hours of the radar image (`sentinel2.py`)
+  without AIS and of large ships, from within 36 hours of the radar image
+  (`spotlight/adapters/copernicus/sentinel2.py`)
 
 ## Validation and case studies
 
 - `validation/`: our detector compared with ESA APEx ship detection, and a close-up review of radar
   targets. Extra packages: `validation/requirements.txt`.
-- `case_studies/`: the two test areas, Dublin Bay and the Gulf of Finland, with a fixed period so
-  the results above can be reproduced.
+- `spotlight/case_studies.py`: the test areas, Dublin Bay, the Gulf of Finland and Skagen, with a
+  fixed period so the results above can be reproduced.
 
 ## Limitations
 
 - Sentinel-1 at about 20 m resolution gives size and brightness, not ship type; two ships side by
   side can merge into one spot.
 - Global Fishing Watch keeps one position per ship per hour and no ship names in this API, so a
-  match is "an AIS ship could have been here", not a confirmed identity.
+  match is "an AIS ship could have been here", not a confirmed identity. Named identities need
+  detailed AIS, which is public for Danish waters only.
+- AIS names, types and destinations are what each ship broadcasts; they can be false.
 - Passes come every few days, not continuously.

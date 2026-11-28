@@ -9,12 +9,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm
 
 WORKDIR /app
 
-COPY requirements.txt ./
-COPY server/requirements.txt server/
-RUN pip install -r server/requirements.txt
+COPY requirements.txt requirements-service.txt ./
+RUN pip install -r requirements-service.txt
 
-COPY *.py ./
-COPY server/ server/
+COPY alembic.ini ./
+COPY migrations/ migrations/
+COPY spotlight/ spotlight/
 COPY data/ data/
 
 RUN useradd --create-home spotlight && mkdir -p output searches && chown spotlight output searches

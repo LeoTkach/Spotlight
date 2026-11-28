@@ -23,7 +23,7 @@ services:
   api:
     build: .
     restart: unless-stopped
-    command: uvicorn server.api:app --host 0.0.0.0 --port 8000
+    command: sh -c "alembic upgrade head && uvicorn spotlight.api.app:app --host 0.0.0.0 --port 8000"
     env_file: .env
     environment: *app-env
     depends_on:
@@ -49,6 +49,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+
+  tunnel:
+    image: ngrok/ngrok:3.33.0-alpine
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: http caddy:80 --log stdout --log-format logfmt
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    depends_on:
+      - caddy
 
   redis:
     image: redis:7-alpine

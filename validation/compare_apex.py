@@ -13,7 +13,7 @@ can be compared on identical images. Small differences remain (APEx uses
 Sentinel-1 GRD sigma0 on CDSE; we use the RTC gamma0 product), so read this as
 "what the APEx rules do", not a bit-exact replay.
 
-Usage:  python -m validation.compare_apex            (needs output/ from ship_detect.py)
+Usage:  python -m validation.compare_apex            (needs output/ from python -m spotlight.cli detect)
 """
 
 import csv
@@ -28,7 +28,7 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform
 from scipy import ndimage
 
-import ship_detect as sd
+from spotlight.pipeline import detect as sd
 
 BBOX = [-6.25, 53.20, -5.80, 53.45]
 import sys

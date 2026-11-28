@@ -11,7 +11,7 @@ import json
 import numpy as np
 from rasterio.warp import transform
 
-import ship_detect as sd
+from spotlight.pipeline import detect as sd
 
 BBOX = [-6.25, 53.20, -5.80, 53.45]
 HALF = 30

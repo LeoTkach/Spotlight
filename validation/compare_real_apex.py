@@ -14,7 +14,7 @@ from rasterio.warp import transform
 from scipy import ndimage
 
 from validation import compare_apex as ca
-import ship_detect as sd
+from spotlight.pipeline import detect as sd
 
 DATE = sys.argv[1] if len(sys.argv) > 1 else "2026-11-11"
 MATCH_M = 150

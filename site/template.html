@@ -124,7 +124,8 @@ aside { background: var(--surface); border: 1px solid var(--line); border-radius
 .note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 10px 0; }
 .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; font-size: 12.5px; margin: 8px 0 12px; }
 .legend span { display: flex; align-items: center; gap: 6px; }
-.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.legend .lg { font-weight: inherit; }
 
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
 .leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.4; }
@@ -244,11 +245,11 @@ footer b { color: var(--ink); font-weight: 600; }
   <aside>
     <section class="panel" id="p-pass">
       <div class="legend" aria-label="Map key">
-        <span><i style="border:2.5px solid var(--ais);background:none"></i>Radar candidate, AIS presence close</span>
-        <span><i style="border:2.5px dashed var(--ais);background:none"></i>Radar candidate, AIS presence possible</span>
-        <span><i style="border:2.5px dashed var(--stay);background:none"></i>Unassociated radar candidate</span>
+        <span><i style="border:2.5px solid var(--ais);background:none"></i><b class="lg" data-gfw="Radar candidate, AIS presence close" data-dma="Radar candidate identified by AIS">Radar candidate, AIS presence close</b></span>
+        <span><i style="border:2.5px dashed var(--ais);background:none"></i><b class="lg" data-gfw="Radar candidate, AIS presence possible" data-dma="Identity ambiguous: two AIS ships nearly as close">Radar candidate, AIS presence possible</b></span>
+        <span><i style="border:2.5px dashed var(--stay);background:none"></i><b class="lg" data-gfw="Unassociated radar candidate" data-dma="No AIS ship in reach at the image second">Unassociated radar candidate</b></span>
         <span><i style="border:2.5px dotted var(--oneoff);background:none"></i>Unassociated, likely radar ghost or weak in VH</span>
-        <span><i style="background:var(--ais);width:8px;height:8px"></i>AIS presence, no radar candidate</span>
+        <span><i style="background:var(--ais);width:8px;height:8px"></i><b class="lg" data-gfw="AIS presence, no radar candidate" data-dma="AIS ship, no radar candidate (dotted: its track ±20 min)">AIS presence, no radar candidate</b></span>
       </div>
       <p class="note" id="pass-ais-note"></p>
       <h2>What the radar saw</h2>
@@ -271,7 +272,7 @@ footer b { color: var(--ink); font-weight: 600; }
 </dialog>
 
 <footer>
-  <div><b>Data.</b> Contains modified Copernicus Sentinel-1 data (2026), via Microsoft Planetary Computer and Copernicus Data Space Ecosystem. Land mask: ESA WorldCover 2021. AIS: Global Fishing Watch, hourly AIS presence by ~1 km cell (flags, no names).</div>
+  <div><b>Data.</b> Contains modified Copernicus Sentinel-1 data (2026), via Microsoft Planetary Computer and Copernicus Data Space Ecosystem. Land mask: ESA WorldCover 2021. AIS: Global Fishing Watch, hourly AIS presence by ~1 km cell (flags, no names); in Danish waters, the Danish Maritime Authority historical AIS archive (every received message, with names).</div>
   <div><b>Method.</b> Radar candidates are returns much brighter than the surrounding sea (adaptive threshold), outside land, tidal flats and known lighthouses, buoys and islands; within 1.5 km of shore only very bright returns count. Each candidate is compared with aggregated AIS presence around the image time: "close" when a slow vessel was reported within 1 km, "possible" when a vessel could have sailed there in the time gap, "unassociated" when this query returned no compatible presence. None of these identifies a ship: names and types come only from separately sourced vessel records. Radar ghosts and returns weak in the VH channel are marked separately. Faint dots never count.</div>
 </footer>
 
@@ -351,6 +352,13 @@ footer b { color: var(--ink); font-weight: 600; }
   function matchPass(p) {
     const T = p.ts;
     let cov = aisCoverage(T);
+    if (p.dma) {
+      D.detections.filter(d => d.p === p.id && d.cat === "ship").forEach(d => {
+        d.match = null;
+        d.ais = d.dma ? "d-" + d.dma.state : d.gfw ? "g-" + d.gfw.s : "unchecked";
+      });
+      return { cov: "dma", ais: [], unseen: [] };
+    }
     if (cov === "none" && p.gfw) {
       D.detections.filter(d => d.p === p.id && d.cat === "ship").forEach(d => {
         d.match = null;
@@ -381,6 +389,9 @@ footer b { color: var(--ink); font-weight: 600; }
     if (d.cat !== "ship") return "";
     if (d.ais === "ais") return '<span class="status st-ais">AIS</span>';
     if (d.ais === "dark") return '<span class="status st-dark">DARK</span>';
+    if (d.ais === "d-supported") return '<span class="status st-ais">IDENTIFIED</span>';
+    if (d.ais === "d-ambiguous") return '<span class="status st-ais" style="opacity:.75">IDENTITY AMBIGUOUS</span>';
+    if (d.ais === "d-unassociated") return '<span class="status st-dark">NO AIS AT IMAGE TIME</span>';
     if (d.ais === "g-ais") return '<span class="status st-ais">AIS CLOSE</span>';
     if (d.ais === "g-lead") return '<span class="status st-dark">UNASSOCIATED</span>';
     if (d.ais === "g-unconfirmed") return '<span class="status st-unk">UNASSOCIATED?</span>';
@@ -397,6 +408,37 @@ footer b { color: var(--ink); font-weight: 600; }
     return h >= 0 ? `${t} after the radar image` : `${t} before the radar image`;
   };
 
+  const shipType = a => [a.ship_type, a.cargo && a.cargo !== "No additional information" ? a.cargo : null].filter(Boolean).join(", ");
+  function dmaRows(det) {
+    const x = det.dma, rows = [];
+    if (x.state === "unassociated") {
+      rows.push(["Identity", "Unresolved: no ship in the Danish AIS archive was within reach of this point at the image second. A vessel not transmitting AIS, a transmission not received, or a radar artefact."]);
+      return rows;
+    }
+    const a = x.ship;
+    const L = parseFloat(a.length);
+    rows.push(["Identity", `<b>${esc(a.name || "MMSI " + a.mmsi)}</b>${x.state === "ambiguous" ? " (ambiguous)" : ""}: ` +
+      [a.imo ? `IMO ${esc(a.imo)}` : null, `MMSI ${esc(a.mmsi)}`, a.callsign ? `call sign ${esc(a.callsign)}` : null].filter(Boolean).join(", ") +
+      ". Claims the ship broadcasts itself over AIS."]);
+    const claims = [shipType(a) ? esc(shipType(a)) : null, L ? `length ${L} m` : null, a.draught ? `draught ${esc(a.draught)} m` : null,
+                    a.destination ? `bound for ${esc(a.destination)}` : null].filter(Boolean);
+    if (claims.length) rows.push(["AIS claims", claims.join(", ")]);
+    const pp = D.passes.find(q => q.id === det.p);
+    if (pp) rows.push(["AIS time", `<b>${new Date(pp.ts * 1000).toISOString().slice(11, 19)} UTC</b>, the image second: interpolated from this ship's reports around it (nearest ${a.age_s} s away). Track on the map: ${hmUTC(new Date((pp.ts - 1200) * 1000))}–${hmUTC(new Date((pp.ts + 1200) * 1000))} UTC.`]);
+    rows.push(["Danish AIS", `${x.dist_m} m from the radar point; ${a.sog !== undefined ? a.sog + " kn" : "speed not reported"}.` +
+      (a.sog >= 3 ? " Moving ships appear shifted along the satellite track on radar images." : "")]);
+    if (x.state === "ambiguous") rows.push(["Also within reach", `${x.rivals.map(esc).join(", ")}: nearly as close, so this radar return may be either ship, or both side by side.`]);
+    if (L && (det.len / L > 1.6 || det.len / L < 0.5)) rows.push(["Length check", `radar ≈${det.len} m vs AIS ${L} m: the return may be a partial hull or merged with a vessel alongside.`]);
+    return rows;
+  }
+
+  const hmUTC = d => d.toISOString().slice(11, 16);
+  function aisWindow(ts) {
+    const t = new Date(ts * 1000), H = new Date(t); H.setUTCMinutes(0, 0, 0);
+    const A0 = new Date(H.getTime() - ((t - H) >= 1800e3 ? 0 : 3600e3));
+    return [A0, new Date(A0.getTime() + 7200e3)];
+  }
+
   function popupHtml(det) {
     const c = { ...CAT[det.cat], label: vesselLabel(det) };
     if (det.vc === "large") c.why = "Large, very bright radar return (≥150 m, ≥+5 dB): the size range of large commercial ships, tankers among them. Radar size does not establish ship type.";
@@ -406,7 +448,9 @@ footer b { color: var(--ink); font-weight: 600; }
                   ["Length (radar)", `≈ ${det.len} m`],
                   ["Peak brightness", `${det.db > 0 ? "+" : ""}${det.db} dB`],
                   ["From land", `${(det.land_m / 1000).toFixed(1)} km`]];
-    if (det.cat === "ship" && det.gfw) {
+    if (det.cat === "ship" && det.dma) {
+      dmaRows(det).forEach(r => rows.push(r));
+    } else if (det.cat === "ship" && det.gfw) {
       rows.push(["Identity", "Unresolved: aggregated AIS cells carry no vessel identity, so no name, flag or type is assigned to this radar candidate."]);
       if (g.s === "lead" || g.s === "unconfirmed") {
         rows.push(["AIS (aggregate)", "No compatible AIS presence returned by this Global Fishing Watch query near this point around the image time. A receiver or provider omission remains possible."]);
@@ -415,7 +459,11 @@ footer b { color: var(--ink); font-weight: 600; }
       } else {
         rows.push(["Nearby AIS presence", `${g.s === "ais" ? "close" : "possible"}: an aggregate cell ${g.s === "ais" ? `${g.dist} m away with a slow vessel` : `${(g.dist / 1000).toFixed(1)} km away; a vessel there could have sailed up to ${(g.reach / 1000).toFixed(1)} km in the time gap`}, ${esc(g.speed)} kn, cell flag ${flagText(g.cell_flag, g.cell_flag_name, g.cell_flag2)}. Context only, not this object's identity.`]);
       }
-      if (g.gap_min) rows.push(["AIS vs image", `${g.hour ? `AIS hour ${esc(g.hour)} UTC, ` : ""}up to ${g.gap_min} min from the image (one position per vessel per hour)`]);
+      if (p) {
+        const [A0, A1] = aisWindow(p.ts);
+        rows.push(["AIS time", `AIS searched from <b>${hmUTC(A0)} to ${hmUTC(A1)} UTC</b> (the hour of the image and the nearest other hour), Global Fishing Watch, one position per vessel per hour.` +
+          (g.hour ? ` This cell's position is from <b>${esc(g.hour)}–${esc(g.hour.slice(0, 3))}59 UTC</b>, minute unknown, so up to ${g.gap_min} min from the image.` : "")]);
+      }
     } else if (det.cat === "ship") {
       rows.push(["AIS", "not recorded for this pass"]);
     }
@@ -431,7 +479,7 @@ footer b { color: var(--ink); font-weight: 600; }
       const verdict = det.s2.state === "context_only"
         ? "Context only: close in time, but this crop is not matched to the radar object."
         : `Temporally unusable: at 12 kn a vessel covers about ${km} km in that time, so this 1.2 km crop can neither confirm nor exclude the radar candidate. It shows the place, not the object.`;
-      optical = `<figure class="s2"><img src="${esc(D.dir + det.s2.img)}" alt="Sentinel-2 image of this place at another time" width="180" height="180">
+      optical = `<figure class="s2"><img src="${esc(/^(blob:|https?:)/.test(det.s2.img) ? det.s2.img : D.dir + det.s2.img)}" alt="Sentinel-2 image of this place at another time" width="180" height="180">
         <figcaption>Sentinel-2 (${esc(det.s2.sat)}), ${esc(det.s2.t.replace("T", " ").replace("Z", " UTC"))}, ${hoursText(det.s2.dt_h)}. ${verdict}</figcaption></figure>`;
     } else if (det.s2 && (det.s2.state || det.s2.none)) {
       rows.push(["Sentinel-2", det.s2.state === "target_clouded" ? "target clouded in every image within 36 h" : "no Sentinel-2 image within 36 h"]);
@@ -483,14 +531,15 @@ footer b { color: var(--ink); font-weight: 600; }
     const p = D.passes[curIdx];
     document.getElementById("pm-date").textContent = fmtFull(p.ts);
     document.getElementById("pm-orbit").textContent = p.orbit;
-    document.getElementById("pm-src").textContent = p.source;
-    const t = new Date(p.ts * 1000), H = new Date(t); H.setUTCMinutes(0, 0, 0);
-    const hm = d => d.toISOString().slice(11, 16);
-    const nextHour = (t - H) >= 1800e3;
-    const A0 = new Date(H.getTime() - (nextHour ? 0 : 3600e3)), A1 = new Date(A0.getTime() + 7200e3);
+    document.getElementById("pm-src").textContent = p.source + (p.coverage != null && p.coverage < 0.98 ? ` · covers ${Math.round(p.coverage * 100)}% of the area` : "");
+    const t = new Date(p.ts * 1000);
+    const hm = hmUTC;
+    const [A0, A1] = aisWindow(p.ts);
     document.getElementById("pm-times").innerHTML =
       `<span class="t">Radar image taken <b>${t.toISOString().slice(11, 19)} UTC</b></span>` +
-      (p.gfw ? `<span class="t">AIS positions from <b>${hm(A0)}–${hm(A1)} UTC</b></span>` +
+      (p.dma ? `<span class="t">AIS positions at <b>${t.toISOString().slice(11, 19)} UTC</b></span>` +
+               `<span class="gap">Danish Maritime Authority AIS: every received message of every ship, interpolated to the image second. Names, types and destinations are what each ship broadcasts.</span>`
+      : p.gfw ? `<span class="t">AIS positions from <b>${hm(A0)}–${hm(A1)} UTC</b></span>` +
                `<span class="gap">Global Fishing Watch keeps one AIS position per ship per hour: we use the hour of the image and the nearest other hour, and size each ship's reach for its own time gap.</span>`
              : `<span class="t">No AIS for this pass</span>`);
     const s2On = document.getElementById("ly-s2").checked;
@@ -530,7 +579,9 @@ footer b { color: var(--ink); font-weight: 600; }
       const c = CAT[det.cat];
       let color = css(c.color), dash = null;
       if (det.cat === "ship") {
-        if (det.ais === "ais" || det.ais === "g-ais") color = css("--ais");
+        if (det.ais === "ais" || det.ais === "g-ais" || det.ais === "d-supported") color = css("--ais");
+        else if (det.ais === "d-ambiguous") { color = css("--ais"); dash = "3 4"; }
+        else if (det.ais === "d-unassociated") { color = css("--stay"); dash = "6 4"; }
         else if (det.ais === "g-unclear") { color = css("--ais"); dash = "3 4"; }
         else if (det.ais === "dark" || det.ais === "g-lead") { color = css("--stay"); dash = "6 4"; }
         else if (det.ais === "g-unconfirmed") { color = css("--oneoff"); dash = "2 4"; }
@@ -549,7 +600,8 @@ footer b { color: var(--ink); font-weight: 600; }
         mk.getPopup().options.autoPan = false;
       });
       mk.on("popupclose", () => { mk.pinned = false; });
-      const label = (det.ais === "dark" || det.ais === "g-lead") ? "UNASSOCIATED" : null;
+      const label = (det.ais === "dark" || det.ais === "g-lead" || det.ais === "d-unassociated") ? "UNASSOCIATED"
+        : det.dma && det.dma.ship && det.vc === "large" ? (det.dma.ship.name || null) : null;
       if (det.cat === "ship" && label) mk.bindTooltip(esc(label), { permanent: true, direction: "right", offset: [9, 0], className: "shipname" });
       mk.addTo(g);
       if (det.cat === "shore") return;
@@ -557,7 +609,9 @@ footer b { color: var(--ink); font-weight: 600; }
       const li = document.createElement("li");
       const b = document.createElement("button");
       b.className = "row";
-      const title = det.ais === "ais" ? (det.match.ship.name || "AIS ship") : vesselLabel(det);
+      const title = det.ais === "ais" ? (det.match.ship.name || "AIS ship")
+        : det.dma && det.dma.ship ? (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi) + (shipType(det.dma.ship) ? ` · ${shipType(det.dma.ship).split(",")[0]}` : "")
+        : vesselLabel(det);
       b.innerHTML = `<span class="dot" style="background:${color}"></span>
         <span><span class="t1">${esc(title)}${statusChip(det)}</span>
         <span class="t2 mono" style="display:block">${pos(det.lat, det.lon)}</span></span>
@@ -611,24 +665,71 @@ footer b { color: var(--ink); font-weight: 600; }
     });
   }
 
+  function drawTrack(tr, col, tip) {
+    if (!tr || tr.length < 2) return;
+    L.polyline(tr.map(q => [q[0], q[1]]), { color: col, weight: 1.6, opacity: 0.8, dashArray: "2 4", interactive: !!tip })
+      .bindTooltip(tip || "", { sticky: true })
+      .addTo(groups.ais);
+  }
+  function drawDmaShips(p) {
+    groups.ais.clearLayers();
+    const col = css("--ais");
+    const T = d => `${esc(d.name || "MMSI " + d.mmsi)}${shipType(d) ? " · " + esc(shipType(d)) : ""}${d.length ? " · " + esc(d.length) + " m" : ""}`;
+    D.detections.filter(d => d.p === p.id && d.dma && d.dma.ship).forEach(d =>
+      drawTrack(d.dma.track, col, `${T(d.dma.ship)}: Danish AIS track 20 min before and after the image`));
+    const left = p.dma.ais_only;
+    left.forEach(a => {
+      drawTrack(a.track, css("--muted"), null);
+      L.circleMarker([a.lat, a.lon], { radius: 3.5, color: col, weight: 1, fillColor: col, fillOpacity: 0.85 })
+        .bindTooltip(`AIS: ${T(a)}, ${a.sog ?? "?"} kn at the image time. No radar candidate within reach.`, { direction: "top" })
+        .addTo(groups.ais);
+    });
+    const big = left.filter(a => parseFloat(a.length) >= 100);
+    setText("aiscell-note", left.length
+      ? `${left.length} AIS ship${left.length > 1 ? "s" : ""} in the area had no radar candidate within reach: mostly small craft, ships by the shore where the detector does not look, or ships at anchor beside a larger hull. ${big.length} of them are 100 m or longer.`
+      : "Every AIS ship in the area was paired with a radar candidate.");
+    const list = document.getElementById("aiscells");
+    list.innerHTML = "";
+    left.slice().sort((a, b) => (parseFloat(b.length) || 0) - (parseFloat(a.length) || 0)).forEach(a => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.className = "row";
+      b.innerHTML = `<span class="dot" style="background:${col}"></span>
+        <span><span class="t1">${esc(a.name || "MMSI " + a.mmsi)}</span>
+        <span class="t2" style="display:block">${esc(shipType(a) || "type not given")} · ${a.sog ?? "?"} kn</span></span>
+        <span class="r">${a.length ? esc(a.length) + " m" : ""}</span>`;
+      b.addEventListener("click", () => map.flyTo([a.lat, a.lon], Math.max(map.getZoom(), 13), { animate: !reduced, duration: 0.8 }));
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+  }
+
   function drawPass() {
     const p = D.passes[curIdx];
     const m = matchPass(p);
     const dets = drawDetections(p, m);
     const ships = dets.filter(d => d.cat === "ship");
     setText("st-ships", ships.length);
-    const nA = ships.filter(d => d.ais === "ais" || d.ais === "g-ais").length;
-    const nU = ships.filter(d => d.ais === "g-unclear").length;
-    const nD = ships.filter(d => d.ais === "dark" || d.ais === "g-lead").length;
+    const nA = ships.filter(d => d.ais === "ais" || d.ais === "g-ais" || d.ais === "d-supported").length;
+    const nU = ships.filter(d => d.ais === "g-unclear" || d.ais === "d-ambiguous").length;
+    const nD = ships.filter(d => d.ais === "dark" || d.ais === "g-lead" || d.ais === "d-unassociated").length;
     const nL = ships.filter(d => d.vc === "large").length;
     setText("st-ships", `${ships.length}`);
     setText("st-ships-l", `vessels at sea (${nL} large)`);
     setText("st-ais", m.cov === "none" ? "–" : (nU ? `${nA}+${nU}` : `${nA}`));
-    setText("st-ais-l", nU ? "with AIS (exact + nearby)" : "with AIS");
-    setText("st-dark", m.cov === "full" || m.cov === "gfw" ? nD : "–");
-    setText("st-dark-l", m.cov === "full" || m.cov === "gfw" ? "vessels with no AIS" : "dark: not checkable");
+    setText("st-ais-l", m.cov === "dma" ? (nU ? "identified (+ ambiguous)" : "identified by AIS") : nU ? "with AIS (exact + nearby)" : "with AIS");
+    setText("st-dark", m.cov === "full" || m.cov === "gfw" || m.cov === "dma" ? nD : "–");
+    setText("st-dark-l", m.cov === "full" || m.cov === "gfw" || m.cov === "dma" ? "vessels with no AIS" : "dark: not checkable");
     const note = document.getElementById("pass-ais-note");
-    if (m.cov === "gfw") {
+    document.querySelectorAll(".legend .lg").forEach(b => { b.textContent = m.cov === "dma" ? b.dataset.dma : b.dataset.gfw; });
+    if (m.cov === "dma") {
+      drawDmaShips(p);
+      note.textContent = `Identified AIS from the Danish Maritime Authority archive: every received message, to the second. ` +
+        `Each ship's position is interpolated to the image second and paired one to one with radar candidates, nearest first, within ` +
+        `${D.dma.rules.base_m} m plus the shift a moving ship shows on radar (${D.dma.rules.sar_shift_s} s of its speed). ` +
+        `Ambiguous: a second ship nearly as close. This pass: ${p.dma.ais_ships} AIS ships at the image time, ${nA} radar candidates identified, ${nU} ambiguous, ${nD} with no AIS ship in reach.`;
+      setBanner(`<b>Danish AIS at the image second</b>: names come from the ships' own AIS. Green = identified, dashed red = no AIS ship in reach.`);
+    } else if (m.cov === "gfw") {
       groups.ais.clearLayers();
       drawAisCells(p);
       note.textContent = `AIS context from Global Fishing Watch: aggregated presence, one position per vessel per hour in ~1 km cells, no names. ` +
@@ -658,14 +759,16 @@ footer b { color: var(--ink); font-weight: 600; }
       b.className = "tl-pass";
       b.setAttribute("aria-pressed", "false");
       const v = D.detections.filter(d => d.p === p.id && d.cat === "ship");
-      const ok = v.filter(d => d.gfw && d.gfw.s === "ais").length;
-      const near = v.filter(d => d.gfw && d.gfw.s === "unclear").length;
-      const dark = v.filter(d => d.gfw && d.gfw.s === "lead").length;
+      const st = d => p.dma ? (d.dma ? d.dma.state : null) : d.gfw ? { ais: "supported", unclear: "ambiguous", lead: "unassociated" }[d.gfw.s] : null;
+      const ok = v.filter(d => st(d) === "supported").length;
+      const near = v.filter(d => st(d) === "ambiguous").length;
+      const dark = v.filter(d => st(d) === "unassociated").length;
       const w = n => (100 * n / max).toFixed(1) + "%";
       const vs = `${v.length} ${v.length === 1 ? "vessel" : "vessels"}`;
-      b.setAttribute("aria-label", `${fmtFull(p.ts)}: ${vs}, ${ok} with AIS presence close, ${near} possible, ${dark} unassociated`);
-      b.title = `${vs}: ${ok} AIS close, ${near} AIS possible, ${dark} unassociated`;
-      b.innerHTML = `<span class="d">${fmtDate(p.ts)}</span><span class="h">${fmtTime(p.ts)} · ${v.length} ${v.length === 1 ? "ship" : "ships"}</span>
+      const words = p.dma ? ["identified by Danish AIS", "ambiguous", "with no AIS ship in reach"] : ["with AIS presence close", "possible", "unassociated"];
+      b.setAttribute("aria-label", `${fmtFull(p.ts)}: ${vs}, ${ok} ${words[0]}, ${near} ${words[1]}, ${dark} ${words[2]}`);
+      b.title = `${vs}: ${ok} ${words[0]}, ${near} ${words[1]}, ${dark} ${words[2]}`;
+      b.innerHTML = `<span class="d">${fmtDate(p.ts)}${p.coverage != null && p.coverage < 0.98 ? ` · ${Math.round(p.coverage * 100)}%` : ""}</span><span class="h">${fmtTime(p.ts)} · ${v.length} ${v.length === 1 ? "ship" : "ships"}</span>
         <span class="segs"><i style="width:${w(ok)};background:var(--ais)"></i><i style="width:${w(near)};background:color-mix(in srgb, var(--ais) 45%, transparent)"></i><i style="width:${w(dark)};background:var(--stay)"></i></span>`;
       b.addEventListener("click", () => { stop(); setPass(i); });
       track.appendChild(b);
@@ -833,11 +936,14 @@ footer b { color: var(--ink); font-weight: 600; }
     region = key;
     D = data;
     D.dir = dir;
-    D.passes.forEach(p => { p.img = dir + p.img; p.ts = sec(p.t); if (p.s2 && p.s2.img) p.s2.img = dir + p.s2.img; });
+    const at = u => /^(blob:|https?:)/.test(u) ? u : dir + u;
+    D.passes.forEach(p => { p.img = at(p.img); p.ts = sec(p.t); if (p.s2 && p.s2.img) p.s2.img = at(p.s2.img); });
     D.detections.forEach(d => { d.cat = category(d); });
     D.passes.forEach(p => { p.nShips = D.detections.filter(d => d.p === p.id && d.cat === "ship").length; });
     document.querySelectorAll("#regionseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.region === region ? "true" : "false"));
-    setText("brand-sub", `Candidate vessels found by our detector in available Sentinel-1 radar acquisitions of ${name}, compared with aggregated AIS presence (Global Fishing Watch) around the image time. A radar candidate is not an identified ship.`);
+    setText("brand-sub", D.passes.some(p => p.dma)
+      ? `Candidate vessels found by our detector in available Sentinel-1 radar acquisitions of ${name}, paired with identified AIS positions from the Danish Maritime Authority at the second of each image. A name comes from the ship's own AIS; a candidate with no AIS ship in reach stays unidentified.`
+      : `Candidate vessels found by our detector in available Sentinel-1 radar acquisitions of ${name}, compared with aggregated AIS presence (Global Fishing Watch) around the image time. A radar candidate is not an identified ship.`);
     document.title = `Spotlight · ${name}`;
     const [w, s, e, n] = D.bbox;
     const bounds = L.latLngBounds([s, w], [n, e]);
@@ -961,7 +1067,7 @@ footer b { color: var(--ink); font-weight: 600; }
     go.disabled = true;
     const body = { bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(x => +x.toFixed(4)),
                    start: document.getElementById("s-start").value, end: document.getElementById("s-end").value };
-    const r = await fetch("api/searches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const r = await apiPost("api/searches", body);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       searchStatus(typeof j.detail === "string" ? j.detail : "The search could not start. Check the area and dates.");
@@ -973,17 +1079,18 @@ footer b { color: var(--ink); font-weight: 600; }
 
   async function followSearch(id) {
     clearTimeout(pollTimer);
-    const r = await fetch(`api/searches/${id}`);
+    const r = await rfetch(`${BASE}api/searches/${id}`);
     if (!r.ok) { searchStatus("This search does not exist."); return; }
     const s = await r.json();
     if (s.status === "failed") { searchStatus(`The search failed: ${s.error || "unknown error"}.`); return; }
     if (s.status === "done") {
-      const data = await fetch(`api/searches/${id}/data`).then(x => x.json());
+      const data = await rfetch(`${BASE}api/searches/${id}/data`).then(x => x.json());
+      if (BASE) await localImages(data, `${BASE}searches/${id}/`);
       clearDrawn();
       SCOPE = `search:${id}`;
-      showArea(data, `searches/${id}/`, s.name, null);
+      showArea(data, `${BASE}searches/${id}/`, s.name, null);
       await loadReviews();
-      loadVessels(`searches/${id}/`);
+      loadVessels(`${BASE}searches/${id}/`);
       searchStatus(`Search ${s.name}, ${s.start} to ${s.end}: ${data.passes.length} radar passes.`);
       return;
     }
@@ -992,7 +1099,33 @@ footer b { color: var(--ink); font-weight: 600; }
     pollTimer = setTimeout(() => followSearch(id), 2500);
   }
 
-  let API = null, SCOPE = null, VESSELS = null, REVIEWS = [];
+  let API = null, SCOPE = null, VESSELS = null, REVIEWS = [], BASE = "";
+  const KEY_STORE = "spotlight-demo-key";
+  const rfetch = (url, opt = {}) => fetch(url, BASE && url.startsWith(BASE)
+    ? { ...opt, headers: { ...(opt.headers || {}), "ngrok-skip-browser-warning": "1" } } : opt);
+  async function localImages(data, dir) {
+    const blob = async rel => {
+      try { const r = await rfetch(dir + rel); return r.ok ? URL.createObjectURL(await r.blob()) : rel; } catch (e) { return rel; }
+    };
+    await Promise.all([
+      ...data.passes.map(async p => { p.img = await blob(p.img); if (p.s2 && p.s2.img) p.s2.img = await blob(p.s2.img); }),
+      ...data.detections.filter(d => d.s2 && d.s2.img).map(async d => { d.s2.img = await blob(d.s2.img); }),
+    ]);
+  }
+  const storedKey = () => { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } };
+  async function apiPost(path, body) {
+    const send = () => rfetch(BASE + path, { method: "POST", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json", ...(storedKey() ? { "X-Spotlight-Key": storedKey() } : {}) } });
+    let r = await send();
+    if (r.status === 401) {
+      const key = prompt("This Spotlight service needs the demo key to start searches and record decisions.");
+      if (!key) return r;
+      try { localStorage.setItem(KEY_STORE, key.trim()); } catch (e) {}
+      r = await send();
+      if (r.status === 401) { try { localStorage.removeItem(KEY_STORE); } catch (e) {} }
+    }
+    return r;
+  }
   const candidateId = det => `${det.p}@${det.lat.toFixed(5)},${det.lon.toFixed(5)}`;
   const day = t => (t || "").slice(0, 16).replace("T", " ");
   const kindName = { port_visit: "Port visit", gap: "AIS gap", loitering: "Loitering", encounter: "Encounter" };
@@ -1001,7 +1134,7 @@ footer b { color: var(--ink); font-weight: 600; }
   async function loadReviews() {
     REVIEWS = [];
     if (!API || !SCOPE) return;
-    try { REVIEWS = await fetch(`api/reviews?scope=${encodeURIComponent(SCOPE)}`).then(r => (r.ok ? r.json() : [])); } catch (e) { REVIEWS = []; }
+    try { REVIEWS = await rfetch(`${BASE}api/reviews?scope=${encodeURIComponent(SCOPE)}`).then(r => (r.ok ? r.json() : [])); } catch (e) { REVIEWS = []; }
   }
 
   async function loadVessels(dir) {
@@ -1009,7 +1142,7 @@ footer b { color: var(--ink); font-weight: 600; }
     const list = document.getElementById("vessellist");
     list.innerHTML = "";
     if (!D.vessels) { setText("vessels-note", "The named-vessel lookup (Global Fishing Watch events and identities) has not been run for this area and period."); return; }
-    try { VESSELS = await fetch(dir + D.vessels.file).then(r => r.json()); } catch (e) { setText("vessels-note", "Named vessels could not be loaded."); return; }
+    try { VESSELS = await rfetch(dir + D.vessels.file).then(r => r.json()); } catch (e) { setText("vessels-note", "Named vessels could not be loaded."); return; }
     renderVessels();
   }
 
@@ -1084,7 +1217,11 @@ footer b { color: var(--ink); font-weight: 600; }
     if (!det) return;
     openCase(`${vesselLabel(det)} at ${pos(det.lat, det.lon)}`, `
       <div class="pop" style="max-width:none">${popupHtml(det).replace(/<button[^>]*data-cand[^>]*>.*?<\/button>/, "")}</div>
-      <div class="question"><b>Next step.</b> ${det.gfw && (det.gfw.s === "lead") ? "Identity is unresolved and no compatible AIS presence was returned. Request identified minute-level AIS or VTS positions around the image time and the anchorage or berth log for this area." : "Identity is unresolved: aggregated AIS presence cannot name this object. Request identified positions around the image time if this candidate matters."}</div>
+      <div class="question"><b>Next step.</b> ${det.dma ? (det.dma.state === "unassociated"
+        ? "No AIS ship was in reach at the image second. Check the radar return in the image, request VTS or coastal radar for the minute of the pass, and look for this position on the next pass."
+        : det.dma.state === "ambiguous" ? "Two AIS ships are nearly as close: compare their lengths and headings with the radar return, or request VTS records for the minute of the pass."
+        : "Identified from the ship's own AIS. Its claims (name, type, destination) are self-reported: check them against the registry, port calls and the named vessels list.")
+        : det.gfw && (det.gfw.s === "lead") ? "Identity is unresolved and no compatible AIS presence was returned. Request identified minute-level AIS or VTS positions around the image time and the anchorage or berth log for this area." : "Identity is unresolved: aggregated AIS presence cannot name this object. Request identified positions around the image time if this candidate matters."}</div>
       ${reviewBlock("radar_candidate", id)}`);
   }
 
@@ -1098,7 +1235,7 @@ footer b { color: var(--ink); font-weight: 600; }
     const body = { scope: SCOPE, subject_kind: box.dataset.kind, subject_id: box.dataset.id, decision: rv.dataset.rv,
                    note: document.getElementById("rv-note").value };
     rv.disabled = true;
-    const r = await fetch("api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const r = await apiPost("api/reviews", body);
     rv.disabled = false;
     if (!r.ok) { alert("The decision could not be saved."); return; }
     REVIEWS.push(await r.json());
@@ -1112,7 +1249,7 @@ footer b { color: var(--ink); font-weight: 600; }
     map = L.map("map", { zoomSnap: 0.25, minZoom: 7, maxZoom: 16, attributionControl: true, zoomControl: true })
       .setView([0, 0], 7);
     map.attributionControl.setPrefix(false);
-    map.attributionControl.addAttribution("Copernicus Sentinel-1 · ESA WorldCover · AIS: Global Fishing Watch");
+    map.attributionControl.addAttribution("Copernicus Sentinel-1 · ESA WorldCover · AIS: Global Fishing Watch, Danish Maritime Authority");
     window.addEventListener("resize", () => map.invalidateSize());
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
       { maxZoom: 16, attribution: "Basemap © Esri" }).addTo(map);
@@ -1154,9 +1291,15 @@ footer b { color: var(--ink); font-weight: 600; }
       if (location.hash !== "#" + b.dataset.region) location.hash = b.dataset.region;
       else loadRegion(b.dataset.region);
     }));
-    const health = await fetch("api/health").then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const runtime = await fetch("runtime.json").then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+    BASE = runtime.api ? runtime.api.replace(/\/?$/, "/") : "";
+    const health = runtime.mode === "published" && !runtime.api ? null
+      : await rfetch(`${BASE}api/health`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     API = health;
-    document.getElementById("mode-note").hidden = !!health;
+    const note = document.getElementById("mode-note");
+    if (health && runtime.api) note.textContent = "Live search runs on the team's Spotlight service." + (health.key_required ? " Starting a search or recording a decision asks for the demo key." : "");
+    else if (!health && runtime.api) note.textContent = "Published view: the live Spotlight service is offline, so only the precomputed areas are shown.";
+    note.hidden = !!health && !runtime.api;
     document.getElementById("tankers-only").addEventListener("change", renderVessels);
     if (health) setupSearch(health);
     window.addEventListener("hashchange", () => {

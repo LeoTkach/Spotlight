@@ -23,3 +23,8 @@ site/**/ais.json
 
 # Search results of a local worker
 searches/
+
+# Local Vercel project link
+.vercel
+.env*
+!.env.example
