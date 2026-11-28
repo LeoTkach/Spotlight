@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>Ghost Fleet Hunter</title>
+<title>Spotlight</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -165,7 +165,7 @@ footer b { color: var(--ink); font-weight: 600; }
 
 <div class="top">
   <div class="brand">
-    <h1>Ghost Fleet Hunter</h1>
+    <h1>Spotlight</h1>
     <p id="brand-sub">Sentinel-1 radar sees every ship through cloud and darkness. We check each radar ship against what ships report on AIS at that time.</p>
     <div class="seg" role="group" aria-label="Sea area" id="regionseg" style="margin-top:10px"></div>
   </div>
@@ -725,7 +725,7 @@ ${aisRow}</dl>
     D.passes.forEach(p => { p.nShips = D.detections.filter(d => d.p === p.id && d.cat === "ship").length; });
     document.querySelectorAll("#regionseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.region === region ? "true" : "false"));
     setText("brand-sub", `Sentinel-1 radar sees every ship in ${area.name} through cloud and darkness. We check each radar ship against what ships report on AIS at that time.`);
-    document.title = `Ghost Fleet Hunter · ${area.name}`;
+    document.title = `Spotlight · ${area.name}`;
     const [w, s, e, n] = D.bbox;
     const bounds = L.latLngBounds([s, w], [n, e]);
     overlay.setBounds(bounds);

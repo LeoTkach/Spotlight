@@ -1,4 +1,4 @@
-# Ghost Fleet Hunter
+# Spotlight
 
 Finds ships that are at sea but not on AIS ("dark" ships, such as shadow-fleet tankers) by
 comparing Copernicus Sentinel-1 radar with historical AIS. Radar sees ships through cloud and

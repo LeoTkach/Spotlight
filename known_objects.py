@@ -79,7 +79,7 @@ out center tags;"""
         url = OVERPASS[attempt % len(OVERPASS)]
         try:
             req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(),
-                                         headers={"User-Agent": "ghost-fleet-hunter/0.1"})
+                                         headers={"User-Agent": "spotlight/0.1"})
             with urllib.request.urlopen(req, timeout=180) as r:
                 data = json.load(r)
             break
