@@ -69,34 +69,3 @@ def seg_dist(p, a, b):
     L = dx * dx + dy * dy
     t = 0 if L == 0 else max(0, min(1, -(ax * dx + ay * dy) / L))
     return math.hypot(ax + t * dx, ay + t * dy), math.sqrt(L)
-
-
-def port_visits(area, start, end):
-    """GFW port visits around the area over the period: ship name, flag, type, MMSI, port and times.
-    The position of a visit is the port's, not the ship's, so a visit names candidates for a radar
-    ship of the same flag rather than pinpointing it."""
-    path = area.path("gfw", f"port_visits_{start}_{end}.json")
-    if os.path.exists(path):
-        return json.load(open(path))
-    first = (datetime.fromisoformat(start) - timedelta(days=1)).date().isoformat()
-    last = (datetime.fromisoformat(end) + timedelta(days=1)).date().isoformat()
-    body = {"datasets": ["public-global-port-visits-events:latest"], "startDate": first, "endDate": last,
-            "geometry": _box(area)}
-    out, offset = [], 0
-    while True:
-        r = sd.retry(requests.post, f"{gfw.API}/events", headers=gfw.headers(), timeout=120,
-                     params={"limit": 200, "offset": offset}, json=body)
-        if r.status_code not in (200, 201):
-            raise SystemExit(f"GFW port visits: HTTP {r.status_code} {r.text[:200]}")
-        j = r.json()
-        for ev in j.get("entries", []):
-            v, pv = ev.get("vessel") or {}, ev.get("port_visit") or {}
-            port = (pv.get("intermediateAnchorage") or pv.get("startAnchorage") or {}).get("name")
-            out.append({"name": v.get("name"), "flag": v.get("flag"), "type": v.get("type"), "mmsi": v.get("ssvid"),
-                        "port": port, "start": ev["start"], "end": ev["end"]})
-        offset = j.get("nextOffset")
-        if not offset or len(out) >= j.get("total", 0):
-            break
-    json.dump(out, open(path, "w"))
-    return out
-
