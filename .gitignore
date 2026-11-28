@@ -1,0 +1,19 @@
+# Secrets: never commit
+.gfw_token
+.aisstream_key
+.env
+*.key
+
+# Local Python environment (recreate with uv / pip)
+.venv/
+__pycache__/
+*.pyc
+
+# Downloaded and generated data (rebuilt by the pipeline).
+# Seed data for the demo regions is added separately once its size is checked.
+output/
+*.tif
+site/.leaflet.min.css
+site/**/ais.json
+
+.DS_Store
