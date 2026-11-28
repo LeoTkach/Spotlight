@@ -110,9 +110,14 @@ def match_one(stamp, radar, rows, bbox):
 
 def run(area, start, end, chance=False):
     """Match radar ships and AIS on every pass of the area from start to end (YYYY-MM-DD)."""
-    bbox = list(area.bbox)
+    bbox = list(area.work_bbox)
     random.seed(7)
     dist_land, _ = ko.land_distance(area)
+    try:
+        visits = [] if chance else gp.port_visits(area, start, end)
+    except (Exception, SystemExit) as e:
+        print(f"port visits unavailable: {e}", flush=True)
+        visits = []
     out, tot = {}, {"sure": 0, "probable": 0, "dark": 0, "ais_only": 0}
     for stamp, f in rs.series_files(area, start, end):
         t = datetime.strptime(stamp, "%Y-%m-%dT%H%M%S").replace(tzinfo=timezone.utc)
@@ -132,9 +137,15 @@ def run(area, start, end, chance=False):
                         break
             radar.append({"lat": la, "lon": lo, "len": int(float(r["length_m_est"])), "db": float(r["peak_vv_db"])})
         m, left, gap_h = match_one(stamp, radar, rows, bbox)
+        iso = t.strftime("%Y-%m-%dT%H:%M:%S")
+        in_port = [v for v in visits if v["name"] and v["start"][:19] <= iso <= v["end"][:19]]
         for j, r in enumerate(radar):
             if j in m:
                 r["m"] = m[j]
+                small_types = ("fishing", "gear", "insufficient_data", "inactive")
+                names = {v["name"]: v for v in in_port if v["flag"] == m[j]["flag"]
+                         and not (r["len"] >= 100 and v["type"] in small_types)}
+                r["m"]["names"] = [{"name": n, "type": v["type"], "port": v["port"]} for n, v in sorted(names.items())][:6]
         for x in left:
             x["land_m"] = int(dist_land(x["lat"], x["lon"]))
         out[stamp] = {"radar": radar, "ais_only": left, "gap_min": round(gap_h * 60)}
