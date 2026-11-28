@@ -133,6 +133,10 @@ aside { background: var(--surface); border: 1px solid var(--line); border-radius
 .pop dt { color: var(--muted); }
 .pop dd { margin: 0; font-family: var(--font-data); font-size: 12px; }
 .pop .why { margin-top: 8px; color: var(--muted); font-size: 12px; max-width: 34ch; }
+.pop dd .sub { display: block; margin-top: 2px; font-family: var(--font-body, inherit); font-size: 11px; color: var(--muted); }
+.pop .s2 { margin: 8px 0 0; }
+.pop .s2 img { display: block; width: 180px; height: 180px; border-radius: 6px; border: 1px solid var(--line); }
+.pop .s2 figcaption { margin-top: 4px; font-size: 11px; color: var(--muted); max-width: 300px; }
 .leaflet-tooltip.shipname { background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 11px; font-weight: 600; padding: 1px 6px; box-shadow: none; }
 .leaflet-tooltip.shipname::before { display: none; }
 .leaflet-control-attribution { font-size: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent) !important; color: var(--muted); }
@@ -143,6 +147,15 @@ aside { background: var(--surface); border: 1px solid var(--line); border-radius
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); }
 .seg button { border: 0; background: none; padding: 7px 12px; cursor: pointer; font-family: var(--font-head); font-weight: 600; font-size: 13px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 13px; }
+.search[hidden] { display: none; }
+.search label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.search input[type="date"] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+.btn { font: inherit; font-weight: 600; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: default; }
+#s-status { flex-basis: 100%; color: var(--muted); font-size: 12.5px; }
 .replay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .replay .clock { font-family: var(--font-data); font-size: 13px; min-width: 15ch; }
 .slider { flex: 1 1 260px; min-width: 0; position: relative; padding-top: 10px; }
@@ -168,6 +181,13 @@ footer b { color: var(--ink); font-weight: 600; }
     <h1>Spotlight</h1>
     <p id="brand-sub">Sentinel-1 radar sees every ship through cloud and darkness. We check each radar ship against what ships report on AIS at that time.</p>
     <div class="seg" role="group" aria-label="Sea area" id="regionseg" style="margin-top:10px"></div>
+    <div class="search" id="searchbox" hidden>
+      <button class="btn" id="draw" type="button">Draw an area</button>
+      <label>From <input type="date" id="s-start"></label>
+      <label>To <input type="date" id="s-end"></label>
+      <button class="btn primary" id="s-go" type="button" disabled>Search</button>
+      <span id="s-status" aria-live="polite"></span>
+    </div>
   </div>
   <div class="passmeta" aria-live="polite">
     <span class="big" id="pm-date">Loading…</span>
@@ -339,24 +359,51 @@ footer b { color: var(--ink); font-weight: 600; }
   const knownName = k => (k.kind[0].toUpperCase() + k.kind.slice(1)) + (k.name ? ": " + k.name : "");
   const vesselLabel = det => det.cat === "ship" ? (det.vc === "large" ? "Large vessel" : "Vessel")
     : det.cat === "known" && det.known ? det.known[0].toUpperCase() + det.known.slice(1) : CAT[det.cat].label;
+  const flagEmoji = c2 => c2 ? String.fromCodePoint(...[...c2.toUpperCase()].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : "";
+  const flagText = (iso3, name, c2) => iso3 ? `${flagEmoji(c2)} ${esc(name || iso3)}` : "";
+  const hoursText = h => {
+    const a = Math.abs(h), t = a < 1 ? `${Math.round(a * 60)} min` : `${a.toFixed(1)} h`;
+    return h >= 0 ? `${t} after the radar image` : `${t} before the radar image`;
+  };
+
   function popupHtml(det) {
     const c = { ...CAT[det.cat], label: vesselLabel(det) };
     if (det.vc === "large") c.why = "Large, very bright radar return (≥150 m, ≥+5 dB): the size class of tankers and large cargo ships.";
-    let aisRow = "";
-    if (det.cat === "ship") {
-      if (det.ais === "ais") aisRow = `<dt>AIS</dt><dd>${esc(det.match.ship.name || det.match.ship.mmsi)}, ${det.match.dist} m away (${esc(det.match.how)})</dd>`;
-      else if (det.ais === "dark") aisRow = `<dt>AIS</dt><dd>none within ${MATCH_MOVING_M / 1000} km at this moment</dd>`;
-      else if (det.ais === "g-ais") aisRow = `<dt>AIS</dt><dd>sure: a slow ${esc(det.gfw.flag)}-flagged ship${det.gfw.speed ? " (" + esc(det.gfw.speed) + " kn)" : ""} reported ${det.gfw.dist} m from here</dd>`;
-      else if (det.ais === "g-lead") aisRow = `<dt>AIS</dt><dd>no AIS ship could have reached this spot at the time of the image</dd>`;
-      else if (det.ais === "g-unclear") aisRow = `<dt>AIS</dt><dd>possible: a ${esc(det.gfw.flag)}-flagged ship${det.gfw.speed ? " at " + esc(det.gfw.speed) + " kn" : ""} could have been here at the time of the image (one AIS position per hour, so not confirmed)</dd>`;
-      else aisRow = `<dt>AIS</dt><dd>not recorded for this pass</dd>`;
+    const p = D.passes.find(x => x.id === det.p);
+    const g = det.gfw || {};
+    const rows = [["Radar image", p ? fmtFull(p.ts).replace(/\d\d:\d\dZ$/, new Date(p.ts * 1000).toISOString().slice(11, 19) + " UTC") : ""],
+                  ["Length (radar)", `≈ ${det.len} m`],
+                  ["Peak brightness", `${det.db > 0 ? "+" : ""}${det.db} dB`],
+                  ["From land", `${(det.land_m / 1000).toFixed(1)} km`]];
+    if (det.cat === "ship" && det.gfw) {
+      if (g.s === "lead") {
+        rows.push(["AIS", "no AIS ship could have been here at the time of the image"]);
+      } else {
+        rows.push(["Flag (AIS)", flagText(g.flag, g.flag_name, g.flag2)]);
+        rows.push(["AIS speed", `${esc(g.speed)} kn${g.still ? ", not moving" : ""}`]);
+        rows.push(["AIS position", g.s === "ais" ? `${g.dist} m from here`
+          : `${(g.dist / 1000).toFixed(1)} km from here; in the time gap it could sail up to ${(g.reach / 1000).toFixed(1)} km`]);
+        rows.push(["Match", g.s === "ais" ? "sure: a slow ship reported right here" : "possible: one AIS position per hour, so not confirmed"]);
+        if (g.names && g.names.length) {
+          const ports = [...new Set(g.names.map(n => n.port).filter(Boolean))].join(", ");
+          rows.push(["Same-flag ships in port", g.names.map(n => `${esc(n.name)}${n.type && n.type !== "other_non_fishing" ? ` (${esc(n.type.replace(/_/g, " "))})` : ""}`).join(", ")
+            + `<span class="sub">Port visits${ports ? " to " + esc(ports) : ""} at this time (Global Fishing Watch): candidates, not a confirmed identity</span>`]);
+        }
+      }
+      if (g.gap_min) rows.push(["AIS vs image", `up to ${g.gap_min} min apart (AIS keeps one position per hour)`]);
+    } else if (det.cat === "ship") {
+      rows.push(["AIS", "not recorded for this pass"]);
+    }
+    let optical = "";
+    if (det.s2 && det.s2.img) {
+      optical = `<figure class="s2"><img src="${esc(D.dir + det.s2.img)}" alt="Sentinel-2 image of this spot" width="180" height="180">
+        <figcaption>Sentinel-2 (${esc(det.s2.sat)}), ${esc(det.s2.t.replace("T", " ").replace("Z", " UTC"))}, ${hoursText(det.s2.dt_h)}. 1.2 × 1.2 km. A moving ship will have moved on.</figcaption></figure>`;
+    } else if (det.s2 && det.s2.none) {
+      rows.push(["Sentinel-2", "no cloud-free image within 36 h"]);
     }
     return `<div class="pop"><span class="pill" style="background:${css(c.color)}">${c.label}</span>${statusChip(det)}
       <h3>${pos(det.lat, det.lon)}</h3>
-      <dl><dt>Length (radar)</dt><dd>≈ ${det.len} m</dd>
-      <dt>Peak brightness</dt><dd>${det.db > 0 ? "+" : ""}${det.db} dB</dd>
-      <dt>From land</dt><dd>${(det.land_m / 1000).toFixed(1)} km</dd>
-${aisRow}</dl>
+      <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${optical}
       <div class="why">${c.why}</div></div>`;
   }
 
@@ -445,7 +492,17 @@ ${aisRow}</dl>
       const g = det.cat === "ship" ? groups.ships : det.cat === "shore" ? groups.shore : det.cat === "small" ? groups.small : groups.fixed;
       const r = det.cat === "ship" ? (det.vc === "large" ? Math.max(10, Math.min(16, 6 + det.len / 25)) : 8) : det.cat === "small" ? 4 : 6;
       const mk = L.circleMarker([det.lat, det.lon], { radius: r, color, weight: det.cat === "ship" ? 2.8 : 1.6, dashArray: dash, fill: true, fillOpacity: det.cat === "small" ? 0 : 0.1 })
-        .bindPopup(popupHtml(det), { maxWidth: 320 });
+        .bindPopup(popupHtml(det), { maxWidth: 340, maxHeight: Math.max(240, document.getElementById("map").clientHeight - 70), autoPan: false });
+      mk.on("mouseover", () => { if (!mk.isPopupOpen()) mk.openPopup(); });
+      mk.on("mouseout", () => { if (!mk.pinned) mk.closePopup(); });
+      mk.on("click", () => {
+        mk.pinned = true;
+        mk.getPopup().options.autoPan = true;
+        mk.closePopup();
+        mk.openPopup();
+        mk.getPopup().options.autoPan = false;
+      });
+      mk.on("popupclose", () => { mk.pinned = false; });
       const label = det.ais === "ais" ? (det.match.ship.name || det.match.ship.mmsi) : (det.ais === "dark" || det.ais === "g-lead") ? "NO AIS" : null;
       if (det.cat === "ship" && label) mk.bindTooltip(esc(label), { permanent: true, direction: "right", offset: [9, 0], className: "shipname" });
       mk.addTo(g);
@@ -461,7 +518,7 @@ ${aisRow}</dl>
         <span class="r">≈${det.len} m<br>${det.db > 0 ? "+" : ""}${det.db} dB</span>`;
       b.addEventListener("click", () => {
         map.flyTo([det.lat, det.lon], Math.max(map.getZoom(), 13), { animate: !reduced, duration: 0.8 });
-        setTimeout(() => mk.openPopup(), reduced ? 0 : 850);
+        setTimeout(() => mk.fire("click"), reduced ? 0 : 850);
       });
       li.appendChild(b);
       list.appendChild(li);
@@ -483,7 +540,7 @@ ${aisRow}</dl>
     left.forEach(c => {
       const port = c.land_m < 1500;
       L.circleMarker([c.lat, c.lon], { radius: port ? 3 : 4 + Math.min(4, c.n - 1), color: col, weight: 1, fillColor: col, fillOpacity: port ? 0.35 : 0.85, opacity: port ? 0.5 : 1 })
-        .bindTooltip(`AIS: ${esc(c.flag)} ×${c.n}, ${esc(c.speed || "")} kn, ${port ? "in harbour or by the shore, where the radar detector does not look" : (c.land_m / 1000).toFixed(1) + " km from land: no radar ship paired"}`, { direction: "top" })
+        .bindTooltip(`AIS: ${flagText(c.flag, c.flag_name, c.flag2)} ×${c.n}, ${esc(c.speed || "")} kn, ${port ? "in harbour or by the shore, where the radar detector does not look" : (c.land_m / 1000).toFixed(1) + " km from land: no radar ship paired"}`, { direction: "top" })
         .addTo(groups.ais);
     });
     const total = left.reduce((a, c) => a + c.n, 0);
@@ -714,18 +771,25 @@ ${aisRow}</dl>
   }
   let AREAS = [];
   let region = null;
+  let drawn = null, pollTimer = null;
 
   async function loadRegion(key) {
     const area = AREAS.find(a => a.key === key) || AREAS[0];
-    region = area.key;
-    const dir = `areas/${area.key}/`;
-    D = await fetch(dir + "data.json").then(r => r.json());
+    const data = await fetch(`areas/${area.key}/data.json`).then(r => r.json());
+    showArea(data, `areas/${area.key}/`, area.name, area.key);
+  }
+
+  function showArea(data, dir, name, key) {
+    clearTimeout(pollTimer);
+    region = key;
+    D = data;
+    D.dir = dir;
     D.passes.forEach(p => { p.img = dir + p.img; p.ts = sec(p.t); });
     D.detections.forEach(d => { d.cat = category(d); });
     D.passes.forEach(p => { p.nShips = D.detections.filter(d => d.p === p.id && d.cat === "ship").length; });
     document.querySelectorAll("#regionseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.region === region ? "true" : "false"));
-    setText("brand-sub", `Sentinel-1 radar sees every ship in ${area.name} through cloud and darkness. We check each radar ship against what ships report on AIS at that time.`);
-    document.title = `Spotlight · ${area.name}`;
+    setText("brand-sub", `Sentinel-1 radar sees every ship in ${name} through cloud and darkness. We check each radar ship against what ships report on AIS at that time.`);
+    document.title = `Spotlight · ${name}`;
     const [w, s, e, n] = D.bbox;
     const bounds = L.latLngBounds([s, w], [n, e]);
     overlay.setBounds(bounds);
@@ -733,9 +797,147 @@ ${aisRow}</dl>
     requestAnimationFrame(() => { map.invalidateSize(); map.fitBounds(bounds, { animate: false }); map.setMaxBounds(bounds.pad(0.35)); });
     ["ships", "small", "fixed", "shore", "ais"].forEach(k => groups[k].clearLayers());
     document.getElementById("track").innerHTML = "";
+    if (!D.passes.length) {
+      setText("pm-date", "No full Sentinel-1 pass over this area on these dates.");
+      ["pm-orbit", "pm-src", "pm-times"].forEach(id => setText(id, ""));
+      overlay.setUrl("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
+      document.getElementById("passlist").innerHTML = "";
+      document.getElementById("aiscells").innerHTML = "";
+      return;
+    }
     buildTimeline();
     setPass(D.passes.length - 1, { noScroll: true });
     document.getElementById("track").scrollLeft = 1e6;
+  }
+
+  const searchStatus = t => setText("s-status", t);
+
+  function setupSearch(h) {
+    document.getElementById("searchbox").hidden = false;
+    const from = document.getElementById("s-start"), to = document.getElementById("s-end");
+    [from, to].forEach(x => { x.min = h.first_day; x.max = h.last_day; });
+    to.value = h.last_day;
+    const d = new Date(h.last_day + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - 6);
+    from.value = d.toISOString().slice(0, 10);
+    document.getElementById("draw").addEventListener("click", () => startDrawing(h));
+    document.getElementById("s-go").addEventListener("click", submitSearch);
+  }
+
+  let handles = [];
+
+  function areaKm(b) {
+    const c = b.getCenter();
+    return [metres(c.lat, b.getWest(), c.lat, b.getEast()) / 1000, metres(b.getSouth(), c.lng, b.getNorth(), c.lng) / 1000];
+  }
+
+  function checkArea(h) {
+    const [wk, hk] = areaKm(drawn.getBounds());
+    const ok = Math.max(wk, hk) <= h.max_side_km && Math.min(wk, hk) >= h.min_side_km;
+    drawn.setStyle({ color: css(ok ? "--accent" : "--stay") });
+    document.getElementById("s-go").disabled = !ok;
+    searchStatus(ok ? `Area ${wk.toFixed(0)} × ${hk.toFixed(0)} km. Drag a corner to adjust, pick the dates and press Search.`
+                    : `Area ${wk.toFixed(0)} × ${hk.toFixed(0)} km: each side must be ${h.min_side_km}-${h.max_side_km} km.`);
+    return ok;
+  }
+
+  function addHandles(h) {
+    handles.forEach(m => m.remove());
+    const icon = L.divIcon({ className: "", iconSize: [12, 12], html: `<div style="width:12px;height:12px;border-radius:3px;background:${css("--accent")};border:2px solid ${css("--bg")}"></div>` });
+    const b = drawn.getBounds();
+    handles = [b.getSouthWest(), b.getNorthWest(), b.getNorthEast(), b.getSouthEast()].map((ll, i) => {
+      const m = L.marker(ll, { icon, draggable: true, keyboard: false, title: "Drag to resize" }).addTo(map);
+      m.on("drag", ev => {
+        const opposite = handles[(i + 2) % 4].getLatLng();
+        drawn.setBounds(L.latLngBounds(opposite, ev.target.getLatLng()));
+        const nb = drawn.getBounds();
+        [nb.getSouthWest(), nb.getNorthWest(), nb.getNorthEast(), nb.getSouthEast()].forEach((p, k) => { if (k !== i) handles[k].setLatLng(p); });
+        checkArea(h);
+      });
+      m.on("dragend", () => addHandles(h));
+      return m;
+    });
+  }
+
+  function clearDrawn() {
+    handles.forEach(m => m.remove());
+    handles = [];
+    if (drawn) { drawn.remove(); drawn = null; }
+  }
+
+  function startDrawing(h) {
+    stop();
+    clearDrawn();
+    map.setMaxBounds(null);
+    map.setMinZoom(3);
+    map.dragging.disable();
+    map.getContainer().style.cursor = "crosshair";
+    document.getElementById("s-go").disabled = true;
+    searchStatus(`Drag on the map to draw the area, ${h.min_side_km}-${h.max_side_km} km a side. Zoom out first to search elsewhere. Esc cancels.`);
+    let from = null;
+    const finish = () => {
+      map.off("mousedown", down); map.off("mousemove", move); map.off("mouseup", up);
+      document.removeEventListener("keydown", onKey);
+      map.dragging.enable();
+      map.getContainer().style.cursor = "";
+    };
+    const down = ev => {
+      from = ev.latlng;
+      drawn = L.rectangle([from, from], { color: css("--accent"), weight: 2, fillOpacity: 0.08 }).addTo(map);
+    };
+    const move = ev => {
+      if (!from) return;
+      drawn.setBounds(L.latLngBounds(from, ev.latlng));
+      checkArea(h);
+    };
+    const up = () => {
+      if (!from) return;
+      from = null;
+      finish();
+      checkArea(h);
+      addHandles(h);
+    };
+    const onKey = ev => {
+      if (ev.key !== "Escape") return;
+      finish();
+      clearDrawn();
+      searchStatus("Drawing cancelled.");
+    };
+    map.on("mousedown", down); map.on("mousemove", move); map.on("mouseup", up);
+    document.addEventListener("keydown", onKey);
+  }
+
+  async function submitSearch() {
+    const b = drawn.getBounds(), go = document.getElementById("s-go");
+    go.disabled = true;
+    const body = { bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(x => +x.toFixed(4)),
+                   start: document.getElementById("s-start").value, end: document.getElementById("s-end").value };
+    const r = await fetch("api/searches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      searchStatus(typeof j.detail === "string" ? j.detail : "The search could not start. Check the area and dates.");
+      go.disabled = false;
+      return;
+    }
+    location.hash = `search-${j.id}`;
+  }
+
+  async function followSearch(id) {
+    clearTimeout(pollTimer);
+    const r = await fetch(`api/searches/${id}`);
+    if (!r.ok) { searchStatus("This search does not exist."); return; }
+    const s = await r.json();
+    if (s.status === "failed") { searchStatus(`The search failed: ${s.error || "unknown error"}.`); return; }
+    if (s.status === "done") {
+      const data = await fetch(`api/searches/${id}/data`).then(x => x.json());
+      clearDrawn();
+      showArea(data, `searches/${id}/`, s.name, null);
+      searchStatus(`Search ${s.name}, ${s.start} to ${s.end}: ${data.passes.length} radar passes.`);
+      return;
+    }
+    const pass = s.passes_total ? `, pass ${s.passes_done} of ${s.passes_total}` : "";
+    searchStatus(s.status === "queued" ? "Waiting for the worker…" : `Working: ${s.step}${pass}…`);
+    pollTimer = setTimeout(() => followSearch(id), 2500);
   }
 
   async function init() {
@@ -745,6 +947,8 @@ ${aisRow}</dl>
     map.attributionControl.setPrefix(false);
     map.attributionControl.addAttribution("Copernicus Sentinel-1 · ESA WorldCover · AIS: Global Fishing Watch");
     window.addEventListener("resize", () => map.invalidateSize());
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 16, attribution: "Basemap © Esri" }).addTo(map);
     const blank = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     overlay = L.imageOverlay(blank, [[0, 0], [0.001, 0.001]], { opacity: 1, interactive: false }).addTo(map);
     banner = new Banner().addTo(map);
@@ -779,11 +983,16 @@ ${aisRow}</dl>
       if (location.hash !== "#" + b.dataset.region) location.hash = b.dataset.region;
       else loadRegion(b.dataset.region);
     }));
+    const health = await fetch("api/health").then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (health) setupSearch(health);
     window.addEventListener("hashchange", () => {
       const k = location.hash.slice(1);
-      if (AREAS.some(a => a.key === k) && k !== region) { stop(); loadRegion(k); }
+      if (health && k.startsWith("search-")) { stop(); followSearch(Number(k.slice(7))); }
+      else if (AREAS.some(a => a.key === k) && k !== region) { stop(); loadRegion(k); }
     });
-    await loadRegion(location.hash.slice(1));
+    const k = location.hash.slice(1);
+    await loadRegion(k);
+    if (health && k.startsWith("search-")) followSearch(Number(k.slice(7)));
   }
   init().catch(err => {
     document.getElementById("pm-date").textContent = "Could not load the map data. Reload the page to try again.";
