@@ -25,6 +25,7 @@ from rasterio.transform import from_bounds
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
+import gfw_vessels as gv
 import known_objects as ko
 import pycountry
 import run_series as rs
@@ -84,6 +85,7 @@ def build_area(area, start, end, with_images=True, site_dir=None, optical=True):
           for i in sd.search(cat, collections=["sentinel-1-rtc"], bbox=bbox,
                              datetime=f"{start}/{end}T23:59:59Z")}
     passes, detections = [], []
+    s2_items = s2.scenes(cat, bbox, start, end) if optical and with_images else []
     mpath = os.path.join(area.out, "matches.json")
     matches = json.load(open(mpath)) if os.path.exists(mpath) else {}
     for stamp, f in rs.series_files(area, start, end):
@@ -98,6 +100,8 @@ def build_area(area, start, end, with_images=True, site_dir=None, optical=True):
                        "orbit": "morning (descending)" if hour < 12 else "evening (ascending)",
                        "source": "Copernicus Data Space" if source == "copernicus" else "Planetary Computer (Copernicus Sentinel-1 RTC)",
                        "satellite": pc[stamp].id[:3] if stamp in pc else "S1"})
+        if optical and with_images:
+            passes[-1]["s2"] = pass_optical(s2_items, stamp, tr, shape, SITE)
         mt = matches.get(stamp)
         if mt:
             passes[-1]["gfw"] = {}
@@ -111,16 +115,21 @@ def build_area(area, start, end, with_images=True, site_dir=None, optical=True):
                    "land_m": int(float(r["dist_to_land_m"])), "status": r["status"]}
             if r.get("known"):
                 det["known"] = r["known"]
+            det["radar"] = {k: float(r[c]) for k, c in (("vh", "vh_contrast_db"), ("ghost", "ghost_db"),
+                                                         ("axis", "axis_deg"), ("elong", "elong")) if r.get(c) not in (None, "")}
             if mt and r["status"] == "ship":
                 g = next((x for x in mt["radar"] if abs(x["lat"] - float(r["lat"])) < 1e-6
                           and abs(x["lon"] - float(r["lon"])) < 1e-6), None)
                 if g:
                     m = g.get("m")
-                    det["gfw"] = {"s": "lead" if not m else ("ais" if m["conf"] == "sure" else "unclear"),
-                                  "flag": m["flag"] if m else "", "dist": m["dist"] if m else None,
-                                  "still": m["still"] if m else None, "speed": m["speed"] if m else None,
-                                  "reach": m["reach"] if m else None, "names": m.get("names", []) if m else [],
-                                  "gap_min": mt.get("gap_min"), **(flag_info(m["flag"]) if m else {})}
+                    cell = {}
+                    if m:
+                        info = flag_info(m["flag"])
+                        cell = {"cell_flag": m["flag"], "cell_flag_name": info.get("flag_name"), "cell_flag2": info.get("flag2"),
+                                "dist": m["dist"], "still": m["still"], "speed": m["speed"], "reach": m["reach"],
+                                "gap_min": m.get("gap_min"), "hour": m.get("hour")}
+                    det["gfw"] = {"s": ("unconfirmed" if g.get("check") else "lead") if not m else ("ais" if m["conf"] == "sure" else "unclear"),
+                                  "check": g.get("check"), **cell}
             detections.append(det)
 
     if optical and with_images:
@@ -136,11 +145,32 @@ def build_area(area, start, end, with_images=True, site_dir=None, optical=True):
         "detections": detections,
         "known": [k for k in ko.load(area) if area.contains(k["lat"], k["lon"])],
     }
+    vessels = gv.load(area, start, end)
+    if vessels:
+        with open(f"{SITE}/vessels.json", "w") as fh:
+            json.dump(vessels, fh, separators=(",", ":"))
+        data["vessels"] = {"file": "vessels.json", "returned": vessels["vessels_returned"],
+                           "profiled": vessels["vessels_profiled"],
+                           "tankers": sum(v["is_tanker"] for v in vessels["vessels"])}
     with open(f"{SITE}/data.json", "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
     print(f"data.json: {len(passes)} passes, {len(detections)} detections "
           f"({os.path.getsize(f'{SITE}/data.json') // 1024} KB)")
     return data
+
+
+def pass_optical(items, stamp, tr, shape, site):
+    """Sentinel-2 image of the whole area nearest to this radar pass, cached next to the radar image."""
+    rel = f"s2/pass_{stamp}.jpg"
+    meta_path = os.path.join(site, f"s2/pass_{stamp}.json")
+    if os.path.exists(meta_path):
+        return json.load(open(meta_path))
+    os.makedirs(os.path.join(site, "s2"), exist_ok=True)
+    meta = s2.area_image(items, datetime.fromisoformat(stamp_to_iso(stamp)), tr, shape, os.path.join(site, rel))
+    meta = {**meta, "img": rel} if meta else {"none": True}
+    json.dump(meta, open(meta_path, "w"))
+    print(f"  Sentinel-2 for {stamp}: {meta.get('t', 'none')}", flush=True)
+    return meta
 
 
 def add_optical(detections, cat, bbox, start, end, site):
@@ -155,8 +185,8 @@ def add_optical(detections, cat, bbox, start, end, site):
         rel = f"s2/{d['p']}_{i}.jpg"
         t = datetime.fromisoformat(stamp_to_iso(d["p"]))
         meta = s2.chip(items, d["lat"], d["lon"], t, os.path.join(site, rel))
-        d["s2"] = {**meta, "img": rel} if meta else {"none": True}
-    print(f"Sentinel-2: {sum('img' in d['s2'] for d in targets)} of {len(targets)} ships had a clear image", flush=True)
+        d["s2"] = {**meta, "img": rel} if "t" in meta else meta
+    print(f"Sentinel-2: {sum('img' in d['s2'] for d in targets)} of {len(targets)} candidates had a clear image", flush=True)
 
 
 def write_index():

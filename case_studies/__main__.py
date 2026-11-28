@@ -13,12 +13,14 @@ Steps, in order:
     detect   ship detection on every pass (run_series.py)
     ais      AIS matching (match_pass.py)
     chance   the same matching on radar ships moved to random spots
+    vessels  named vessels from Global Fishing Watch events and identities (gfw_vessels.py)
     map      map data, area list and page (build_site.py)
 """
 
 import argparse
 
 import build_site as bs
+import gfw_vessels as gv
 import known_objects as ko
 import match_pass as mp
 import run_series as rs
@@ -28,7 +30,7 @@ DUBLIN_BAY = Area("dublin", "Dublin Bay", (-6.25, 53.20, -5.80, 53.45), ("5681",
 GULF_OF_FINLAND = Area("gof", "Gulf of Finland", (24.6, 59.65, 25.4, 59.95), ("5676", "5675"))
 AREAS = {a.key: a for a in (DUBLIN_BAY, GULF_OF_FINLAND)}
 PERIOD = {"dublin": ("2026-11-01", "2026-11-23"), "gof": ("2026-11-01", "2026-11-23")}
-STEPS = ["known", "detect", "ais", "chance", "map"]
+STEPS = ["known", "detect", "ais", "chance", "vessels", "map"]
 
 
 def main():
@@ -56,6 +58,10 @@ def main():
         mp.run(area, start, end)
     if "chance" in steps:
         mp.run(area, start, end, chance=True)
+    if "vessels" in steps:
+        c = gv.cohort(area, start, end)
+        print(f"named vessels: {c['vessels_returned']} returned, {c['vessels_profiled']} profiled, "
+              f"{sum(v['is_tanker'] for v in c['vessels'])} tankers")
     if "map" in steps:
         bs.build_area(area, start, end)
         bs.write_index()
