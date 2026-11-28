@@ -3,6 +3,7 @@
 import os
 
 import build_site as bs
+import gfw_vessels as gv
 import known_objects as ko
 import match_pass as mp
 import run_series as rs
@@ -28,6 +29,11 @@ def run_search(search_id):
                on_pass=lambda done, total: db.update_search(search_id, passes_done=done, passes_total=total))
         db.update_search(search_id, step="AIS matching")
         mp.run(area, start, end)
+        db.update_search(search_id, step="named vessels")
+        try:
+            gv.cohort(area, start, end)
+        except Exception as e:
+            print(f"named vessel cohort unavailable: {e}", flush=True)
         db.update_search(search_id, step="map")
         data = bs.build_area(area, start, end, site_dir=os.path.join(SEARCHES_DIR, str(search_id)))
         db.save_results(search_id, data)

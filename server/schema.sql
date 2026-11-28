@@ -34,3 +34,16 @@ CREATE TABLE IF NOT EXISTS detections (
 
 CREATE INDEX IF NOT EXISTS detections_geom ON detections USING gist (geom);
 CREATE INDEX IF NOT EXISTS detections_search ON detections (search_id);
+
+CREATE TABLE IF NOT EXISTS review_actions (
+    id           bigserial PRIMARY KEY,
+    scope        text NOT NULL,
+    subject_kind text NOT NULL CHECK (subject_kind IN ('vessel', 'radar_candidate')),
+    subject_id   text NOT NULL,
+    decision     text NOT NULL CHECK (decision IN ('explained', 'needs_more_evidence', 'referred')),
+    note         text NOT NULL DEFAULT '',
+    reviewer     text NOT NULL DEFAULT 'local analyst',
+    created_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS review_actions_subject ON review_actions (scope, subject_kind, subject_id);

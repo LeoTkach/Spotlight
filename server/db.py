@@ -67,7 +67,7 @@ def save_results(search_id, data):
         g = d.get("gfw") or {}
         p = next(p for p in data["passes"] if p["id"] == d["p"])
         rows.append((search_id, p["t"], d["lon"], d["lat"], d["len"], d["db"], d["status"],
-                     g.get("s"), g.get("flag") or None))
+                     g.get("s"), g.get("cell_flag") or None))
     with connect() as c:
         with c.transaction():
             c.execute("DELETE FROM detections WHERE search_id = %s", (search_id,))
@@ -84,6 +84,22 @@ def get_results(search_id):
     with connect() as c:
         row = c.execute("SELECT data FROM search_results WHERE search_id = %s", (search_id,)).fetchone()
     return row["data"] if row else None
+
+
+def add_review(scope, subject_kind, subject_id, decision, note):
+    """Append an analyst decision; earlier decisions are never changed."""
+    with connect() as c:
+        return c.execute(
+            "INSERT INTO review_actions (scope, subject_kind, subject_id, decision, note) VALUES (%s, %s, %s, %s, %s) "
+            "RETURNING id, scope, subject_kind, subject_id, decision, note, reviewer, created_at",
+            (scope, subject_kind, subject_id, decision, note)).fetchone()
+
+
+def reviews(scope):
+    with connect() as c:
+        return c.execute(
+            "SELECT id, scope, subject_kind, subject_id, decision, note, reviewer, created_at FROM review_actions "
+            "WHERE scope = %s ORDER BY created_at, id", (scope,)).fetchall()
 
 
 def mark_failed(job, connection, exc_type, exc_value, tb):

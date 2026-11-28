@@ -6,9 +6,12 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import FastAPI, HTTPException
+from typing import Literal
+
 from pydantic import BaseModel, Field
 from redis import Redis
 from rq import Callback, Queue
+from rq.job import Job
 
 from server import db
 
@@ -36,6 +39,14 @@ class SearchIn(BaseModel):
     start: date
     end: date
     name: str | None = Field(default=None, max_length=80)
+
+
+class ReviewIn(BaseModel):
+    scope: str = Field(pattern=r"^(search:\d+|area:[a-z0-9-]{1,40})$")
+    subject_kind: Literal["vessel", "radar_candidate"]
+    subject_id: str = Field(min_length=1, max_length=120)
+    decision: Literal["explained", "needs_more_evidence", "referred"]
+    note: str = Field(default="", max_length=2000)
 
 
 def side_km(bbox):
@@ -89,11 +100,30 @@ def list_searches():
     return [public(s) for s in db.recent_searches()]
 
 
+def crashed(search_id):
+    """The worker process was killed (for example out of memory), so RQ never ran the failure callback."""
+    try:
+        job = Job.fetch(f"search-{search_id}", connection=redis)
+    except Exception:
+        return None
+    if job.get_status() not in ("failed", "stopped", "canceled"):
+        return None
+    info = (job.latest_result().exc_string if job.latest_result() else "") or ""
+    if "signal 9" in info or "terminated unexpectedly" in info:
+        return "The worker ran out of memory. Draw a smaller area."
+    return info.strip().splitlines()[-1][:300] if info.strip() else "The worker stopped."
+
+
 @app.get("/api/searches/{search_id}")
 def get_search(search_id: int):
     s = db.get_search(search_id)
     if not s:
         raise HTTPException(404, "No such search.")
+    if s["status"] in ("queued", "running"):
+        error = crashed(search_id)
+        if error:
+            db.update_search(search_id, status="failed", error=error)
+            s = db.get_search(search_id)
     return public(s)
 
 
@@ -105,6 +135,17 @@ def get_data(search_id: int):
     if s["status"] != "done":
         raise HTTPException(409, f"The search is {s['status']}.")
     return db.get_results(search_id)
+
+
+@app.post("/api/reviews", status_code=201)
+def add_review(req: ReviewIn):
+    r = db.add_review(req.scope, req.subject_kind, req.subject_id, req.decision, req.note.strip())
+    return {**r, "created_at": r["created_at"].isoformat()}
+
+
+@app.get("/api/reviews")
+def list_reviews(scope: str):
+    return [{**r, "created_at": r["created_at"].isoformat()} for r in db.reviews(scope)]
 
 
 @app.get("/api/health")
