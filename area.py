@@ -7,9 +7,12 @@ key   short id: folder names (output/<key>/, site/areas/<key>/) and the map addr
 name  shown on the map
 bbox  west, south, east, north in degrees
 eez   Marine Regions ids of the exclusive economic zones the area touches; Global Fishing Watch
-      gives historical AIS per zone
+      gives historical AIS per zone. Without them AIS is asked for the box itself.
+margin_km  the pipeline works on the box widened by this much and the map shows only the box, so
+      a ship just outside the edge still takes part in the AIS pairing
 """
 
+import math
 import os
 from dataclasses import dataclass
 
@@ -20,6 +23,19 @@ class Area:
     name: str
     bbox: tuple
     eez: tuple = ()
+    margin_km: float = 0
+
+    @property
+    def work_bbox(self):
+        """The box the pipeline works on: bbox widened by margin_km on every side."""
+        w, s, e, n = self.bbox
+        dy = self.margin_km / 111.32
+        dx = dy / math.cos(math.radians((s + n) / 2))
+        return (w - dx, s - dy, e + dx, n + dy)
+
+    def contains(self, lat, lon):
+        w, s, e, n = self.bbox
+        return s <= lat <= n and w <= lon <= e
 
     @property
     def out(self):
