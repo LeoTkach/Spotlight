@@ -2108,30 +2108,28 @@ dialog#case[open]::backdrop { opacity: 1; }
       ["Passes with no radar candidate", zero.length ? zero.map(x => esc(passName(x.p))).join("; ") : "None"],
       ["Not counted", `${plural(S.small, "small target")} (boats, buoys or sea clutter) and ${plural(S.known, "return")} from known objects. Passes the search could not process are not recorded in this data.`],
     ];
+    // Without names there is nothing to say about vessels seen more than once, so the section is left out.
     const idSection = S.dma
-      ? figures([[String(S.named.length), "", "Observations with a supported identity"], [String(S.ships.size), "", "Distinct vessels identified"], [String(S.repeat.length), "", "Seen on more than one pass"]]) +
+      ? "<h3>Vessels seen more than once</h3>" + figures([[String(S.named.length), "", "Observations with a supported identity"], [String(S.ships.size), "", "Distinct vessels identified"], [String(S.repeat.length), "", "Seen on more than one pass"]]) +
         (S.repeat.length ? `<div class="tblwrap" tabindex="0" role="region" aria-label="Identified vessels seen on more than one pass" style="margin-top:12px">
           <table class="rows"><thead><tr><th scope="col">Vessel</th><th scope="col" class="num">Observations</th><th scope="col">Radar passes (open a case)</th></tr></thead>
           <tbody>${S.repeat.map(v => `<tr data-cand="${esc(candidateId(v.obs[v.obs.length - 1]))}"><td><button class="rowname" type="button">${esc(v.ship.name || "MMSI " + v.ship.mmsi)}${shipType(v.ship) ? ` <span class="quiet">${esc(shipType(v.ship).split(",")[0])}</span>` : ""}</button></td>
             <td class="num">${v.obs.length}</td><td>${v.obs.map(d => `<button class="btn small" type="button" data-cand="${esc(candidateId(d))}" aria-label="Open the case of ${esc(v.ship.name || "MMSI " + v.ship.mmsi)} on ${esc(passName(D.passes.find(p => p.id === d.p)))}">${esc(fmtFull(D.passes.find(p => p.id === d.p).ts))}</button>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>`
           : `<p class="small">No identified vessel was seen on more than one pass.</p>`) +
         (S.gfw ? `<p class="small">Passes checked against Global Fishing Watch only show nearby AIS activity, without vessel identity.</p>` : "")
-      : `<p>${S.gfw ? "Vessel identity is unavailable: Global Fishing Watch AIS presence is aggregated in cells without names, so the vessels behind these observations cannot be told apart or counted across passes."
-        : "Vessel identity is unavailable: no AIS was available for this search."}</p>`;
+      : "";
     box.innerHTML = `
       <h3>Coverage</h3>
       ${figures([[String(D.passes.length), "", D.passes.length === 1 ? "Radar pass" : "Radar passes"], [`${withPass.length}/${S.days.length}`, "", "Days with a pass"], [String(S.obs.length), "", "Vessel-sized observations"]])}
       <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
       <h3>Observations by radar pass and AIS result</h3>
       ${columnsChart(S, keys)}
-      <h3>Vessels seen more than once</h3>
       ${idSection}
       <h3>Still open</h3>
       ${reasonsChart(S)}
       ${S.open.length ? openList(S) : ""}
       <h3>Review</h3>
-      ${figures([[String(S.review.requested), "", "Evidence requested"], [String(S.review.explained), "", "Closed as explained"], [String(S.review.referred), "", "Referred for authorised review"]])}
-      <p class="small" style="margin-top:8px">The latest decision recorded on each observation of this search${API ? "" : ", saved in this browser"}. Open a case to record one.</p>`;
+      ${figures([[String(S.review.requested), "", "Evidence requested"], [String(S.review.explained), "", "Closed as explained"], [String(S.review.referred), "", "Referred for authorised review"]])}`;
     box.querySelector(".cols").scrollLeft = along;
     statScrolls();
     box.querySelectorAll(".col, [data-stat-open]").forEach(el => {
