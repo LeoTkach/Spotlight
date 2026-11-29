@@ -1,3 +1,12 @@
+{
+	servers {
+		# The ngrok tunnel reaches Caddy from Docker's private network and puts the visitor's address in
+		# X-Forwarded-For: keep it, so the API counts searches per visitor, not per tunnel.
+		trusted_proxies static private_ranges
+		client_ip_headers X-Forwarded-For
+	}
+}
+
 {$SITE_ADDRESS} {
 	encode gzip
 
