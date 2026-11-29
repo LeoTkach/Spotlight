@@ -4,6 +4,7 @@ import os
 
 from spotlight.pipeline import map_data as bs
 from spotlight.pipeline import match_dma as dm
+from spotlight.pipeline import draught_history as dh
 from spotlight.adapters.gfw import vessels as gv
 from spotlight.adapters import known_objects as ko
 from spotlight.pipeline import match_gfw as mp
@@ -41,6 +42,11 @@ def run_search(search_id):
             gv.cohort(area, start, end)
         except Exception as e:
             print(f"named vessel cohort unavailable: {e}", flush=True)
+        db.update_search(search_id, step="draught history")
+        try:
+            dh.build(area, start, end)
+        except Exception as e:
+            print(f"draught history unavailable: {e}", flush=True)
         db.update_search(search_id, step="map")
         data = bs.build_area(area, start, end, site_dir=os.path.join(SEARCHES_DIR, str(search_id)))
         db.save_results(search_id, data)

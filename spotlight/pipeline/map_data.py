@@ -2,6 +2,7 @@
 Build the data and radar images for the interactive map (site/).
 
   site/areas/<key>/data.json       passes, detections, AIS matches, known objects
+  site/areas/<key>/history.json    draught history of ships identified by Danish AIS
   site/areas/<key>/img/<pass>.jpg  radar image of each pass, warped to Web Mercator for the map
   site/areas/index.json            the areas the map can show (its area switcher)
   site/index.html                  built from site/template.html (+ inlined Leaflet CSS)
@@ -26,6 +27,7 @@ from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
 from spotlight.pipeline import match_dma as dm
+from spotlight.pipeline import draught_history as dh
 from spotlight.adapters.gfw import vessels as gv
 from spotlight.adapters import known_objects as ko
 import pycountry
@@ -166,6 +168,11 @@ def build_area(area, start, end, with_images=True, site_dir=None, optical=True):
         data["vessels"] = {"file": "vessels.json", "returned": vessels["vessels_returned"],
                            "profiled": vessels["vessels_profiled"],
                            "tankers": sum(v["is_tanker"] for v in vessels["vessels"])}
+    history = dh.load(area)
+    if history:
+        with open(f"{SITE}/history.json", "w") as fh:
+            json.dump(history, fh, separators=(",", ":"), ensure_ascii=False)
+        data["history"] = {"file": "history.json", "ships": len(history["ships"])}
     with open(f"{SITE}/data.json", "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
     print(f"data.json: {len(passes)} passes, {len(detections)} detections "

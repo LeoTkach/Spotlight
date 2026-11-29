@@ -40,6 +40,8 @@ def referenced(area_dir):
     refs += [d["s2"]["img"] for d in data["detections"] if (d.get("s2") or {}).get("img")]
     if data.get("vessels"):
         refs.append(data["vessels"]["file"])
+    if data.get("history"):
+        refs.append(data["history"]["file"])
     return refs
 
 
