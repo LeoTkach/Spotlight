@@ -131,7 +131,9 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 
 #capture-btn { position: absolute; left: 16px; bottom: 16px; z-index: 1000; }
 #capture-hint { position: absolute; left: 16px; bottom: 70px; z-index: 1000; max-width: calc(100% - 32px); padding: 8px 14px; border-radius: var(--r-control); background: var(--ink); color: #fff; font-size: 13px; line-height: 19px; }
-#back-area { position: absolute; right: 16px; top: 16px; z-index: 1000; }
+.corner { position: absolute; right: 16px; top: 16px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.corner .btn:not([hidden]) { pointer-events: auto; }
+#port-btn .ico { color: var(--blue); }
 .capture { position: absolute; z-index: 1010; width: max-content; max-width: calc(100% - 16px); padding: 12px 16px 16px; border-radius: var(--r-panel); background: var(--bg); box-shadow: var(--float); }
 .capture .row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .capture label { display: grid; gap: 4px; font-size: 13px; line-height: 18px; color: var(--muted); }
@@ -209,7 +211,8 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .aisinfo summary .ico { transition: transform .15s; }
 .aisinfo[open] summary .ico { transform: rotate(180deg); }
 .aisinfo p + p { margin-top: 8px; }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 14px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 14px; scroll-margin-top: 16px; }
+#t-ves { margin-left: auto; }
 .tabs button { min-height: var(--target); padding: 0 18px; border: 0; border-radius: 999px; background: var(--surface); font-weight: 700; cursor: pointer; }
 .tabs button:hover { background: var(--line); }
 .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
@@ -237,7 +240,6 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .rows tr[aria-current="true"] .rowname:focus-visible { outline-color: #fff; }
 .rows tr[aria-current="true"] .btn.small:focus-visible { outline-color: #fff; }
 .tag { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
-.about { max-width: 76ch; display: grid; gap: 14px; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; line-height: 22px; color: var(--ink); white-space: nowrap; }
 .pill.review { background: var(--alert); color: #fff; }
 .pill.tanker { background: var(--ink); color: #fff; }
@@ -334,6 +336,8 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   .facts dt { padding-bottom: 0; }
   .case-main figure { flex-direction: column; align-items: flex-start; }
 }
+@media (max-width: 700px) { #t-ves { margin-left: 0; } }
+@media (min-width: 901px) and (max-width: 1280px) { .leaflet-container .leaflet-control-attribution { max-width: 440px; text-align: right; } }   /* clear of Capture area */
 /* Motion: quick for colour under the pointer, calm for anything that appears. All of it stops with prefers-reduced-motion. */
 :root { interpolate-size: allow-keywords; }
 @keyframes fade { from { opacity: 0; } }
@@ -354,7 +358,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 .legend:not([hidden]) { animation: slide var(--calm) var(--ease); }
 .results:not([hidden]), #case-clear:not([hidden]), .inv div:not([hidden]) { animation: rise var(--calm) var(--ease); }
 .passes:not([hidden]), .focusbar:not([hidden]), .empty:not([hidden]), [role="tabpanel"]:not([hidden]) { animation: fade var(--calm) var(--ease); }
-#case-name span, .swap { animation: fade var(--calm) var(--ease); }
+#case-name span, .swap, #t-ves:not([hidden]) { animation: fade var(--calm) var(--ease); }
 .rows tbody tr { animation: fade var(--calm) var(--ease); }
 .history li { animation: rise var(--calm) var(--ease); }
 .toast { animation: rise var(--calm) var(--ease); transition: opacity var(--calm) var(--ease), transform var(--calm) var(--ease); }
@@ -394,7 +398,10 @@ dialog#case[open]::backdrop { opacity: 1; }
   <div class="stage">
     <section class="mapbox" aria-label="Map">
       <div id="map"></div>
-      <button class="btn white float fx" id="back-area" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4L2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 4 4V13"/></svg> Back to area</button>
+      <div class="corner">
+        <button class="btn white float fx" id="port-btn" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.25" r="1.75"/><path d="M8 5v9M5.5 7.5h5M2 9.5c.5 2.7 2.9 4.5 6 4.5s5.5-1.8 6-4.5"/></svg> <span>Port detected</span></button>
+        <button class="btn white float fx" id="back-area" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4L2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 4 4V13"/></svg> Back to area</button>
+      </div>
       <button class="btn primary float" id="capture-btn" type="button" aria-pressed="false" aria-describedby="capture-help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg> <span>Capture area</span></button>
       <span class="sr" id="capture-help">Drag on the map to outline an area. From the keyboard, Enter places a square in the middle of the map and Escape cancels.</span>
       <p class="fx" id="capture-hint" hidden>Drag on the map to outline an area. Esc cancels.</p>
@@ -452,11 +459,10 @@ dialog#case[open]::backdrop { opacity: 1; }
       <p class="small" id="pass-ais-note"></p>
     </details>
 
-    <div class="tabs" role="tablist" aria-label="Evidence for this pass">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Evidence for this pass">
       <button type="button" role="tab" id="t-cand" aria-controls="p-cand" aria-selected="true">Radar candidates</button>
       <button type="button" role="tab" id="t-ais" aria-controls="p-ais" aria-selected="false" tabindex="-1">AIS without radar</button>
-      <button type="button" role="tab" id="t-ves" aria-controls="p-ves" aria-selected="false" tabindex="-1">Named vessels</button>
-      <button type="button" role="tab" id="t-about" aria-controls="p-about" aria-selected="false" tabindex="-1">About the data</button>
+      <button type="button" role="tab" id="t-ves" aria-controls="p-ves" aria-selected="false" tabindex="-1" hidden>Vessels that visited this port</button>
     </div>
 
     <section role="tabpanel" id="p-cand" aria-labelledby="t-cand">
@@ -486,9 +492,9 @@ dialog#case[open]::backdrop { opacity: 1; }
     </section>
 
     <section role="tabpanel" id="p-ves" aria-labelledby="t-ves" hidden>
-      <div class="filters" id="vessel-filters" role="group" aria-label="Filter named vessels">
+      <div class="filters" id="vessel-filters" role="group" aria-label="Filter the vessels that visited this port">
         <span class="count" id="vessel-count" aria-live="polite"></span>
-        <input type="search" id="fv-q" placeholder="Name, IMO or MMSI" aria-label="Search named vessels by name, IMO or MMSI">
+        <input type="search" id="fv-q" placeholder="Name, IMO or MMSI" aria-label="Search these vessels by name, IMO or MMSI">
         <label>Type <select id="fv-type">
           <option value="all">All</option>
           <option value="tanker">Tankers</option>
@@ -509,20 +515,11 @@ dialog#case[open]::backdrop { opacity: 1; }
           <option value="referred">Referred</option>
         </select></label>
       </div>
-      <div class="tblwrap" id="vessel-table" tabindex="0" role="region" aria-label="Named vessels">
+      <div class="tblwrap" id="vessel-table" tabindex="0" role="region" aria-label="Vessels that visited this port">
         <table class="rows"><thead><tr><th scope="col">Vessel</th><th scope="col">Type</th><th scope="col">Flag</th><th scope="col">IMO</th><th scope="col">Last port</th><th scope="col">Decision</th><th scope="col">Status</th></tr></thead>
         <tbody id="vessellist"></tbody></table>
       </div>
       <p class="small" id="vessels-note" style="margin-top:8px;max-width:90ch"></p>
-    </section>
-
-    <section role="tabpanel" id="p-about" aria-labelledby="t-about" hidden>
-      <div class="about">
-        <p><b>Data.</b> Contains modified Copernicus Sentinel-1 data (2026), via Microsoft Planetary Computer and Copernicus Data Space Ecosystem. Land mask: ESA WorldCover 2021. AIS: Global Fishing Watch, hourly AIS presence by ~1 km cell (flags, no names); in Danish waters, the Danish Maritime Authority historical AIS archive (every received message, with names).</p>
-        <p><b>Radar candidates.</b> Returns much brighter than the surrounding sea (adaptive threshold), outside land, tidal flats and known lighthouses, buoys and islands. Within 1.5 km of shore only very bright returns count. Radar ghosts and returns weak in the VH channel are marked separately. Faint dots never count.</p>
-        <p><b>AIS comparison.</b> Each candidate is compared with aggregated AIS presence around the image time: "close" when a slow vessel was reported within 1 km, "possible" when a vessel could have sailed there in the time gap, "unassociated" when this query returned no compatible presence. None of these identifies a ship: names and types come only from separately sourced vessel records.</p>
-        <p><b>Known objects.</b> Loaded before the ship search: lighthouses, buoys and platforms from OpenStreetMap, small islands from ESA WorldCover. A radar return at one of them is marked as that object and is not a candidate.</p>
-      </div>
     </section>
   </div>
 </main>
@@ -1157,6 +1154,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     selected = null;
     $("f-cand-rv").value = "all";
     $("f-large").checked = false;
+    setVessels(null);
     fitTo(areaBounds, booted);
     if (!any) {
       setText("pm-date", "No full Sentinel-1 pass over this area on these dates.");
@@ -1182,7 +1180,8 @@ dialog#case[open]::backdrop { opacity: 1; }
     Object.values(groups).forEach(g => g.clearLayers());
     setImage(null);
     if (outline) { outline.remove(); outline = null; }
-    D = null; region = null; areaBounds = null; SCOPE = null; VESSELS = null; REVIEWS = [];
+    setVessels(null);
+    D = null; region = null; areaBounds = null; SCOPE = null; REVIEWS = [];
     document.body.classList.remove("has-case");
     ["case-clear", "legend", "passbar", "results"].forEach(id => { $(id).hidden = true; });
     $("empty").hidden = false;
@@ -1549,7 +1548,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     $("capture-btn").focus({ preventScroll: true });
   }
 
-  let API = null, SCOPE = null, VESSELS = null, REVIEWS = [], BASE = "";
+  let API = null, SCOPE = null, VESSELS = null, VISITORS = [], REVIEWS = [], BASE = "";
   const KEY_STORE = "spotlight-demo-key";
   const rfetch = (url, opt = {}) => fetch(url, BASE && url.startsWith(BASE)
     ? { ...opt, headers: { ...(opt.headers || {}), "ngrok-skip-browser-warning": "1" } } : opt);
@@ -1604,23 +1603,38 @@ dialog#case[open]::backdrop { opacity: 1; }
     return r;
   }
 
+  // Named vessels are listed only as the visitors of a port inside the open area; without one, nothing of them is shown.
+  function portVisits(v) {
+    const [w, s, e, n] = VESSELS.area_bbox || D.bbox, end = addDays(VESSELS.period[1], 1);
+    return v.events.filter(x => x.kind === "port_visit" && x.position && x.position.lat != null &&
+      x.position.lat >= s && x.position.lat <= n && x.position.lon >= w && x.position.lon <= e &&
+      (x.start || "") < end && (x.end || "9999") >= VESSELS.period[0]);
+  }
+  function setVessels(data) {
+    VESSELS = data;
+    VISITORS = data ? data.vessels.filter(v => portVisits(v).length) : [];
+    const on = VISITORS.length > 0 && D.passes.length > 0;
+    if (!on && $("t-ves").getAttribute("aria-selected") === "true") $("t-cand").click();
+    $("t-ves").hidden = $("port-btn").hidden = !on;
+    if (!on) return;
+    const ports = [...new Set(VISITORS.flatMap(portVisits).map(x => x.port).filter(p => p && !/^unnamed/i.test(p)))]
+      .map(p => p.toLowerCase().replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase()));
+    const many = ports.length > 1, head = `${many ? "Ports" : "Port"} detected`;
+    const what = `${ports.length ? ports.join(", ") + ", " : ""}${VISITORS.length} vessel${VISITORS.length === 1 ? "" : "s"} visited`;
+    $("port-btn").lastElementChild.textContent = head;
+    $("port-btn").setAttribute("aria-label", `${head}: ${what}. Show the list`);
+    $("port-btn").title = what;
+    setText("t-ves", `Vessels that visited ${many ? "these ports" : "this port"} (${VISITORS.length})`);
+    renderVessels();
+  }
   async function loadVessels(dir) {
-    VESSELS = null;
-    $("vessellist").innerHTML = "";
-    const table = on => { $("vessel-filters").hidden = !on; $("vessel-table").hidden = !on; };
-    table(false);
-    setText("t-ves", "Named vessels");
-    setText("vessel-count", "");
-    if (!D.vessels) { setText("vessels-note", "The named-vessel lookup (Global Fishing Watch events and identities) has not been run for this area and period."); return; }
+    if (!D.vessels) return;
     const seq = openSeq;
     let data = null;
     try { data = await rfetch(dir + D.vessels.file).then(r => r.json()); } catch (e) {}
     if (seq !== openSeq) return;
-    if (!data) { setText("vessels-note", "Named vessels could not be loaded."); return; }
-    VESSELS = data;
-    table(VESSELS.vessels.length > 0);
-    setText("t-ves", `Named vessels (${VESSELS.vessels.length})`);
-    renderVessels();
+    if (!data) { if (D.vessels.profiled) warn("The vessels that visited this port could not be loaded."); return; }
+    setVessels(data);
   }
 
   function renderVessels() {
@@ -1633,7 +1647,7 @@ dialog#case[open]::backdrop { opacity: 1; }
       `None of these vessels is linked to a radar candidate.`);
     const q = $("fv-q").value.trim().toLowerCase();
     const ty = $("fv-type").value, st = $("fv-status").value, rv = $("fv-rv").value;
-    const shown = c.vessels.filter(v => {
+    const shown = VISITORS.filter(v => {
       if (ty === "tanker" && !v.is_tanker) return false;
       if (ty === "other" && (v.is_tanker || !v.type)) return false;
       if (ty === "unknown" && v.type) return false;
@@ -1645,12 +1659,12 @@ dialog#case[open]::backdrop { opacity: 1; }
       }
       return true;
     });
-    setText("vessel-count", `${shown.length} of ${c.vessels.length} profiled vessels listed`);
+    setText("vessel-count", `${shown.length} of ${VISITORS.length} profiled vessels listed`);
     list.innerHTML = shown.map(v => `<tr data-vessel="${esc(v.id)}"${current(v.id)}><td><button class="rowname" type="button">${esc(v.name || "Name unknown")}</button></td>
       <td>${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</td>
       <td>${v.flag ? esc(v.flag) : "unknown"}</td><td class="num" style="text-align:left">${esc(v.imo || "unknown")}</td><td>${esc((v.last_port_before || {}).port || "unknown")}</td>
       <td>${decisionCell("vessel", v.id)}</td><td><span class="pill${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></td></tr>`).join("")
-      || '<tr><td class="none" colspan="7">No named vessel matches the filters.</td></tr>';
+      || '<tr><td class="none" colspan="7">No vessel matches the filters.</td></tr>';
   }
 
   const CHOICES = [["explained", "Close as explained", "The evidence accounts for what was seen."],
@@ -1833,7 +1847,7 @@ dialog#case[open]::backdrop { opacity: 1; }
       <div class="next"><b>Next step.</b> ${det.dma ? (det.dma.state === "unassociated"
         ? "No AIS ship was in reach at the image second. Check the radar return in the image, request VTS or coastal radar for the minute of the pass, and look for this position on the next pass."
         : det.dma.state === "ambiguous" ? "Two AIS ships are nearly as close: compare their lengths and headings with the radar return, or request VTS records for the minute of the pass."
-        : "Identified from the ship's own AIS. Its claims (name, type, destination) are self-reported: check them against the registry, port calls and the named vessels list.")
+        : "Identified from the ship's own AIS. Its claims (name, type, destination) are self-reported: check them against the registry and port calls.")
         : det.gfw && (det.gfw.s === "lead") ? "Identity is unresolved and no compatible AIS presence was returned. Request identified minute-level AIS or VTS positions around the image time and the anchorage or berth log for this area." : "Identity is unresolved: aggregated AIS presence cannot name this object. Request identified positions around the image time if this candidate matters."}</div>
       ${f.facts}`,
       investigateCard({ key: "cand:" + id, kind: "radar_candidate", id, lat: det.lat, lon: det.lon,
@@ -1925,13 +1939,14 @@ dialog#case[open]::backdrop { opacity: 1; }
       x.tabIndex = on ? 0 : -1;
       $(x.getAttribute("aria-controls")).hidden = !on;
     });
-    tabs.forEach((t, i) => {
+    tabs.forEach(t => {
       t.addEventListener("click", () => pick(t));
       t.addEventListener("keydown", ev => {
-        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[ev.key];
+        const open = tabs.filter(x => !x.hidden), i = open.indexOf(t);
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: open.length - 1 }[ev.key];
         if (to == null) return;
         ev.preventDefault();
-        const n = tabs[(to + tabs.length) % tabs.length];
+        const n = open[(to + open.length) % open.length];
         pick(n);
         n.focus();
       });
@@ -1951,7 +1966,7 @@ dialog#case[open]::backdrop { opacity: 1; }
   async function init() {
     map = L.map("map", { zoomSnap: 0.25, minZoom: 2, maxZoom: 16, worldCopyJump: true }).setView(HOME.center, HOME.zoom);
     map.attributionControl.setPrefix(false);
-    map.attributionControl.addAttribution("Copernicus Sentinel-1 · ESA WorldCover · AIS: Global Fishing Watch, Danish Maritime Authority");
+    map.attributionControl.addAttribution("Contains modified Copernicus Sentinel data 2026 · ESA WorldCover · OpenStreetMap · AIS: Global Fishing Watch, Danish Maritime Authority");
     const esri = n => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${n}/MapServer/tile/{z}/{y}/{x}`;
     L.tileLayer(esri("World_Light_Gray_Base"), { maxZoom: 16, attribution: "Basemap © Esri" }).addTo(map);
     L.tileLayer(esri("World_Light_Gray_Reference"), { maxZoom: 16 }).addTo(map);
@@ -1986,6 +2001,11 @@ dialog#case[open]::backdrop { opacity: 1; }
     $("back-area").addEventListener("click", () => {
       if (drawn) fitDrawn(true);
       else if (areaBounds) fitTo(areaBounds, true);
+    });
+    $("port-btn").addEventListener("click", () => {
+      $("t-ves").click();
+      $("t-ves").focus({ preventScroll: true });
+      $("tabs").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     });
     $("capture-btn").addEventListener("click", startCapture);
     $("capture").addEventListener("submit", submitSearch);

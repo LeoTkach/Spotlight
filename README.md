@@ -41,8 +41,13 @@ control of what the map shows.
 
 The map opens empty. "Test cases" opens one of the precomputed areas, "Close case" empties the map
 again. Hovering a ring shows its key figures, a left click opens its case window with the evidence,
-"Investigate" and the analyst decision. The candidates, AIS ships without radar and named vessels of
-the pass are listed under the map; a click on a row opens its case.
+"Investigate" and the analyst decision. The candidates and AIS ships without radar of the pass are
+listed under the map; a click on a row opens its case.
+
+Named vessels are shown only as the visitors of a port: when at least one has a port visit inside the
+open area and period, "Port detected" appears at the top right of the map and opens the list "Vessels
+that visited this port". Without such a visit neither is shown. A vessel known here only from a gap,
+loitering or encounter event is not listed.
 
 ## Results (November 2026)
 
@@ -170,8 +175,8 @@ anywhere.
 
 - **Filters.** The list of radar candidates on a pass can be filtered by AIS state (the figures above
   the list), by length (100 m or longer) and by the analyst's last decision. These filters change the
-  list only, never the map. Named vessels can be searched by name, IMO or MMSI and filtered by sourced
-  type, status and decision. Counts say how many of how many are listed.
+  list only, never the map. The vessels that visited the port can be searched by name, IMO or MMSI and
+  filtered by sourced type, status and decision. Counts say how many of how many are listed.
 - **Dated events on the map.** "Show dated events on the map" in a vessel's case window plots its
   Global Fishing Watch events as numbered points in time order (events in the searched period bright,
   earlier and later ones grey). Points are anchorages or representative event positions. No route is
