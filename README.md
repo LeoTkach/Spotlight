@@ -91,7 +91,7 @@ no port visit in between, and it is not in OpenSanctions maritime: it loaded som
 
 "Investigate" does this for every ship of every area, test case or captured area alike: radar candidates
 identified by Danish AIS and the vessels that visited a port of the area, wherever the area is, as long as
-the ship was in Danish waters in the 45 days before the end of the period. In this case 12 ships came back
+the ship was in Danish waters in the 45 days before the end of the period. In this case 13 ships came back
 with a draught 3 m or more deeper. Draught and destination are typed in by the crew, so each is a question
 for the analyst. A pass on 16 November covered 27% of the area and only its edge; its returns were
 swath-edge noise and it was left out.

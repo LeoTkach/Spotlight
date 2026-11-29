@@ -124,6 +124,7 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .leaflet-tooltip.maplabel.old { color: var(--muted); }
 .leaflet-tooltip.maplabel::before { display: none; }
 .far .leaflet-tooltip.shipname { display: none; }
+.leaflet-tooltip.maplabel.crowded { visibility: hidden; }
 .handle { width: 16px; height: 16px; border: 2px solid var(--casing); border-radius: 50%; background: var(--blue); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
 .sq { width: 11px; height: 11px; border: 1.5px solid var(--casing); background: var(--known); }
 .sq.buoy { background: var(--known); transform-origin: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0; }
@@ -247,6 +248,7 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .rows tr[aria-current="true"] .btn.small:focus-visible { outline-color: #fff; }
 .tag { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; line-height: 22px; color: var(--ink); white-space: nowrap; }
+.case-main .pill { background: var(--surface); }
 .pill.review { background: var(--alert); color: #fff; }
 .pill.tanker { background: var(--ink); color: #fff; }
 
@@ -290,8 +292,11 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 .case-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 16px 12px 28px; }
 .case-head h2 { font-size: 28px; line-height: 34px; letter-spacing: -.01em; }
 #case-body { display: grid; grid-template-columns: minmax(0, 1fr) 372px; min-height: 0; }
+#case-body, .case-main, .case-side { position: relative; }   /* what is inside scrolls here, never the dialog with its header */
 .case-main { padding: 0 28px 32px; overflow-y: auto; }
 .case-main > * + *, #hist-slot > * + * { margin-top: 18px; }
+#hist-slot { scroll-margin-top: 4px; }
+#hist-slot:empty { display: none; }
 .case-main h3 { font-size: 18px; line-height: 24px; margin: 30px 0 8px; }
 .case-side { padding: 0 16px 24px; overflow-y: auto; display: grid; gap: 12px; align-content: start; }
 .figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -381,7 +386,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   .opened { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; }
   .has-case .opened { margin-top: 8px; }
 }
-@media (min-width: 901px) and (max-width: 1280px) { .leaflet-container .leaflet-control-attribution { max-width: 440px; text-align: right; } }   /* clear of Capture area */
+@media (min-width: 901px) and (max-width: 1400px) { .leaflet-container .leaflet-control-attribution { max-width: 440px; text-align: right; } }   /* clear of Capture area */
 /* Motion: quick for colour under the pointer, calm for anything that appears. All of it stops with prefers-reduced-motion. */
 :root { interpolate-size: allow-keywords; }
 @keyframes fade { from { opacity: 0; } }
@@ -1094,6 +1099,25 @@ dialog#case[open]::backdrop { opacity: 1; }
     setText("pm-sum", `${ships.length} radar candidates: ${shown.map(k => `${n[k]} ${inText(words[k])}`).join(", ")}.`);
     renderCandidates(dets);
     renderLegend(mode, n);
+    tidyLabels();
+  }
+
+  // A red label that would cover another one or a ring stays hidden until the analyst zooms in; the brightest returns keep theirs.
+  // Reckoned from the map itself: right after a zoom the drawn rings are not in their new places yet.
+  function tidyLabels() {
+    const rings = [];
+    CAND_KEYS.filter(k => SHOWN[k]).forEach(k => groups[k].eachLayer(l => { if (l.options.className === "ring") rings.push(l); }));
+    const at = l => map.latLngToContainerPoint(l.getLatLng());
+    const taken = rings.map(l => { const c = at(l), r = l.getRadius() + 2; return [c.x - r, c.y - r, c.x + r, c.y + r]; });
+    rings.forEach(l => {
+      const tip = l.getTooltip(), el = tip && tip.getElement();
+      if (!el || !el.classList.contains("alert")) return;
+      const c = at(l), left = c.x + l.getRadius() + 9, top = c.y - el.offsetHeight / 2;
+      const a = [left, top, left + el.offsetWidth, top + el.offsetHeight];
+      const crowded = taken.some(b => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]);
+      el.classList.toggle("crowded", crowded);
+      if (!crowded) taken.push(a);
+    });
   }
 
   // Built once per AIS source; on a new pass only the counts change, so focus stays where it is.
@@ -1139,6 +1163,7 @@ dialog#case[open]::backdrop { opacity: 1; }
       g.eachLayer(l => [l.getElement && l.getElement(), l.getTooltip && l.getTooltip() && l.getTooltip().getElement()].forEach(el => el && el.classList.add("leaving")));
       setTimeout(() => { if (!SHOWN[key]) g.remove(); }, reduced ? 0 : 280);
     }
+    tidyLabels();
   }
 
   function buildTimeline() {
@@ -1820,20 +1845,25 @@ dialog#case[open]::backdrop { opacity: 1; }
   function historyHtml(h, atPass) {
     const nowLabel = atPass ? "At this pass" : "Last Danish AIS report", nowFig = atPass ? "Draught now" : "Draught at last report";
     if (!h) return `<h3 id="hist-head" tabindex="-1">Draught history</h3>
-      <p>No Danish AIS from this ship between ${esc(HIST.history_from)} and ${esc(HIST.period[1])}, so its draught history is unknown.</p>`;
+      <p>No Class A report from this ship in Danish AIS between ${esc(HIST.history_from)} and ${esc(HIST.period[1])}, so its draught history is unknown.</p>`;
     const side = s => `${esc(utcText(s.t))}, ${pos(s.lat, s.lon)}, draught ${s.draught_m != null ? s.draught_m.toFixed(1) + " m" : "not reported"}${s.destination ? `, destination “${esc(s.destination)}”` : ""}`;
     if (!h.gap) return `<h3 id="hist-head" tabindex="-1">Draught history</h3>
       <dl class="facts">
         <dt>In Danish AIS since</dt><dd>${esc(utcText(h.since))}, without a break of ${HIST.rules.min_gap_h} h or more (searched back to ${esc(HIST.history_from)})</dd>
         <dt>${nowLabel}</dt><dd>${side(h.now)}</dd>
       </dl>`;
-    const g = h.gap, b = g.last_seen.draught_m, n = h.now.draught_m, rise = h.draught_change_m;
-    const visits = !Array.isArray(g.port_visits) ? `Not checked${g.port_state ? ` (${esc(g.port_state)})` : ""}.`
+    // It loaded out of sight only if it was already deeper when it came back: the draught at the pass may have changed in view.
+    const g = h.gap, b = g.last_seen.draught_m, n = h.now.draught_m, back = g.back.draught_m;
+    const rise = b != null && back != null ? back - b : null, checked = Array.isArray(g.port_visits);
+    const visits = !checked ? `Not checked${g.port_state ? ` (${esc(g.port_state)})` : ""}.`
       : g.port_visits.length ? g.port_visits.map(v => `${esc(portName(v))}${v.country ? ` (${esc(v.country)})` : ""}, ${esc(day(v.start))} – ${esc(day(v.end))}`).join("<br>")
       : "None found by Global Fishing Watch.";
     const russia = (g.port_visits || []).some(v => v.country === "RUS");
-    const advice = !h.loaded_unseen ? `Its draught did not rise by ${HIST.rules.loaded_rise_m} m or more while it was out of sight.`
-      : Array.isArray(g.port_visits) && !g.port_visits.length ? `It went out of sight light and came back loaded (+${rise.toFixed(1)} m), but no port visit is known in between. Find where it loaded: search the radar passes of the waters it could have reached in that time, and request port and ship-to-ship transfer records.`
+    const min = HIST.rules.loaded_rise_m, loaded = rise != null && rise >= min - 1e-6;
+    const advice = rise == null ? `Its draught ${b == null && back == null ? "before and after" : b == null ? "before" : "after"} it was out of sight is not reported, so whether it loaded is unknown.`
+      : !loaded ? `Its draught did not rise by ${min} m or more while it was out of sight.`
+      : !checked ? `It went out of sight light and came back loaded (+${rise.toFixed(1)} m). Port visits in between were not checked: look them up before drawing a conclusion.`
+      : !g.port_visits.length ? `It went out of sight light and came back loaded (+${rise.toFixed(1)} m), but no port visit is known in between. Find where it loaded: search the radar passes of the waters it could have reached in that time, and request port and ship-to-ship transfer records.`
       : `It went out of sight light and came back loaded (+${rise.toFixed(1)} m) after a port visit${russia ? " in Russia" : ""}. Check the cargo's origin against the declared destination.`;
     return `<h3 id="hist-head" tabindex="-1">Draught history: what changed while it was out of sight</h3>
       ${figures([[b != null ? b.toFixed(1) : "Not reported", b != null ? "m" : "", "Draught when last seen"], [n != null ? n.toFixed(1) : "Not reported", n != null ? "m" : "", nowFig], [(g.hours / 24).toFixed(1), "days", "Out of sight of Danish AIS"]])}
@@ -1843,8 +1873,7 @@ dialog#case[open]::backdrop { opacity: 1; }
         <dt>${nowLabel}</dt><dd>${side(h.now)}</dd>
         <dt>Port visits in between</dt><dd>${visits}</dd>
       </dl>
-      <div class="next">${esc(advice)}</div>
-`;
+      <div class="next">${esc(advice)}</div>`;
   }
 
   const CHOICES = [["explained", "Close as explained", "The evidence accounts for what was seen."],
@@ -2000,7 +2029,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     openCase(v.name || "Vessel with unknown name", `
       ${figures([[v.length_m ? String(v.length_m) : "Unknown", v.length_m ? "m" : "", "Length"], [String(v.events.length), "", "Dated events"], [String(inPeriod.length), "", "In the searched period"]])}
       <p>${listPills(listOf(v.imo))} <span class="pill tanker">${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</span>
-        <span class="pill${v.disposition === "review" ? " review" : ""}" style="${v.disposition === "review" ? "" : "background:var(--surface)"}">${esc(v.disposition.replace(/_/g, " "))}</span></p>
+        <span class="pill${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></p>
       <div class="next">${esc(v.question)}</div>
       <div id="hist-slot"></div>
       <h3>Identity claims (dated, as reported to Global Fishing Watch)</h3>
@@ -2335,7 +2364,7 @@ dialog#case[open]::backdrop { opacity: 1; }
   async function init() {
     map = L.map("map", { zoomSnap: 0.25, minZoom: 2, maxZoom: 16, worldCopyJump: true }).setView(HOME.center, HOME.zoom);
     map.attributionControl.setPrefix(false);
-    map.attributionControl.addAttribution("Contains modified Copernicus Sentinel data 2026 · ESA WorldCover · OpenStreetMap · AIS: Global Fishing Watch, Danish Maritime Authority");
+    map.attributionControl.addAttribution("Contains modified Copernicus Sentinel data 2026 · ESA WorldCover · OpenStreetMap · AIS: Global Fishing Watch, Danish Maritime Authority · Lists: OpenSanctions");
     const esri = n => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${n}/MapServer/tile/{z}/{y}/{x}`;
     L.tileLayer(esri("World_Light_Gray_Base"), { maxZoom: 16, attribution: "Basemap © Esri" }).addTo(map);
     L.tileLayer(esri("World_Light_Gray_Reference"), { maxZoom: 16 }).addTo(map);
@@ -2345,7 +2374,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     map.on("move", placeCapture);
     map.on("zoomstart", () => { $("capture").style.opacity = 0; });
     const far = () => map.getContainer().classList.toggle("far", map.getZoom() < 11.75);   // ship names would cover each other
-    map.on("zoomend", () => { $("capture").style.opacity = ""; placeCapture(); far(); });
+    map.on("zoomend", () => { $("capture").style.opacity = ""; placeCapture(); far(); tidyLabels(); });
     far();
     map.on("movestart zoomstart", hideHover);
     map.on("moveend", updateBack);
