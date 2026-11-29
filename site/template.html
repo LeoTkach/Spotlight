@@ -1821,7 +1821,7 @@ dialog#case[open]::backdrop { opacity: 1; }
       ${figures([[v.length_m ? String(v.length_m) : "Unknown", v.length_m ? "m" : "", "Length"], [String(v.events.length), "", "Dated events"], [String(inPeriod.length), "", "In the searched period"]])}
       <p><span class="pill tanker">${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</span>
         <span class="pill${v.disposition === "review" ? " review" : ""}" style="${v.disposition === "review" ? "" : "background:var(--surface)"}">${esc(v.disposition.replace(/_/g, " "))}</span></p>
-      <div class="next"><b>Next step.</b> ${esc(v.question)}</div>
+      <div class="next">${esc(v.question)}</div>
       <h3>Identity claims (dated, as reported to Global Fishing Watch)</h3>
       <div class="scroll"><table><tr><th>Name</th><th>IMO</th><th>MMSI</th><th>Flag</th><th>Transmitting</th><th>Source</th></tr>${claims || "<tr><td colspan=6>No identity record returned.</td></tr>"}</table></div>
       <p class="small">Type: ${esc(v.type || "unknown")}${v.type_source ? ` (${esc(v.type_source.toLowerCase().replace(/_/g, " "))})` : ""}. Length: ${v.length_m ? v.length_m + " m" : "unknown"}${v.length_source ? ` (${esc(v.length_source.toLowerCase().replace(/_/g, " "))})` : ""}. Provider ID ${esc(v.id)}.</p>
@@ -1844,6 +1844,11 @@ dialog#case[open]::backdrop { opacity: 1; }
     openCase(candidateTitle(det), `
       <p>${f.status}</p>
       ${f.figs}
+      <div class="next">${det.dma ? (det.dma.state === "unassociated"
+        ? "No AIS ship was in reach at the image second. Check the radar return in the image, request VTS or coastal radar for the minute of the pass, and look for this position on the next pass."
+        : det.dma.state === "ambiguous" ? "Two AIS ships are nearly as close: compare their lengths and headings with the radar return, or request VTS records for the minute of the pass."
+        : "Identified from the ship's own AIS. Its claims (name, type, destination) are self-reported: check them against the registry and port calls.")
+        : det.gfw && (det.gfw.s === "lead") ? "Identity is unresolved and no compatible AIS presence was returned. Request identified minute-level AIS or VTS positions around the image time and the anchorage or berth log for this area." : "Identity is unresolved: aggregated AIS presence cannot name this object. Request identified positions around the image time if this candidate matters."}</div>
       ${f.facts}`,
       investigateCard({ key: "cand:" + id, kind: "radar_candidate", id, lat: det.lat, lon: det.lon,
         from: isoDay(D.passes.find(p => p.id === det.p).t), to: isoDay(D.passes.find(p => p.id === det.p).t), side: 20, days: 2,
