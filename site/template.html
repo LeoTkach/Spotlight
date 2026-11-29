@@ -258,24 +258,31 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 13px; line-height: 19px; }
 .key span { display: inline-flex; align-items: center; gap: 8px; }
 .key i { width: 12px; height: 12px; flex: none; border-radius: 3px; }
-.cols { display: flex; gap: 2px; margin-top: 8px; }
-.cols .day { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.cols { display: flex; gap: 2px; margin: 8px -6px 0; padding: 0 6px 6px; overflow-x: auto; }
+.cols .day { flex: 1 0 var(--d); display: flex; flex-direction: column; }
 .cols .in { display: flex; justify-content: center; gap: 4px; height: 220px; padding-top: 24px; border-bottom: 1px solid var(--line); }
-.cols .col { position: relative; flex: 0 1 var(--w, 44px); min-width: 4px; padding: 0; border: 0; background: none; cursor: pointer; }
+.cols .col, .cols .times span { flex: none; width: min(var(--w), (100% - (var(--n) - 1) * 4px) / var(--n)); }
+.cols .col { position: relative; padding: 0; border: 0; background: none; cursor: pointer; }
 .cols .col:hover .stack { filter: brightness(1.07); }
-.cols .stack { position: absolute; inset: auto 0 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; }
+.cols .stack { position: absolute; inset: auto 0 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; transition: filter var(--quick) var(--ease); }
 .cols .stack i { display: block; min-height: 2px; }
 .cols .col b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 13px; line-height: 18px; }
 .cols .times { display: flex; justify-content: center; gap: 4px; }
-.cols .times span { flex: 0 1 var(--w, 44px); min-width: 4px; font-size: 13px; line-height: 19px; color: var(--muted); text-align: center; white-space: nowrap; }
+.cols .times span { font-size: 13px; line-height: 19px; color: var(--muted); text-align: center; white-space: nowrap; }
 .cols .tick { min-height: 19px; font-size: 13px; line-height: 19px; color: var(--muted); text-align: center; white-space: nowrap; }
 .reasons { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px 16px; margin-top: 8px; }
 .reasons .bar { display: flex; align-items: center; gap: 2px; min-height: var(--target); }
-.reasons .bar button { height: 28px; min-width: 4px; padding: 0; border: 0; cursor: pointer; }
-.reasons .bar button:hover { opacity: .85; }
-.reasons .bar button:nth-last-child(2) { border-radius: 0 4px 4px 0; }
+.reasons .bar button { position: relative; display: flex; align-items: center; height: var(--target); min-width: 4px; padding: 0; border: 0; background: none; cursor: pointer; }
+.reasons .bar button::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: max(100%, 24px); transform: translateX(-50%); }
+.reasons .bar i { flex: 1; height: 28px; transition: opacity var(--quick) var(--ease); }
+.reasons .bar button:hover i { opacity: .85; }
+.reasons .bar button[aria-pressed="true"] i { box-shadow: inset 0 0 0 3px var(--ink); }
+.reasons .bar button:nth-last-child(2) i { border-radius: 0 4px 4px 0; }
 .reasons .bar .num { margin-left: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .stats .filters { margin-top: 18px; }
+.stats .rows td:last-child:not(.none) { text-align: left; }
+.stats .aisinfo { margin-top: 2px; }
+.stats:not(.scrolls) .more { display: none; }
 
 /* Case window */
 dialog#case { width: min(1120px, 96vw); height: min(860px, 94vh); max-height: none; padding: 0; border: 0; border-radius: 18px; background: var(--bg); color: var(--ink); overflow: hidden; box-shadow: var(--float); }
@@ -618,6 +625,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     dma: { assoc: "Identified by AIS", ambig: "Identity ambiguous", unassoc: "No AIS in reach", weak: "Likely ghost or weak", ais: "AIS ship" },
     gfw: { assoc: "AIS presence close", ambig: "AIS presence possible", unassoc: "Unassociated", weak: "Likely ghost or weak", ais: "AIS presence" },
   };
+  const inText = s => /^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1);   // "AIS" keeps its capitals inside a sentence
   const RING = { dma: { assoc: "d-supported", ambig: "d-ambiguous", unassoc: "d-unassociated", weak: "g-unconfirmed" },
                  gfw: { assoc: "g-ais", ambig: "g-unclear", unassoc: "g-lead", weak: "g-unconfirmed" } };
   const $ = id => document.getElementById(id);
@@ -1072,7 +1080,7 @@ dialog#case[open]::backdrop { opacity: 1; }
       b.lastElementChild.innerHTML = mark + text;
       if (num.textContent !== String(v)) { num.innerHTML = `<span class="swap">${v}</span>`; }
     });
-    setText("pm-sum", `${ships.length} radar candidates: ${shown.map(k => `${n[k]} ${words[k].toLowerCase()}`).join(", ")}.`);
+    setText("pm-sum", `${ships.length} radar candidates: ${shown.map(k => `${n[k]} ${inText(words[k])}`).join(", ")}.`);
     renderCandidates(dets);
     renderLegend(mode, n);
   }
@@ -1961,16 +1969,20 @@ dialog#case[open]::backdrop { opacity: 1; }
   const FILL = { assoc: "blue", ambig: "blue-soft", unassoc: "alert", weak: "ghost-soft", other: "ghost" };
   const outcomeName = k => k === "unchecked" ? "AIS not checked" : WORDS[k[0] === "d" ? "dma" : "gfw"][STATES[k].cls];
   const fillOf = k => `var(--${FILL[STATES[k].cls]})`;
-  // Why an observation is still open. Identified and AIS-close/possible observations are not counted as open.
+  // Why an observation is still open. An identified observation, or one with AIS close or possible, is open only once
+  // evidence was requested for it.
   const REASONS = [["ambiguous", "Multiple possible identities", ["d-ambiguous"], "with multiple possible identities"],
     ["nomatch", "No compatible AIS match", ["d-unassociated", "g-lead"], "with no compatible AIS match"],
     ["weak", "Weak radar evidence", ["g-unconfirmed"], "with weak radar evidence"],
-    ["unchecked", "AIS not checked", ["unchecked"], "without an AIS check"]];
+    ["unchecked", "AIS not checked", ["unchecked"], "without an AIS check"],
+    ...[["identified", "d-supported", "identified by AIS"], ["close", "g-ais", "with AIS presence close"], ["possible", "g-unclear", "with AIS presence possible"]]
+      .map(([k, state, phrase]) => [k, outcomeName(state), [state], phrase + " and evidence requested", true])];
   const STAGES = [["first", "Awaiting first review"], ["requested", "Evidence requested"]];
   // Each bar wears the colour of its reason's sign: full for awaiting a first review, lighter once evidence is requested.
   const lighter = v => `color-mix(in srgb, var(--${v}) 40%, var(--bg))`;
   const REASON_FILL = { ambiguous: ["var(--blue)", "var(--blue-soft)"], nomatch: ["var(--alert)", lighter("alert")],
-    weak: ["var(--ghost)", "var(--ghost-soft)"], unchecked: ["var(--ghost)", "var(--ghost-soft)"] };
+    weak: ["var(--ghost)", "var(--ghost-soft)"], unchecked: ["var(--ghost)", "var(--ghost-soft)"],
+    identified: ["var(--blue)", "var(--blue-soft)"], close: ["var(--blue)", "var(--blue-soft)"], possible: ["var(--blue)", "var(--blue-soft)"] };
   const stageFill = (reason, stage) => REASON_FILL[reason][stage === "first" ? 0 : 1];
   let statSig = "", statPick = null, statFor = null;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
@@ -2000,8 +2012,9 @@ dialog#case[open]::backdrop { opacity: 1; }
     ships.forEach(v => v.obs.sort((a, b) => D.passes.findIndex(p => p.id === a.p) - D.passes.findIndex(p => p.id === b.p)));
     const repeat = [...ships.values()].filter(v => new Set(v.obs.map(d => d.p)).size > 1);
     const decided = obs.map(d => ({ d, id: candidateId(d), rv: lastDecision("radar_candidate", candidateId(d)) }));
-    const open = decided.filter(x => (x.rv === "none" || x.rv === "needs_more_evidence") && REASONS.some(r => r[2].includes(x.d.ais)))
-      .map(x => ({ ...x, reason: REASONS.find(r => r[2].includes(x.d.ais))[0], stage: x.rv === "none" ? "first" : "requested" }));
+    const open = decided.map(x => ({ ...x, why: REASONS.find(r => r[2].includes(x.d.ais)) }))
+      .filter(x => x.why && (x.rv === "needs_more_evidence" || x.rv === "none" && !x.why[4]))
+      .map(x => ({ ...x, reason: x.why[0], stage: x.rv === "none" ? "first" : "requested" }));
     const count = v => decided.filter(x => x.rv === v).length;
     return { obs, per, by, period, days, passDays, named, ships, repeat, open, dma: obs.some(d => d.ais[0] === "d"),
       gfw: obs.some(d => d.ais[0] === "g"), small: D.detections.filter(d => d.cat === "small").length,
@@ -2011,38 +2024,49 @@ dialog#case[open]::backdrop { opacity: 1; }
 
   const passName = p => fmtFull(p.ts).replace(/Z$/, " UTC");
   function columnNote(x) {
-    const parts = OUTCOMES.filter(k => x.by[k]).map(k => `${x.by[k]} ${outcomeName(k).toLowerCase()}`);
+    const parts = OUTCOMES.filter(k => x.by[k]).map(k => `${x.by[k]} ${inText(outcomeName(k))}`);
     return `${passName(x.p)}: ${x.n ? plural(x.n, "vessel-sized observation") + " (" + parts.join(", ") + ")" : "processed, no radar candidate"}` +
       (x.p.coverage != null && x.p.coverage < 0.98 ? `. Image covers ${Math.round(x.p.coverage * 100)}% of the area` : "");
   }
 
   function columnsChart(S, keys) {
-    const max = Math.max(1, ...S.per.map(x => x.n)), every = Math.ceil(S.days.length / (window.innerWidth < 700 ? 4 : 8)), times = S.per.length <= 10;
-    return `<div class="cols" style="--w:${S.per.length <= 4 ? 96 : 44}px" role="group" aria-label="Vessel-sized observations by radar pass. Choose a pass to open it.">${S.days.map((d, j) => {
+    const max = Math.max(1, ...S.per.map(x => x.n)), every = Math.ceil(S.days.length / 8), times = S.per.length <= 10;
+    // Every column is as wide as the others, also on days with more than one pass; where that is too narrow to point at, the chart scrolls.
+    const most = Math.max(...S.days.map(d => S.per.filter(x => isoDay(x.p.t) === d).length), 1);
+    const day = Math.max(most * (times ? 40 : 24) + (most - 1) * 4, 52 / every);
+    return `<div class="cols" style="--w:${S.per.length <= 4 ? 96 : 44}px;--n:${most};--d:${day}px" role="group" aria-label="Vessel-sized observations by radar pass. Choose a pass to open it.">${S.days.map((d, j) => {
       const here = S.per.filter(x => isoDay(x.p.t) === d), pct = x => x.n / max * 100;
       return `<div class="day"><div class="in">${here.map(x => `<button class="col" type="button" data-stat-pass="${x.i}" aria-label="${esc(columnNote(x))}. Open this pass">
           <span class="stack" style="height:${pct(x)}%">${keys.filter(k => x.by[k]).map(k => `<i style="flex:${x.by[k]};background:${fillOf(k)}"></i>`).join("")}</span>
           <b class="num" style="bottom:calc(${pct(x)}% + 4px)">${x.n}</b></button>`).join("")}</div>
         ${times ? `<div class="times" aria-hidden="true">${here.map(x => `<span>${fmtTime(x.p.ts).replace("Z", "")}</span>`).join("")}</div>` : ""}
-        <span class="tick" aria-hidden="true">${j % every === 0 || j === S.days.length - 1 && S.days.length <= 8 ? fmtDay(d) : ""}</span></div>`;
+        <span class="tick" aria-hidden="true">${every === 1 || j % every === 0 && j < S.days.length - 1 ? fmtDay(d) : ""}</span></div>`;
     }).join("")}</div>
-    <div class="key">${keys.map(k => `<span><i style="background:${fillOf(k)}"></i>${ringSvg(STATES[k])}${esc(outcomeName(k))} <b class="num">${S.by[k]}</b></span>`).join("")}</div>
-    <p class="small" style="margin-top:6px">Times in UTC${times ? "" : ", one column per pass"}. An empty day had no radar pass; a column marked 0 is a pass that was processed and found no radar candidate.</p>`;
+    ${keys.length ? `<div class="key">${keys.map(k => `<span><i style="background:${fillOf(k)}"></i>${ringSvg(STATES[k])}${esc(outcomeName(k))} <b class="num">${S.by[k]}</b></span>`).join("")}</div>` : "<p>No observation to check.</p>"}
+    <p class="small" style="margin-top:6px">${times ? "Times" : "One column per pass, days"} in UTC.<span class="more"> Scroll the chart sideways for the later days.</span></p>
+    <details class="aisinfo" id="stat-more"${$("stat-more") && $("stat-more").open ? " open" : ""}>
+      <summary>What these results mean <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+      <p class="small">An empty day had no radar pass; a column marked 0 is a pass that was processed and found no radar candidate. A vessel seen on two passes counts twice.</p>
+      <p class="small">${S.dma ? "Identified: the Danish AIS archive placed one ship within reach at the image second; ambiguous: a second ship was nearly as close. " : ""}${S.gfw ? "AIS presence close or possible: aggregated Global Fishing Watch activity nearby, which does not identify the vessel. " : ""}No AIS in reach or unassociated: a question to investigate, not a finding.${S.by.unchecked ? " AIS not checked: no AIS was available for that pass." : ""}${S.by["g-unconfirmed"] ? " Likely ghost or weak: the radar evidence itself is doubtful." : ""}</p>
+    </details>`;
   }
 
   function reasonsChart(S) {
-    const rows = REASONS.map(([k, label, states]) => {
+    const rows = REASONS.map(([k, label, states, , asked]) => {
       const mine = S.open.filter(x => x.reason === k);
-      return { k, label, states, mine, n: { first: mine.filter(x => x.stage === "first").length, requested: mine.filter(x => x.stage === "requested").length } };
+      return { k, label, states, asked, mine, n: { first: mine.filter(x => x.stage === "first").length, requested: mine.filter(x => x.stage === "requested").length } };
     }).filter(r => r.mine.length);
-    if (!rows.length) return `<p>No observation is open: none has an ambiguous identity, no compatible AIS match, weak radar evidence or an AIS check missing, or each has been closed or referred.</p>`;
+    if (!rows.length) return `<p>No observation is open: none has an ambiguous identity, no compatible AIS match, weak radar evidence, a missing AIS check or evidence requested, or each has been closed or referred.</p>`;
     const max = Math.max(...rows.map(r => r.mine.length));
     return `<div class="reasons">${rows.map(r => `<span class="tag">${ringSvg(STATES[r.states[0]])}${r.label}</span>
       <div class="bar">${STAGES.filter(([s]) => r.n[s]).map(([s, name]) => `<button type="button" data-stat-open="${r.k}:${s}" aria-pressed="${statPick === r.k + ":" + s}"
         aria-label="${esc(`${r.label}: ${r.n[s]} ${name.toLowerCase()}. List them`)}" data-note="${esc(`${r.label}: ${plural(r.n[s], "observation")}, ${name.toLowerCase()}`)}"
-        style="flex:0 0 calc((100% - 210px) * ${r.n[s] / max});background:${stageFill(r.k, s)}"></button>`).join("")}
+        style="flex:0 0 calc((100% - 210px) * ${r.n[s] / max})"><i style="background:${stageFill(r.k, s)}"></i></button>`).join("")}
         <span class="num">${r.n.first} awaiting, ${r.n.requested} requested</span></div>`).join("")}</div>
-      <div class="key">${STAGES.map(([s, name]) => `<span>${rows.map(r => `<i style="background:${stageFill(r.k, s)}"></i>`).join("")}${name}</span>`).join("")}</div>`;
+      <div class="key">${STAGES.map(([s, name]) => {
+        const fills = [...new Set(rows.filter(r => s !== "first" || !r.asked).map(r => stageFill(r.k, s)))];
+        return fills.length ? `<span>${fills.map(f => `<i style="background:${f}"></i>`).join("")}${name}</span>` : "";
+      }).join("")}</div>`;
   }
 
   function openList(S) {
@@ -2083,14 +2107,21 @@ dialog#case[open]::backdrop { opacity: 1; }
     return t;
   }
 
+  // The chart says so when part of it is out of view.
+  function statScrolls() {
+    const c = document.querySelector("#p-stat .cols");
+    if (c && c.clientWidth) $("p-stat").classList.toggle("scrolls", c.scrollWidth > c.clientWidth + 1);
+  }
+
   function renderStats() {
     const box = $("p-stat");
     if (!D || !D.passes.length) { box.innerHTML = ""; statSig = ""; return; }
-    if (statFor !== D) { statFor = D; statPick = null; }
+    if (statFor !== D) { statFor = D; statPick = null; statSig = ""; }   // another search: nothing of the last one may stay
     const S = searchStats();
     if (statPick && !S.open.some(x => `${x.reason}:${x.stage}` === statPick)) statPick = null;
-    const sig = JSON.stringify([D.label, D.passes.length, S.open.map(x => x.id + x.stage), S.review, statPick, selected]);
+    const sig = JSON.stringify([S.open.map(x => x.id + x.stage), S.review, statPick]);
     if (sig === statSig && box.innerHTML) return;
+    const along = statSig && box.querySelector(".cols") ? box.querySelector(".cols").scrollLeft : 0;
     statSig = sig;
     const keys = OUTCOMES.filter(k => S.by[k]), withPass = S.days.filter(d => S.passDays.has(d)), gaps = S.days.filter(d => !S.passDays.has(d));
     const partial = D.passes.filter(p => p.coverage != null && p.coverage < 0.98), known = D.passes.some(p => p.coverage != null);
@@ -2111,7 +2142,7 @@ dialog#case[open]::backdrop { opacity: 1; }
         (S.repeat.length ? `<div class="tblwrap" tabindex="0" role="region" aria-label="Identified vessels seen on more than one pass" style="margin-top:12px">
           <table class="rows"><thead><tr><th scope="col">Vessel</th><th scope="col" class="num">Observations</th><th scope="col">Radar passes (open a case)</th></tr></thead>
           <tbody>${S.repeat.map(v => `<tr data-cand="${esc(candidateId(v.obs[v.obs.length - 1]))}"><td><button class="rowname" type="button">${esc(v.ship.name || "MMSI " + v.ship.mmsi)}${shipType(v.ship) ? ` <span class="quiet">${esc(shipType(v.ship).split(",")[0])}</span>` : ""}</button></td>
-            <td class="num">${v.obs.length}</td><td style="text-align:left">${v.obs.map(d => `<button class="btn small" type="button" data-cand="${esc(candidateId(d))}" aria-label="Open the case of ${esc(v.ship.name || "MMSI " + v.ship.mmsi)} on ${esc(passName(D.passes.find(p => p.id === d.p)))}">${esc(fmtFull(D.passes.find(p => p.id === d.p).ts))}</button>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>`
+            <td class="num">${v.obs.length}</td><td>${v.obs.map(d => `<button class="btn small" type="button" data-cand="${esc(candidateId(d))}" aria-label="Open the case of ${esc(v.ship.name || "MMSI " + v.ship.mmsi)} on ${esc(passName(D.passes.find(p => p.id === d.p)))}">${esc(fmtFull(D.passes.find(p => p.id === d.p).ts))}</button>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>`
           : `<p class="small">No identified vessel was seen on more than one pass.</p>`) +
         (S.gfw ? `<p class="small">Passes checked against Global Fishing Watch only show nearby AIS activity, without vessel identity.</p>` : "")
       : `<p>${S.gfw ? "Vessel identity is unavailable: Global Fishing Watch AIS presence is aggregated in cells without names, so the vessels behind these observations cannot be told apart or counted across passes."
@@ -2121,11 +2152,8 @@ dialog#case[open]::backdrop { opacity: 1; }
       ${figures([[String(D.passes.length), "", D.passes.length === 1 ? "Radar pass" : "Radar passes"], [`${withPass.length}/${S.days.length}`, "", "Days with a pass"], [String(S.obs.length), "", "Vessel-sized observations"]])}
       <p>${summaryText(S)}</p>
       <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
-      <h3>Observations by radar pass</h3>
+      <h3>Observations by radar pass and AIS result</h3>
       ${columnsChart(S, keys)}
-      <h3>How much AIS could explain</h3>
-      ${keys.length ? `<div class="key" style="font-size:15px;line-height:22px">${keys.map(k => `<span>${ringSvg(STATES[k])}${esc(outcomeName(k))} <b class="num">${S.by[k]}</b></span>`).join("")}</div>` : "<p>No observation to check.</p>"}
-      <p class="small" style="margin-top:8px">A vessel seen on two passes counts twice. ${S.dma ? "Identified: the Danish AIS archive placed one ship within reach at the image second; ambiguous: a second ship was nearly as close. " : ""}${S.gfw ? "AIS presence close or possible: aggregated Global Fishing Watch activity nearby, which does not identify the vessel. " : ""}No AIS in reach or unassociated: a question to investigate, not a finding.${S.by.unchecked ? " AIS not checked: no AIS was available for that pass." : ""}${S.by["g-unconfirmed"] ? " Likely ghost or weak: the radar evidence itself is doubtful." : ""}</p>
       <h3>Vessels seen more than once</h3>
       ${idSection}
       <h3>Still open</h3>
@@ -2134,6 +2162,8 @@ dialog#case[open]::backdrop { opacity: 1; }
       <h3>Review</h3>
       ${figures([[String(S.review.requested), "", "Evidence requested"], [String(S.review.explained), "", "Closed as explained"], [String(S.review.referred), "", "Referred for authorised review"]])}
       <p class="small" style="margin-top:8px">The latest decision recorded on each observation of this search${API ? "" : ", saved in this browser"}. Open a case to record one.</p>`;
+    box.querySelector(".cols").scrollLeft = along;
+    statScrolls();
     box.querySelectorAll(".col, [data-stat-open]").forEach(el => {
       const show = () => { const r = el.getBoundingClientRect(); showHover(note(esc(el.dataset.note || columnNote(S.per[el.dataset.statPass]))), r.left + r.width / 2, r.top, 8); };
       el.addEventListener("mouseenter", show);
@@ -2149,7 +2179,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     if ((el = hit("[data-fly]"))) { showOnMap(...el.dataset.fly.split(",").map(Number)); return; }
     if ((el = hit("[data-stat-pass]"))) { hideHover(); setPass(Number(el.dataset.statPass)); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); return; }
     if ((el = hit("[data-stat-open]"))) { hideHover(); statPick = statPick === el.dataset.statOpen ? null : el.dataset.statOpen; renderStats(); $("p-stat").querySelector(`[data-stat-open="${statPick || el.dataset.statOpen}"]`).focus({ preventScroll: true }); return; }
-    if (hit("[data-stat-all]")) { statPick = null; renderStats(); return; }
+    if (hit("[data-stat-all]")) { const was = statPick; statPick = null; renderStats(); $("p-stat").querySelector(`[data-stat-open="${was}"]`).focus({ preventScroll: true }); return; }
     if ((el = hit("[data-vessel]"))) { const v = VESSELS && VESSELS.vessels.find(x => x.id === el.dataset.vessel); if (v) openVessel(v); return; }
     if ((el = hit("[data-cand]"))) { openCandidate(el.dataset.cand); return; }
     if ((el = hit(".tile"))) { listClass = el.dataset.cls; $("t-cand").click(); renderCandidates(passDets()); document.querySelector(`.tile[data-cls="${listClass}"]`).focus({ preventScroll: true }); return; }
@@ -2302,6 +2332,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     ["fv-q", "fv-type", "fv-status", "fv-rv"].forEach(id => $(id).addEventListener("input", renderVessels));
     ["f-large", "f-cand-rv"].forEach(id => $(id).addEventListener("change", () => { if (D && D.passes.length) renderCandidates(passDets()); }));
     setupTabs();
+    new ResizeObserver(statScrolls).observe($("p-stat"));
 
     AREAS = await fetch("areas/index.json").then(r => r.json());
     setupMenu();
