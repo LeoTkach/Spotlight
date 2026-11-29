@@ -1844,11 +1844,6 @@ dialog#case[open]::backdrop { opacity: 1; }
     openCase(candidateTitle(det), `
       <p>${f.status}</p>
       ${f.figs}
-      <div class="next"><b>Next step.</b> ${det.dma ? (det.dma.state === "unassociated"
-        ? "No AIS ship was in reach at the image second. Check the radar return in the image, request VTS or coastal radar for the minute of the pass, and look for this position on the next pass."
-        : det.dma.state === "ambiguous" ? "Two AIS ships are nearly as close: compare their lengths and headings with the radar return, or request VTS records for the minute of the pass."
-        : "Identified from the ship's own AIS. Its claims (name, type, destination) are self-reported: check them against the registry and port calls.")
-        : det.gfw && (det.gfw.s === "lead") ? "Identity is unresolved and no compatible AIS presence was returned. Request identified minute-level AIS or VTS positions around the image time and the anchorage or berth log for this area." : "Identity is unresolved: aggregated AIS presence cannot name this object. Request identified positions around the image time if this candidate matters."}</div>
       ${f.facts}`,
       investigateCard({ key: "cand:" + id, kind: "radar_candidate", id, lat: det.lat, lon: det.lon,
         from: isoDay(D.passes.find(p => p.id === det.p).t), to: isoDay(D.passes.find(p => p.id === det.p).t), side: 20, days: 2,
