@@ -157,7 +157,7 @@ colour never carries a meaning alone. Fields have labels, changing counts `aria-
 
 - [ ] Only `site/template.html` was edited by hand, and both `index.html` files were rebuilt from it.
 - [ ] No new colour, font, shadow or button style; no existing element moved or restyled.
-- [ ] Dublin, Gulf of Finland and Skagen open and close; the empty map still works; no console errors.
+- [ ] Dublin, Gulf of Finland, Skagen, Great Belt, Langeland and Kronstadt open and close; the empty map still works; no console errors.
 - [ ] Checked at 375, 768, 1440 and 2300 px: no sideways scrolling of the page.
 - [ ] The new part works with the keyboard, with the service off, and with no data.
 - [ ] Every new interface element is listed for the design review.

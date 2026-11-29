@@ -1,5 +1,20 @@
 [
  {
+  "key": "belt",
+  "name": "Great Belt north",
+  "bbox": [
+   10.55,
+   55.55,
+   11.15,
+   56.0
+  ],
+  "period": [
+   "2026-11-12",
+   "2026-11-23"
+  ],
+  "passes": 8
+ },
+ {
   "key": "dublin",
   "name": "Dublin Bay",
   "bbox": [
@@ -28,6 +43,36 @@
    "2026-11-23"
   ],
   "passes": 11
+ },
+ {
+  "key": "kronstadt",
+  "name": "Kronstadt outer roads",
+  "bbox": [
+   29.15,
+   59.98,
+   29.55,
+   60.2
+  ],
+  "period": [
+   "2026-11-13",
+   "2026-11-17"
+  ],
+  "passes": 5
+ },
+ {
+  "key": "langeland",
+  "name": "Langeland south",
+  "bbox": [
+   10.65,
+   54.55,
+   11.15,
+   54.85
+  ],
+  "period": [
+   "2026-11-06",
+   "2026-11-09"
+  ],
+  "passes": 2
  },
  {
   "key": "skagen",
