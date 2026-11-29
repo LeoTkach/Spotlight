@@ -9,6 +9,8 @@ of the design, not a decision to take along the way.
 
 1. The map opens empty. A case opens from "Test cases" or from a captured area. "Close case" empties it.
 2. The legend is the only control of what the map shows. Filters and lists under the map change lists only.
+   One approved exception: a pass column in "Statistics" opens that pass and scrolls up to the map. The legend
+   switches and the selected tab stay as they are.
 3. Every kind of mark on the map has its own switch in the legend.
 4. A left click on a ship, or anywhere on its row, opens its case window. Only "Show on map" does something else.
 5. Figures first, text second. Longer explanations stand behind a click.
@@ -77,6 +79,9 @@ Use the variables in `:root`. The only values written directly are `#fff` and `#
 | `--ghost`, `--ghost-soft` | Doubtful returns |
 | `--known`, `--casing`, `--sea` | Infrastructure; the white edge of every mark; map background |
 
+The bars of "Still open" in "Statistics" have their own approved colours: the hue of the reason's sign, full while a
+first review is awaited, light once evidence is requested (a 40% mix of `--alert` with white for red). Only there.
+
 On the map a hue has one meaning, and the pattern repeats it: solid blue ring, AIS supports it; dashed blue,
 it could; dashed red, no AIS in reach; dotted grey, doubtful; black square, diamond and ring, known objects.
 A card is coloured only when its count is above zero. No gradients, no blue outlines as decoration.
@@ -104,6 +109,8 @@ the shadow of what floats over the map and of nothing else.
 | Advice in a case window | `<div class="next">`, text only, no heading |
 | List | `.tblwrap` around `<table class="rows">`; the name in `.rowname`, its quiet addition in `.quiet` |
 | State in a list | `.tag` with the mark from `ringSvg()` |
+| Columns per pass | `.cols` with `.key`; all columns equally wide, at least 24px, scrolling when they do not fit |
+| Bars to choose from | `.reasons`; the bar is 28px inside a 44px button, the chosen one has a black edge |
 | Short label | `.pill`, `.pill.review` |
 | List filters | `.filters` with `.count` |
 | Case window | `openCase(title, main, side)` |
@@ -129,8 +136,11 @@ and its count in `n`. Draw it into `groups[key]`; the legend then switches it.
 Header: name left, "Close case" with the open case and its dates in the middle, "Test cases" right. Map: zoom top
 left, "Port detected" and under it "Back to area" top right, "Capture area" bottom left; the panel of a captured
 area at the area's top left corner. Legend right of the map. Below: passes, date, cards in one row, "AIS data and
-matching method", tabs (pass evidence left, port visitors right), list. Nothing under the map has a maximum width.
-Below 900px everything stacks. Do not move these; add beside them.
+matching method", tabs (pass evidence left; port visitors and "Statistics" right), list. Nothing under the map has a
+maximum width. Below 900px everything stacks. Do not move these; add beside them.
+
+"Statistics" sums up every pass of the open search, whatever pass, legend switch or list filter is chosen. An
+observation counts as open while its AIS result leaves a question, or while evidence is requested for it.
 
 ## Words
 

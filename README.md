@@ -49,6 +49,10 @@ open area and period, "Port detected" appears at the top right of the map and op
 that visited this port". Without such a visit neither is shown. A vessel known here only from a gap,
 loitering or encounter event is not listed.
 
+"Statistics", the last tab under the map, sums up every pass of the open search: coverage, observations per
+pass by AIS result, identified vessels seen more than once, observations still open and recorded decisions.
+Choosing a pass column opens that pass on the map.
+
 ## Results (November 2026)
 
 | Area | Passes | Radar vessels | Sure AIS | Possible AIS | No AIS | No AIS at random spots |
