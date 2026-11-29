@@ -19,7 +19,8 @@ of the design, not a decision to take along the way.
 7. Named vessels appear only as the visitors of a port inside the open area ("Port detected" and
    "Vessels that visited this port"). Without a port visit there is neither.
 8. These were removed on purpose and stay out: an about-the-data section, live search information, a play
-   button, the words "Next step", underlined rows, known objects among the radar candidates.
+   button, the words "Next step", underlined rows, known objects among the radar candidates, a written summary
+   and an explanation of the results in "Statistics".
 
 ## Files
 
