@@ -62,6 +62,11 @@ def _days(start, end):
         d += timedelta(days=1)
 
 
+def _cached(day, area, folder="output/dma"):
+    """Is the day's AIS for this area already on disk (the area's extract or the day's zip)?"""
+    return any(os.path.exists(os.path.join(folder, f)) for f in (f"{area.key}_{day}.csv.gz", f"aisdk-{day}.zip"))
+
+
 def _track(track, t):
     """The ship's reports TRACK_WINDOW_S before and after t, thinned to one every TRACK_STEP_S."""
     out, last = [], None
@@ -125,8 +130,8 @@ def run(area, start, end):
            "days": {}, "passes": {}}
     if not covered(area):
         out["state"] = "outside Danish AIS coverage"
-    elif len(days) > MAX_DAYS:
-        out["state"] = f"period longer than {MAX_DAYS} days: about 0.6 GB of Danish AIS per day"
+    elif sum(not _cached(d, area) for d in days) > MAX_DAYS:
+        out["state"] = f"more than {MAX_DAYS} days to download: about 0.6 GB of Danish AIS per day"
     else:
         published = set()
         for ym in sorted({d[:7] for d in days}):

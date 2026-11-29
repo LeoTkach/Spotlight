@@ -12,6 +12,7 @@ __pycache__/
 # Downloaded and generated data (rebuilt by the pipeline).
 # Seed data for the demo regions is added separately once its size is checked.
 output/
+data/opensanctions/
 *.tif
 site/.leaflet.min.css
 site/**/ais.json

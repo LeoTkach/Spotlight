@@ -28,7 +28,7 @@ from scipy import ndimage
 
 OSM_CACHE_DIRS = ["output/osm", "data/osm"]
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
-            "https://lz4.overpass-api.de/api/interpreter"]
+            "https://lz4.overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 POINT_M = 150
 ISLAND_MAX_KM2 = 1.0
 ISLAND_PAD_M = 300
@@ -95,8 +95,7 @@ def fetch_osm(area):
 out center tags;"""
     import time
     data, err = None, None
-    for attempt in range(2):
-        url = OVERPASS[attempt % len(OVERPASS)]
+    for url in OVERPASS:
         try:
             req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(),
                                          headers={"User-Agent": "spotlight/0.1"})

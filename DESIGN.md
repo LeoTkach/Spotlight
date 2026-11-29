@@ -108,6 +108,8 @@ the shadow of what floats over the map and of nothing else.
 | Measures in a case window | `figures([[value, unit, label], ...])` |
 | Facts in a case window | `<dl class="facts">` |
 | Advice in a case window | `<div class="next">`, text only, no heading |
+| Entry of a ship in a list | `listPills()`: red for "sanctioned" and "shadow fleet", quiet for "detained"; the sources in the facts |
+| Label on the map | `.maplabel`; red ones go through `tidyLabels()`, which hides what would cover a ring or another label |
 | List | `.tblwrap` around `<table class="rows">`; the name in `.rowname`, its quiet addition in `.quiet` |
 | State in a list | `.tag` with the mark from `ringSvg()` |
 | Columns per pass | `.cols` with `.key`; all columns equally wide, at least 24px, scrolling when they do not fit |
@@ -140,6 +142,14 @@ area at the area's top left corner. Legend right of the map. Below: passes, date
 matching method", tabs (pass evidence left; port visitors and "Statistics" right), list. Nothing under the map has a
 maximum width. Below 900px everything stacks. Do not move these; add beside them.
 
+A case window: status and list entries, three figures, advice, facts. "Investigate" opens its form on the right and,
+for a ship with Danish AIS, the draught history in `#hist-slot` (candidate: after the facts; vessel: after the advice),
+made of the same figures, facts and advice. An empty slot takes no space. What scrolls is the content, never the
+window with its header.
+
+The draught history says only what the reports show: loaded out of sight means deeper when it came back than when it
+was last seen. A draught that was not reported and port visits that were not checked are said to be exactly that.
+
 "Statistics" sums up every pass of the open search, whatever pass, legend switch or list filter is chosen. An
 observation counts as open while its AIS result leaves a question, or while evidence is requested for it.
 
@@ -158,7 +168,7 @@ colour never carries a meaning alone. Fields have labels, changing counts `aria-
 
 - [ ] Only `site/template.html` was edited by hand, and both `index.html` files were rebuilt from it.
 - [ ] No new colour, font, shadow or button style; no existing element moved or restyled.
-- [ ] Dublin, Gulf of Finland and Skagen open and close; the empty map still works; no console errors.
+- [ ] Dublin, Gulf of Finland, Skagen, Great Belt, Langeland and Kronstadt open and close; the empty map still works; no console errors.
 - [ ] Checked at 375, 768, 1440 and 2300 px: no sideways scrolling of the page.
 - [ ] The new part works with the keyboard, with the service off, and with no data.
 - [ ] Every new interface element is listed for the design review.

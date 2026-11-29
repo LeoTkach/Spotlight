@@ -124,6 +124,7 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .leaflet-tooltip.maplabel.old { color: var(--muted); }
 .leaflet-tooltip.maplabel::before { display: none; }
 .far .leaflet-tooltip.shipname { display: none; }
+.leaflet-tooltip.maplabel.crowded { visibility: hidden; }
 .handle { width: 16px; height: 16px; border: 2px solid var(--casing); border-radius: 50%; background: var(--blue); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
 .sq { width: 11px; height: 11px; border: 1.5px solid var(--casing); background: var(--known); }
 .sq.buoy { background: var(--known); transform-origin: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0; }
@@ -247,6 +248,7 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .rows tr[aria-current="true"] .btn.small:focus-visible { outline-color: #fff; }
 .tag { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; line-height: 22px; color: var(--ink); white-space: nowrap; }
+.case-main .pill { background: var(--surface); }
 .pill.review { background: var(--alert); color: #fff; }
 .pill.tanker { background: var(--ink); color: #fff; }
 
@@ -290,8 +292,11 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 .case-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 16px 12px 28px; }
 .case-head h2 { font-size: 28px; line-height: 34px; letter-spacing: -.01em; }
 #case-body { display: grid; grid-template-columns: minmax(0, 1fr) 372px; min-height: 0; }
+#case-body, .case-main, .case-side { position: relative; }   /* what is inside scrolls here, never the dialog with its header */
 .case-main { padding: 0 28px 32px; overflow-y: auto; }
-.case-main > * + * { margin-top: 18px; }
+.case-main > * + *, #hist-slot > * + * { margin-top: 18px; }
+#hist-slot { scroll-margin-top: 4px; }
+#hist-slot:empty { display: none; }
 .case-main h3 { font-size: 18px; line-height: 24px; margin: 30px 0 8px; }
 .case-side { padding: 0 16px 24px; overflow-y: auto; display: grid; gap: 12px; align-content: start; }
 .figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -381,7 +386,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   .opened { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; }
   .has-case .opened { margin-top: 8px; }
 }
-@media (min-width: 901px) and (max-width: 1280px) { .leaflet-container .leaflet-control-attribution { max-width: 440px; text-align: right; } }   /* clear of Capture area */
+@media (min-width: 901px) and (max-width: 1400px) { .leaflet-container .leaflet-control-attribution { max-width: 440px; text-align: right; } }   /* clear of Capture area */
 /* Motion: quick for colour under the pointer, calm for anything that appears. All of it stops with prefers-reduced-motion. */
 :root { interpolate-size: allow-keywords; }
 @keyframes fade { from { opacity: 0; } }
@@ -687,6 +692,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     rows.push(["Identity", `<b>${esc(a.name || "MMSI " + a.mmsi)}</b>${x.state === "ambiguous" ? " (ambiguous)" : ""}: ` +
       [a.imo ? `IMO ${esc(a.imo)}` : null, `MMSI ${esc(a.mmsi)}`, a.callsign ? `call sign ${esc(a.callsign)}` : null].filter(Boolean).join(", ") +
       ". Claims the ship broadcasts itself over AIS."]);
+    if (HIST) rows.push(["Lists", listText(listOf(a.imo))]);
     const claims = [shipType(a) ? esc(shipType(a)) : null, L ? `length ${L} m` : null, a.draught ? `draught ${esc(a.draught)} m` : null,
                     a.destination ? `bound for ${esc(a.destination)}` : null].filter(Boolean);
     if (claims.length) rows.push(["AIS claims", claims.join(", ")]);
@@ -720,9 +726,19 @@ dialog#case[open]::backdrop { opacity: 1; }
 
   const figures = list => `<div class="figs">${list.map(([n, unit, label]) => `<div class="fig"><b>${esc(n)}${unit ? `<small>${unit}</small>` : ""}</b><span>${label}</span></div>`).join("")}</div>`;
 
+  // Shape of a large return against the other large returns of the same pass: two hulls side by side look wide.
+  function shapeText(det) {
+    const e = (det.radar || {}).elong;
+    if (e === undefined || det.len < 150) return "";
+    const others = D.detections.filter(x => x !== det && x.p === det.p && x.cat === "ship" && x.len >= 150 && x.radar && x.radar.elong !== undefined)
+      .map(x => x.radar.elong).sort((a, b) => a - b);
+    if (others.length < 3) return `; ${e} times as long as wide`;
+    const mid = others[others.length >> 1];
+    return `; ${e} times as long as wide, against a median of ${mid} for the other ${others.length} returns of 150 m or more on this pass` +
+      (e < mid * 0.7 ? " (unusually wide: two hulls side by side, or one hull with a smeared return)" : "");
+  }
+
   function factsHtml(det) {
-    const c = { ...CAT[det.cat] };
-    if (det.vc === "large") c.why = "Large, very bright radar return (≥150 m, ≥+5 dB): the size range of large commercial ships, tankers among them. Radar size does not establish ship type.";
     const p = D.passes.find(x => x.id === det.p);
     const g = det.gfw || {};
     const rows = [["Radar image", p ? fmtUTC(p.ts) : ""],
@@ -750,7 +766,8 @@ dialog#case[open]::backdrop { opacity: 1; }
     if (det.cat === "ship" && rd.vh !== undefined) {
       rows.push(["Radar checks", `VH channel ${rd.vh > 0 ? "+" : ""}${rd.vh} dB over the sea` +
         (rd.ghost !== undefined ? `; brightest target where its ghost source would be: ${rd.ghost > 0 ? "+" : ""}${rd.ghost} dB` : "") +
-        (rd.axis !== undefined && rd.elong >= 2.5 && det.len >= 100 ? `; hull axis ${Math.round(rd.axis)}°/${Math.round(rd.axis) + 180}°` : "")]);
+        (rd.axis !== undefined && rd.elong >= 2.5 && det.len >= 100 ? `; hull axis ${Math.round(rd.axis)}°/${Math.round(rd.axis) + 180}°` : "") +
+        shapeText(det)]);
     }
     let optical = "";
     if (det.s2 && det.s2.img) {
@@ -763,7 +780,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     } else if (det.s2 && (det.s2.state || det.s2.none)) {
       rows.push(["Sentinel-2", det.s2.state === "target_clouded" ? "target clouded in every image within 36 h" : "no Sentinel-2 image within 36 h"]);
     }
-    return { status: statusTag(det), facts: `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${optical}<p class="small">${c.why}</p>`,
+    return { status: statusTag(det), facts: `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${optical}`,
       figs: figures([[`≈ ${det.len}`, "m", "Length (radar)"], [`${det.db > 0 ? "+" : ""}${det.db}`, "dB", "Peak brightness"], [(det.land_m / 1000).toFixed(1), "km", "From land"]]) };
   }
 
@@ -1082,6 +1099,25 @@ dialog#case[open]::backdrop { opacity: 1; }
     setText("pm-sum", `${ships.length} radar candidates: ${shown.map(k => `${n[k]} ${inText(words[k])}`).join(", ")}.`);
     renderCandidates(dets);
     renderLegend(mode, n);
+    tidyLabels();
+  }
+
+  // A red label that would cover another one or a ring stays hidden until the analyst zooms in; the brightest returns keep theirs.
+  // Reckoned from the map itself: right after a zoom the drawn rings are not in their new places yet.
+  function tidyLabels() {
+    const rings = [];
+    CAND_KEYS.filter(k => SHOWN[k]).forEach(k => groups[k].eachLayer(l => { if (l.options.className === "ring") rings.push(l); }));
+    const at = l => map.latLngToContainerPoint(l.getLatLng());
+    const taken = rings.map(l => { const c = at(l), r = l.getRadius() + 2; return [c.x - r, c.y - r, c.x + r, c.y + r]; });
+    rings.forEach(l => {
+      const tip = l.getTooltip(), el = tip && tip.getElement();
+      if (!el || !el.classList.contains("alert")) return;
+      const c = at(l), left = c.x + l.getRadius() + 9, top = c.y - el.offsetHeight / 2;
+      const a = [left, top, left + el.offsetWidth, top + el.offsetHeight];
+      const crowded = taken.some(b => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]);
+      el.classList.toggle("crowded", crowded);
+      if (!crowded) taken.push(a);
+    });
   }
 
   // Built once per AIS source; on a new pass only the counts change, so focus stays where it is.
@@ -1127,6 +1163,7 @@ dialog#case[open]::backdrop { opacity: 1; }
       g.eachLayer(l => [l.getElement && l.getElement(), l.getTooltip && l.getTooltip() && l.getTooltip().getElement()].forEach(el => el && el.classList.add("leaving")));
       setTimeout(() => { if (!SHOWN[key]) g.remove(); }, reduced ? 0 : 280);
     }
+    tidyLabels();
   }
 
   function buildTimeline() {
@@ -1160,7 +1197,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     if (!area) return;
     const seq = ++openSeq;
     clearTimeout(pollTimer);
-    const data = await fetch(`areas/${area.key}/data.json`).then(r => r.json());
+    const data = await fetch(`areas/${area.key}/data.json`, { cache: "no-cache" }).then(r => r.json());
     if (seq !== openSeq) return;
     clearDrawn();
     SCOPE = `area:${area.key}`;
@@ -1169,6 +1206,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     if (seq !== openSeq) return;
     if (D.passes.length) renderCandidates(passDets());
     loadVessels(`areas/${area.key}/`);
+    loadHistory(`areas/${area.key}/`);
   }
 
   function fitTo(bounds, animate) {
@@ -1211,6 +1249,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     $("f-cand-rv").value = "all";
     $("f-large").checked = false;
     setVessels(null);
+    HIST = null;
     fitTo(areaBounds, booted);
     if (!any) {
       setText("pm-date", "No full Sentinel-1 pass over this area on these dates.");
@@ -1237,6 +1276,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     setImage(null);
     if (outline) { outline.remove(); outline = null; }
     setVessels(null);
+    HIST = null;
     D = null; region = null; areaBounds = null; SCOPE = null; REVIEWS = [];
     document.body.classList.remove("has-case");
     ["case-clear", "legend", "passbar", "results"].forEach(id => { $(id).hidden = true; });
@@ -1615,6 +1655,7 @@ dialog#case[open]::backdrop { opacity: 1; }
       if (seq !== openSeq) return;
       if (D.passes.length) renderCandidates(passDets());
       loadVessels(`${BASE}searches/${id}/`);
+      loadHistory(`${BASE}searches/${id}/`);
       let fu = null;
       try { fu = JSON.parse(localStorage.getItem(`spotlight-followup-${id}`) || "null"); } catch (e) {}
       if (fu) warn(`Follow-up of ${fu.parent}. ${fu.question} A follow-up search shows what the radar saw here; it does not track the earlier ship.`, "info");
@@ -1732,7 +1773,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     if (!D.vessels) return;
     const seq = openSeq;
     let data = null;
-    try { data = await rfetch(dir + D.vessels.file).then(r => r.json()); } catch (e) {}
+    try { data = await rfetch(dir + D.vessels.file, { cache: "no-cache" }).then(r => r.json()); } catch (e) {}
     if (seq !== openSeq) return;
     if (!data) { if (D.vessels.profiled) warn("The vessels that visited this port could not be loaded."); return; }
     setVessels(data);
@@ -1766,6 +1807,73 @@ dialog#case[open]::backdrop { opacity: 1; }
       <td>${v.flag ? esc(v.flag) : "unknown"}</td><td class="num" style="text-align:left">${esc(v.imo || "unknown")}</td><td>${esc((v.last_port_before || {}).port || "unknown")}</td>
       <td>${decisionCell("vessel", v.id)}</td><td><span class="pill${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></td></tr>`).join("")
       || '<tr><td class="none" colspan="7">No vessel matches the filters.</td></tr>';
+  }
+
+  // Draught history from Danish AIS of the ships of the open area: what changed while each one was out of sight.
+  let HIST = null;
+  const histKey = det => det.dma && det.dma.state === "supported" && det.dma.ship ? `ships|${det.p}:${det.dma.ship.mmsi}` : null;
+  async function loadHistory(dir) {
+    if (!D.history) return;
+    const seq = openSeq;
+    let data = null;
+    try { data = await rfetch(dir + D.history.file, { cache: "no-cache" }).then(r => r.json()); } catch (e) {}
+    if (seq !== openSeq) return;
+    if (!data) { warn("The draught history could not be loaded."); return; }
+    HIST = data;
+  }
+  const LIST_WORDS = { sanction: "sanctioned", "mare.shadow": "shadow fleet", "mare.detained": "detained", poi: "of interest", "reg.warn": "registry warning" };
+  const utcText = iso => `${day(iso)} UTC`;
+  // Entries of a ship (by IMO) in OpenSanctions maritime, shown on its case as soon as it opens.
+  const listOf = imo => HIST && HIST.lists && imo ? HIST.lists[String(imo)] || null : null;
+  const listPills = e => e ? e.risk.filter(r => r === "sanction" || r === "mare.shadow" || r === "mare.detained")
+    .map(r => `<span class="pill${r === "mare.detained" ? "" : " review"}">${LIST_WORDS[r]}</span>`).join(" ") : "";
+  const listText = e => e ? `${e.risk.map(r => esc(LIST_WORDS[r] || r)).join(", ")}<br><span class="small">${esc(e.datasets.join(", "))}</span>` : "Not in OpenSanctions maritime.";
+  const portName = v => v.port && !/^unnamed/i.test(v.port) ? v.port.toLowerCase().replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase())
+    : `anchorage ${(v.port || "").replace(/^unnamed anchorage\s*/i, "") || "unnamed"}`;
+
+  // Investigate opens the ship's draught history above the case, when the open area has one.
+  function showHistory() {
+    const hk = $("inv-card") && $("inv-card").dataset.hist;
+    if (!hk || !HIST || !$("hist-slot")) return false;
+    const k = hk.indexOf("|");
+    $("hist-slot").innerHTML = historyHtml((HIST[hk.slice(0, k)] || {})[hk.slice(k + 1)], hk.slice(0, k) === "ships");
+    $("hist-head").focus({ preventScroll: true });
+    $("hist-slot").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    return true;
+  }
+
+  function historyHtml(h, atPass) {
+    const nowLabel = atPass ? "At this pass" : "Last Danish AIS report", nowFig = atPass ? "Draught now" : "Draught at last report";
+    if (!h) return `<h3 id="hist-head" tabindex="-1">Draught history</h3>
+      <p>No Class A report from this ship in Danish AIS between ${esc(HIST.history_from)} and ${esc(HIST.period[1])}, so its draught history is unknown.</p>`;
+    const side = s => `${esc(utcText(s.t))}, ${pos(s.lat, s.lon)}, draught ${s.draught_m != null ? s.draught_m.toFixed(1) + " m" : "not reported"}${s.destination ? `, destination “${esc(s.destination)}”` : ""}`;
+    if (!h.gap) return `<h3 id="hist-head" tabindex="-1">Draught history</h3>
+      <dl class="facts">
+        <dt>In Danish AIS since</dt><dd>${esc(utcText(h.since))}, without a break of ${HIST.rules.min_gap_h} h or more (searched back to ${esc(HIST.history_from)})</dd>
+        <dt>${nowLabel}</dt><dd>${side(h.now)}</dd>
+      </dl>`;
+    // It loaded out of sight only if it was already deeper when it came back: the draught at the pass may have changed in view.
+    const g = h.gap, b = g.last_seen.draught_m, n = h.now.draught_m, back = g.back.draught_m;
+    const rise = b != null && back != null ? back - b : null, checked = Array.isArray(g.port_visits);
+    const visits = !checked ? `Not checked${g.port_state ? ` (${esc(g.port_state)})` : ""}.`
+      : g.port_visits.length ? g.port_visits.map(v => `${esc(portName(v))}${v.country ? ` (${esc(v.country)})` : ""}, ${esc(day(v.start))} – ${esc(day(v.end))}`).join("<br>")
+      : "None found by Global Fishing Watch.";
+    const russia = (g.port_visits || []).some(v => v.country === "RUS");
+    const min = HIST.rules.loaded_rise_m, loaded = rise != null && rise >= min - 1e-6;
+    const advice = rise == null ? `Its draught ${b == null && back == null ? "before and after" : b == null ? "before" : "after"} it was out of sight is not reported, so whether it loaded is unknown.`
+      : !loaded ? `Its draught did not rise by ${min} m or more while it was out of sight.`
+      : !checked ? `It went out of sight light and came back loaded (+${rise.toFixed(1)} m). Port visits in between were not checked: look them up before drawing a conclusion.`
+      : !g.port_visits.length ? `It went out of sight light and came back loaded (+${rise.toFixed(1)} m), but no port visit is known in between. Find where it loaded: search the radar passes of the waters it could have reached in that time, and request port and ship-to-ship transfer records.`
+      : `It went out of sight light and came back loaded (+${rise.toFixed(1)} m) after a port visit${russia ? " in Russia" : ""}. Check the cargo's origin against the declared destination.`;
+    return `<h3 id="hist-head" tabindex="-1">Draught history: what changed while it was out of sight</h3>
+      ${figures([[b != null ? b.toFixed(1) : "Not reported", b != null ? "m" : "", "Draught when last seen"], [n != null ? n.toFixed(1) : "Not reported", n != null ? "m" : "", nowFig], [(g.hours / 24).toFixed(1), "days", "Out of sight of Danish AIS"]])}
+      <dl class="facts">
+        <dt>Last seen</dt><dd>${side(g.last_seen)}</dd>
+        <dt>Back in view</dt><dd>${side(g.back)}</dd>
+        <dt>${nowLabel}</dt><dd>${side(h.now)}</dd>
+        <dt>Port visits in between</dt><dd>${visits}</dd>
+      </dl>
+      <div class="next">${esc(advice)}</div>`;
   }
 
   const CHOICES = [["explained", "Close as explained", "The evidence accounts for what was seen."],
@@ -1841,7 +1949,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     if (!ctx) return `<section class="act inv"><h3>Investigate</h3><p>No event of this vessel has a position to search around.</p></section>`;
     const h = limits(), maxHalf = Math.floor((h.max_days - 1) / 2);
     FOLLOW[ctx.key] = ctx;
-    return `<section class="act inv" id="inv-card">
+    return `<section class="act inv" id="inv-card"${ctx.hist && HIST ? ` data-hist="${esc(ctx.hist)}"` : ""}>
       <h3>Investigate</h3>
       <p>Search a small area and a few days around ${esc(ctx.where)}.</p>
       <button class="btn white" type="button" data-fu-toggle aria-expanded="${open ? "true" : "false"}" aria-controls="inv-form"${open ? " hidden" : ""}>Investigate</button>
@@ -1901,7 +2009,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     v.events.forEach(e => {
       if (!e.position || e.position.lat == null) return;
       const place = e.kind === "port_visit" ? (e.port || "an unnamed anchorage") : `the ${(kindName[e.kind] || e.kind).toLowerCase()} position`;
-      FOLLOW[evKey(e)] = { key: evKey(e), kind: "vessel", id: v.id, lat: e.position.lat, lon: e.position.lon,
+      FOLLOW[evKey(e)] = { key: evKey(e), kind: "vessel", id: v.id, hist: `vessels|${v.id}`, lat: e.position.lat, lon: e.position.lon,
         from: isoDay(e.start), to: isoDay(e.end || e.start), side: 20, days: 1,
         where: `${place} (${shortDay(e.start)} – ${shortDay(e.end)})`,
         short: `${v.name || "vessel"} at ${e.port || kindName[e.kind] || e.kind} ${isoDay(e.start)}`,
@@ -1920,12 +2028,14 @@ dialog#case[open]::backdrop { opacity: 1; }
     const lp = v.last_port_before, np = v.next_port_after;
     openCase(v.name || "Vessel with unknown name", `
       ${figures([[v.length_m ? String(v.length_m) : "Unknown", v.length_m ? "m" : "", "Length"], [String(v.events.length), "", "Dated events"], [String(inPeriod.length), "", "In the searched period"]])}
-      <p><span class="pill tanker">${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</span>
-        <span class="pill${v.disposition === "review" ? " review" : ""}" style="${v.disposition === "review" ? "" : "background:var(--surface)"}">${esc(v.disposition.replace(/_/g, " "))}</span></p>
+      <p>${listPills(listOf(v.imo))} <span class="pill tanker">${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</span>
+        <span class="pill${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></p>
       <div class="next">${esc(v.question)}</div>
+      <div id="hist-slot"></div>
       <h3>Identity claims (dated, as reported to Global Fishing Watch)</h3>
       <div class="scroll"><table><tr><th>Name</th><th>IMO</th><th>MMSI</th><th>Flag</th><th>Transmitting</th><th>Source</th></tr>${claims || "<tr><td colspan=6>No identity record returned.</td></tr>"}</table></div>
       <p class="small">Type: ${esc(v.type || "unknown")}${v.type_source ? ` (${esc(v.type_source.toLowerCase().replace(/_/g, " "))})` : ""}. Length: ${v.length_m ? v.length_m + " m" : "unknown"}${v.length_source ? ` (${esc(v.length_source.toLowerCase().replace(/_/g, " "))})` : ""}. Provider ID ${esc(v.id)}.</p>
+      ${HIST ? `<dl class="facts"><dt>Lists</dt><dd>${listText(listOf(v.imo))}</dd></dl>` : ""}
       <h3>Ports</h3>
       <p>Last sourced port before ${esc(VESSELS.period[0])}: ${lp ? `<b>${esc(lp.port)}</b>${lp.country ? ` (${esc(lp.country)})` : ""}, ${esc(day(lp.start))} – ${esc(day(lp.end))}` : "none in the searched history"}.
       Next sourced port after ${esc(VESSELS.period[1])}: ${np ? `<b>${esc(np.port)}</b>${np.country ? ` (${esc(np.country)})` : ""}, from ${esc(day(np.start))}` : "none yet in the searched history"}.
@@ -1943,15 +2053,16 @@ dialog#case[open]::backdrop { opacity: 1; }
     select(id);
     const f = factsHtml(det);
     openCase(candidateTitle(det), `
-      <p>${f.status}</p>
+      <p>${f.status}${det.dma && det.dma.ship && listOf(det.dma.ship.imo) ? "&ensp;" + listPills(listOf(det.dma.ship.imo)) : ""}</p>
       ${f.figs}
       <div class="next">${det.dma ? (det.dma.state === "unassociated"
         ? "No AIS ship was in reach at the image second. Check the radar return in the image, request VTS or coastal radar for the minute of the pass, and look for this position on the next pass."
         : det.dma.state === "ambiguous" ? "Two AIS ships are nearly as close: compare their lengths and headings with the radar return, or request VTS records for the minute of the pass."
         : "Identified from the ship's own AIS. Its claims (name, type, destination) are self-reported: check them against the registry and port calls.")
         : det.gfw && (det.gfw.s === "lead") ? "Identity is unresolved and no compatible AIS presence was returned. Request identified minute-level AIS or VTS positions around the image time and the anchorage or berth log for this area." : "Identity is unresolved: aggregated AIS presence cannot name this object. Request identified positions around the image time if this candidate matters."}</div>
-      ${f.facts}`,
-      investigateCard({ key: "cand:" + id, kind: "radar_candidate", id, lat: det.lat, lon: det.lon,
+      ${f.facts}
+      <div id="hist-slot"></div>`,
+      investigateCard({ key: "cand:" + id, kind: "radar_candidate", id, lat: det.lat, lon: det.lon, hist: histKey(det),
         from: isoDay(D.passes.find(p => p.id === det.p).t), to: isoDay(D.passes.find(p => p.id === det.p).t), side: 20, days: 2,
         where: `this candidate (${pos(det.lat, det.lon)}, ${fmtFull(D.passes.find(p => p.id === det.p).ts)})`,
         short: `${vesselLabel(det)} ${isoDay(D.passes.find(p => p.id === det.p).t)} ${det.lat.toFixed(3)},${det.lon.toFixed(3)}`,
@@ -2156,13 +2267,16 @@ dialog#case[open]::backdrop { opacity: 1; }
     if (hit("[data-fu-toggle]")) {
       $("inv-form").hidden = false;
       hit("[data-fu-toggle]").hidden = true;
-      $("fu-q").focus();
+      if (!showHistory()) $("fu-q").focus();
       return;
     }
+
     if ((el = hit("[data-fu-open]"))) {
       document.querySelector("#case .act.inv").outerHTML = investigateCard(FOLLOW[el.dataset.fuOpen], true);
-      $("inv-card").scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
-      $("fu-q").focus({ preventScroll: true });
+      if (!showHistory()) {
+        $("inv-card").scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+        $("fu-q").focus({ preventScroll: true });
+      }
       return;
     }
     if ((el = hit("[data-fu-go]"))) { prepareFollowUp(el.dataset.fuGo); return; }
@@ -2250,7 +2364,7 @@ dialog#case[open]::backdrop { opacity: 1; }
   async function init() {
     map = L.map("map", { zoomSnap: 0.25, minZoom: 2, maxZoom: 16, worldCopyJump: true }).setView(HOME.center, HOME.zoom);
     map.attributionControl.setPrefix(false);
-    map.attributionControl.addAttribution("Contains modified Copernicus Sentinel data 2026 · ESA WorldCover · OpenStreetMap · AIS: Global Fishing Watch, Danish Maritime Authority");
+    map.attributionControl.addAttribution("Contains modified Copernicus Sentinel data 2026 · ESA WorldCover · OpenStreetMap · AIS: Global Fishing Watch, Danish Maritime Authority · Lists: OpenSanctions");
     const esri = n => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${n}/MapServer/tile/{z}/{y}/{x}`;
     L.tileLayer(esri("World_Light_Gray_Base"), { maxZoom: 16, attribution: "Basemap © Esri" }).addTo(map);
     L.tileLayer(esri("World_Light_Gray_Reference"), { maxZoom: 16 }).addTo(map);
@@ -2260,7 +2374,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     map.on("move", placeCapture);
     map.on("zoomstart", () => { $("capture").style.opacity = 0; });
     const far = () => map.getContainer().classList.toggle("far", map.getZoom() < 11.75);   // ship names would cover each other
-    map.on("zoomend", () => { $("capture").style.opacity = ""; placeCapture(); far(); });
+    map.on("zoomend", () => { $("capture").style.opacity = ""; placeCapture(); far(); tidyLabels(); });
     far();
     map.on("movestart zoomstart", hideHover);
     map.on("moveend", updateBack);
@@ -2302,9 +2416,9 @@ dialog#case[open]::backdrop { opacity: 1; }
     setupTabs();
     new ResizeObserver(statScrolls).observe($("p-stat"));
 
-    AREAS = await fetch("areas/index.json").then(r => r.json());
+    AREAS = await fetch("areas/index.json", { cache: "no-cache" }).then(r => r.json());
     setupMenu();
-    const runtime = await fetch("runtime.json").then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+    const runtime = await fetch("runtime.json", { cache: "no-cache" }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
     BASE = runtime.api ? runtime.api.replace(/\/?$/, "/") : "";
     API = runtime.mode === "published" && !runtime.api ? null : await readHealth();
     setDates(addDays(limits().last_day, -6), limits().last_day);

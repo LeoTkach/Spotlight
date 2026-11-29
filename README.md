@@ -80,6 +80,43 @@ other, such as a bunker tanker beside a product tanker. A few large anchored tan
 candidate of their own (HAFNIA AMETHYST, STI HAMMERSMITH); where a neighbour lies within a few
 hundred metres, their returns probably merged.
 
+### Great Belt north, 12–23 November 2026: loaded while out of sight
+
+Eight Sentinel-1 passes over the northern exit of the Great Belt, against the Danish Maritime Authority
+archive. On 23 November at 17:00:52 UTC the radar sees a 274 m tanker that Danish AIS identifies as
+HALA LIGHT. "Investigate" on its case shows its draught history (`spotlight/pipeline/draught_history.py`):
+it was last seen on 13 November east of Bornholm at a draught of 7.3 m, "Tallinn for orders", and came
+back into Danish AIS on 22 November at 15.0 m, after 9.3 days out of sight. Global Fishing Watch knows
+no port visit in between, and it is not in OpenSanctions maritime: it loaded somewhere unseen.
+
+"Investigate" does this for every ship of every area, test case or captured area alike: radar candidates
+identified by Danish AIS and the vessels that visited a port of the area, wherever the area is, as long as
+the ship was in Danish waters in the 45 days before the end of the period. In this case 13 ships came back
+with a draught 3 m or more deeper. Draught and destination are typed in by the crew, so each is a question
+for the analyst. A pass on 16 November covered 27% of the area and only its edge; its returns were
+swath-edge noise and it was left out.
+
+### Langeland south, 6–9 November 2026: a sanctioned convoy under watch
+
+Two Sentinel-1 passes south of Langeland. On 7 November at 05:32:41 UTC Danish AIS identifies three
+Russian cargo ships sailing together, LADY R, MAIA-1 and LADY D, all on US, EU and UK sanctions lists
+(OpenSanctions maritime), with the Danish patrol ship P524 3.6 km behind LADY D. Over the next hours LADY R and
+MAIA-1 zig-zagged here at 3.5–5 kn for about 11 hours. "Investigate" on each ship shows its lists and its
+draught history. Beside the convoy the radar also has a 92 m candidate with no AIS ship in reach (+5.5 dB,
+strong in VH, no brighter source along the satellite track); it is not there on the next morning's pass
+and no known object lies nearby. What it was is open.
+
+### Kronstadt outer roads, 13–17 November 2026: two hulls side by side
+
+Outside Danish waters, so only Global Fishing Watch AIS is available and nothing is named. On 14 November
+both passes (04:33 and 15:47 UTC) show a 228–256 m return at 60.093°N 29.341°E that is only 2.3–3.0 times
+as long as it is wide, the widest large return of either pass (the others: median 4.0–4.2). That is what two
+hulls side by side look like at this resolution, for example during a ship-to-ship transfer; it can also be
+one hull with a smeared return. On 15 November at 15:40 a single 239 m hull of normal shape lies there, and
+on 16 November no large return. These are Russian waters: the case shows what the method can see, not
+whether anything there was lawful. Here 62% of the radar ships and 69% of random spots have no AIS within
+reach: AIS coverage in this corner of the Gulf of Finland is thin, so "no AIS" says little.
+
 ## Setup
 
 Python 3.12.
@@ -96,7 +133,7 @@ A free Global Fishing Watch API token: https://globalfishingwatch.org/our-apis/t
 
 The code is the `spotlight` package; every command runs from the repository root through
 `python -m spotlight.cli`. The pipeline is a set of functions that take an `Area` and a period
-(`start`, `end`). The areas we tested, Dublin Bay, the Gulf of Finland and Skagen, are defined in
+(`start`, `end`). The areas we tested, Dublin Bay, the Gulf of Finland, Skagen, the Great Belt, Langeland and Kronstadt, are defined in
 `spotlight/case_studies.py`:
 
 ```bash
@@ -105,12 +142,17 @@ The code is the `spotlight` package; every command runs from the repository root
 .venv/bin/python -m spotlight.cli run gof --steps ais,map        # only some steps
 .venv/bin/python -m spotlight.cli run dublin --start 2026-11-05 --end 2026-11-12
 .venv/bin/python -m spotlight.cli run skagen                     # Danish waters: named radar candidates
+.venv/bin/python -m spotlight.cli run belt                       # Danish waters: draught history on Investigate
+.venv/bin/python -m spotlight.cli run langeland                  # Danish waters: a sanctioned convoy
+.venv/bin/python -m spotlight.cli run kronstadt                  # two hulls side by side on radar
 .venv/bin/python -m http.server 8766 --directory site            # open http://localhost:8766/#gof
 ```
 
 Steps: `known` (lighthouses, buoys, islands), `detect` (ships on every pass), `ais` (matching),
 `chance` (matching on random spots), `dma` (Danish AIS identities, only in Danish waters, up to 7
-days: about 0.6 GB of AIS per day), `vessels` (named vessel cohort), `map` (map data and page).
+days to download: about 0.6 GB of AIS per day), `vessels` (named vessel cohort), `history` (draught
+history from Danish AIS of the area's identified and named ships; needs the 45 days before the end of
+the period reduced with `dma.reduce(day)`, about 90 MB a day; up to 7 missing days are downloaded), `map` (map data and page).
 
 | Package | What it holds |
 |---|---|
@@ -223,7 +265,7 @@ serves `public/` as static files with no build step.
 
 - `validation/`: our detector compared with ESA APEx ship detection, and a close-up review of radar
   targets. Extra packages: `validation/requirements.txt`.
-- `spotlight/case_studies.py`: the test areas, Dublin Bay, the Gulf of Finland and Skagen, with a
+- `spotlight/case_studies.py`: the test areas, Dublin Bay, the Gulf of Finland, Skagen, the Great Belt, Langeland and Kronstadt, with a
   fixed period so the results above can be reproduced.
 
 ## Limitations
