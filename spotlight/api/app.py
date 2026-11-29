@@ -4,6 +4,9 @@ SPOTLIGHT_ORIGINS   comma-separated page origins allowed to call the API from an
                     as the published page on Vercel reaching this service through a tunnel
 SPOTLIGHT_DEMO_KEY  when set, starting a search and recording a decision need this key in the
                     X-Spotlight-Key header; reading stays open
+SPOTLIGHT_MAX_QUEUE        searches waiting or running at once before new ones are turned away (default 6)
+SPOTLIGHT_SEARCHES_PER_IP  new searches one visitor may start per hour (default 3); repeating a search
+                           that already exists is free
 """
 
 import hmac
@@ -11,7 +14,7 @@ import math
 import os
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Literal
 
@@ -34,6 +37,8 @@ queue = Queue("searches", connection=redis)
 
 ORIGINS = [o.strip() for o in os.environ.get("SPOTLIGHT_ORIGINS", "").split(",") if o.strip()]
 DEMO_KEY = os.environ.get("SPOTLIGHT_DEMO_KEY") or None
+MAX_QUEUE = int(os.environ.get("SPOTLIGHT_MAX_QUEUE", "6"))
+SEARCHES_PER_IP = int(os.environ.get("SPOTLIGHT_SEARCHES_PER_IP", "3"))
 
 app = FastAPI(title="Spotlight API")
 if ORIGINS:
@@ -92,13 +97,35 @@ def public(s):
             **{k: s[k] for k in ("status", "step", "passes_done", "passes_total", "error") if k in s}}
 
 
+def client_ip(request):
+    """The visitor's address: the first X-Forwarded-For entry set by the tunnel and Caddy, else the socket's."""
+    fwd = request.headers.get("x-forwarded-for", "")
+    return fwd.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
+def admit(request):
+    """Turn a new search away, with a reason, when the workers are full or this visitor has started enough."""
+    busy = queue.count + queue.started_job_registry.count
+    if busy >= MAX_QUEUE:
+        raise HTTPException(429, f"Spotlight is busy: {busy} searches are already waiting or running. "
+                                 "Open a test case, or try again in a few minutes.")
+    key = f"searches-per-ip:{client_ip(request)}"
+    n = redis.incr(key)
+    if n == 1:
+        redis.expire(key, 3600)
+    if n > SEARCHES_PER_IP:
+        raise HTTPException(429, f"You have started {SEARCHES_PER_IP} searches in the last hour. "
+                                 "Open one of them, or a test case, and try again later.")
+
+
 @app.post("/api/searches", status_code=201, dependencies=[Depends(writer)])
-def create_search(req: SearchIn):
+def create_search(req: SearchIn, request: Request):
     check(req)
     bbox = [round(x, 4) for x in req.bbox]
     existing = db.find_search(bbox, req.start, req.end)
     if existing:
         return {"id": existing}
+    admit(request)
     lat, lon = (bbox[1] + bbox[3]) / 2, (bbox[0] + bbox[2]) / 2
     name = req.name or f"{abs(lat):.2f}°{'N' if lat >= 0 else 'S'} {abs(lon):.2f}°{'E' if lon >= 0 else 'W'}"
     search_id = db.create_search(name, bbox, req.start, req.end)

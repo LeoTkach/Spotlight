@@ -3,6 +3,6 @@ fastapi==0.165.0
 uvicorn==0.55.0
 rq==3.0.0
 redis==8.2.0
-psycopg[binary]==3.3.9
+psycopg[binary,pool]==3.3.9
 alembic==1.16.5
 SQLAlchemy==2.0.43

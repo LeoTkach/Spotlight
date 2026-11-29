@@ -175,13 +175,21 @@ A wrong area or date shows a temporary warning.
 
 | Service | What it does |
 |---|---|
-| `caddy` | HTTPS, serves the map (`site/`) and search results, passes `/api/` to the API |
-| `api` | FastAPI (`spotlight/api/app.py`): start a search, its status and its map data; applies database migrations before it starts |
+| `caddy` | HTTPS, serves the map (`site/`) and search results; load balancer for `/api/`: sends each request to the least busy API copy and skips a failing one for 30 s |
+| `migrate` | Applies database migrations once, before the API and workers start |
+| `api` | FastAPI (`spotlight/api/app.py`), 3 copies of 2 processes: start a search, its status and its map data |
 | `worker` | RQ worker (`spotlight/worker/jobs.py`): runs the pipeline for one search, with Danish AIS identities when the area is in Danish waters |
 | `redis` | Queue between the API and the worker |
 | `db` | PostgreSQL + PostGIS: searches, map data, detections, review actions; schema in `migrations/` (`spotlight/db/schema.sql` is the first revision) |
 
 Limits: each side of the area 2-60 km, up to 14 days, from 2017 to 4 days ago (AIS delay).
+
+Load: the published page and its test cases come from Vercel and never reach this service; only live
+searches do. A new search is turned away with "busy" while 6 are waiting or running
+(`SPOTLIGHT_MAX_QUEUE`) and after 3 new searches from one visitor in an hour (`SPOTLIGHT_SEARCHES_PER_IP`);
+repeating an existing search is free. Every process keeps at most 8 database connections
+(`SPOTLIGHT_DB_POOL`). Measured locally: 3,000 requests for the search list, 150 at a time, all answered,
+about 2,300 a second, 49 database connections.
 
 The worker processes the area widened by 5 km on every side and the map shows only the drawn
 area, so a ship just outside the edge still takes part in the AIS pairing.
