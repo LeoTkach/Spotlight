@@ -7,6 +7,7 @@ This is what Global Fishing Watch's hourly cells cannot give: where an identifie
 minute of a radar image.
 
     extract(day, bbox)        stream the day's zip and keep the messages inside bbox
+    reduce(day)               the whole day, one report per ship and minute, for voyages over weeks
     tracks(rows)              messages grouped per MMSI, in time order, with static claims
     position_at(track, t)     a ship's position at time t, interpolated between the two nearest
                               reports, or None when they are too far apart in time
@@ -72,6 +73,51 @@ def extract(day, bbox, key, folder="output/dma"):
     return out
 
 
+REDUCED = "output/dma_full"
+REDUCED_COLS = {"# Timestamp": "t", "Type of mobile": "mobile", "MMSI": "mmsi", "Latitude": "lat", "Longitude": "lon",
+                "Navigational status": "status", "SOG": "sog", "IMO": "imo", "Name": "name", "Ship type": "ship_type",
+                "Length": "length", "Draught": "draught", "Destination": "destination"}
+
+
+def reduce(day, folder=REDUCED, keep_zip=False):
+    """The whole day, Class A ships only, one report per ship and minute, as a pandas pickle (about 90 MB
+    instead of 2.7 GB): enough for voyages, draught and destination changes over weeks of Danish waters."""
+    import pandas as pd
+    dst = os.path.join(folder, f"{day}.pkl")
+    if os.path.exists(dst):
+        return dst
+    os.makedirs(folder, exist_ok=True)
+    zp, parts = download(day), []
+    with zipfile.ZipFile(zp) as z:
+        name = next(x for x in z.namelist() if x.endswith(".csv"))
+        with z.open(name) as raw:
+            for ch in pd.read_csv(raw, usecols=list(REDUCED_COLS), chunksize=3_000_000, dtype=str, on_bad_lines="skip"):
+                ch = ch.rename(columns=REDUCED_COLS)
+                ch = ch[ch["mobile"] == "Class A"]
+                ch["lat"] = pd.to_numeric(ch["lat"], errors="coerce")
+                ch["lon"] = pd.to_numeric(ch["lon"], errors="coerce")
+                ch = ch[ch["lat"].between(50, 70) & ch["lon"].between(-5, 25)]
+                ch["mmsi"] = pd.to_numeric(ch["mmsi"], errors="coerce")
+                ch = ch[ch["mmsi"].between(100_000_000, 999_999_999)]
+                ch["t"] = pd.to_datetime(ch["t"], format="%d/%m/%Y %H:%M:%S", errors="coerce").astype("int64") // 10**9
+                ch = ch.assign(minute=ch["t"] // 60).drop_duplicates(["mmsi", "minute"])
+                for c in ("sog", "length", "draught"):
+                    ch[c] = pd.to_numeric(ch[c], errors="coerce").astype("float32")
+                parts.append(ch.drop(columns=["mobile", "minute"]))
+    df = pd.concat(parts, ignore_index=True)
+    df["mmsi"] = df["mmsi"].astype("int64")
+    df["lat"] = df["lat"].astype("float32")
+    df["lon"] = df["lon"].astype("float32")
+    df = df.sort_values(["mmsi", "t"]).drop_duplicates(["mmsi", "t"])
+    for c in ("status", "imo", "name", "ship_type", "destination"):
+        df[c] = df[c].astype("category")
+    df.to_pickle(dst + ".part")
+    os.replace(dst + ".part", dst)
+    if not keep_zip:
+        os.remove(zp)
+    return dst
+
+
 def _time(text):
     return datetime.strptime(text, "%d/%m/%Y %H:%M:%S")
 
@@ -101,7 +147,7 @@ def tracks(path):
                 if val and val.lower() not in ("unknown", "undefined", "unknown value"):
                     v["claims"][k] = val
     for v in out.values():
-        v["reports"].sort()
+        v["reports"].sort(key=lambda r: r[0])
         v["reports"] = [r for k, r in enumerate(v["reports"]) if k == 0 or r[0] != v["reports"][k - 1][0]]
     return out
 
