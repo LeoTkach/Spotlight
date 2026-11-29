@@ -306,15 +306,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 .history li { padding: 10px 0; border-top: 1px solid var(--line); }
 .history b { font-weight: 700; }
 
-/* Wide screens: the figures stand beside the list they filter */
-@media (min-width: 1680px) {
-  .pass { max-width: 300px; }
-  #tabbox { display: grid; grid-template-columns: clamp(440px, 27vw, 900px) minmax(0, 1fr); column-gap: 32px; align-items: start; margin-top: 18px; }
-  .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
-  .tile:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
-  .tabs { margin-top: 0; }
-}
-@media (min-width: 1680px) and (min-height: 760px) { .side { position: sticky; top: 16px; } }
+@media (min-width: 1680px) { .pass { max-width: 300px; } }
 @media (max-width: 1100px) {
   .has-case .stage { grid-template-columns: minmax(0, 1fr) 280px; }
   .tally { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -474,79 +466,75 @@ dialog#case[open]::backdrop { opacity: 1; }
   <p id="pm-none" class="small" hidden>Capture the area again with other dates.</p>
 
   <div id="tabbox">
-    <div class="side">
-      <div class="tally" id="tally" role="group" aria-label="Radar candidates on this pass. Choosing one filters the list below, not the map."></div>
-      <details class="aisinfo" id="pm-more">
-        <summary>AIS data and matching method <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
-        <p class="small" id="pm-times"></p>
-        <p class="small" id="pass-ais-note"></p>
-      </details>
+    <div class="tally" id="tally" role="group" aria-label="Radar candidates on this pass. Choosing one filters the list below, not the map."></div>
+    <details class="aisinfo" id="pm-more">
+      <summary>AIS data and matching method <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+      <p class="small" id="pm-times"></p>
+      <p class="small" id="pass-ais-note"></p>
+    </details>
+
+    <div class="tabs" id="tabs" role="tablist" aria-label="Evidence for this pass">
+      <button type="button" role="tab" id="t-cand" aria-controls="p-cand" aria-selected="true">Radar candidates</button>
+      <button type="button" role="tab" id="t-ais" aria-controls="p-ais" aria-selected="false" tabindex="-1">AIS without radar</button>
+      <button type="button" role="tab" id="t-ves" aria-controls="p-ves" aria-selected="false" tabindex="-1" hidden>Vessels that visited this port</button>
     </div>
 
-    <div class="lists">
-      <div class="tabs" id="tabs" role="tablist" aria-label="Evidence for this pass">
-        <button type="button" role="tab" id="t-cand" aria-controls="p-cand" aria-selected="true">Radar candidates</button>
-        <button type="button" role="tab" id="t-ais" aria-controls="p-ais" aria-selected="false" tabindex="-1">AIS without radar</button>
-        <button type="button" role="tab" id="t-ves" aria-controls="p-ves" aria-selected="false" tabindex="-1" hidden>Vessels that visited this port</button>
+    <section role="tabpanel" id="p-cand" aria-labelledby="t-cand">
+      <div class="filters" role="group" aria-label="Filter the list of radar candidates">
+        <span class="count" id="cand-count" aria-live="polite"></span>
+        <label>Decision <select id="f-cand-rv">
+          <option value="all">Any</option>
+          <option value="none">Not reviewed</option>
+          <option value="explained">Closed as explained</option>
+          <option value="needs_more_evidence">Evidence requested</option>
+          <option value="referred">Referred</option>
+        </select></label>
+        <label><input type="checkbox" id="f-large"> 100 m or longer</label>
       </div>
+      <div class="tblwrap" tabindex="0" role="region" aria-label="Radar candidates, brightest first">
+        <table class="rows"><thead><tr><th scope="col">Status</th><th scope="col">Candidate</th><th scope="col">Position</th><th scope="col" class="num">Length (radar)</th><th scope="col" class="num">Brightness</th><th scope="col" class="num">From land</th><th scope="col">Decision</th><th scope="col"><span class="sr">Map</span></th></tr></thead>
+        <tbody id="passlist"></tbody></table>
+      </div>
+      <p class="small" id="small-note" style="margin-top:8px"></p>
+    </section>
 
-      <section role="tabpanel" id="p-cand" aria-labelledby="t-cand">
-        <div class="filters" role="group" aria-label="Filter the list of radar candidates">
-          <span class="count" id="cand-count" aria-live="polite"></span>
-          <label>Decision <select id="f-cand-rv">
-            <option value="all">Any</option>
-            <option value="none">Not reviewed</option>
-            <option value="explained">Closed as explained</option>
-            <option value="needs_more_evidence">Evidence requested</option>
-            <option value="referred">Referred</option>
-          </select></label>
-          <label><input type="checkbox" id="f-large"> 100 m or longer</label>
-        </div>
-        <div class="tblwrap" tabindex="0" role="region" aria-label="Radar candidates, brightest first">
-          <table class="rows"><thead><tr><th scope="col">Status</th><th scope="col">Candidate</th><th scope="col">Position</th><th scope="col" class="num">Length (radar)</th><th scope="col" class="num">Brightness</th><th scope="col" class="num">From land</th><th scope="col">Decision</th><th scope="col"><span class="sr">Map</span></th></tr></thead>
-          <tbody id="passlist"></tbody></table>
-        </div>
-        <p class="small" id="small-note" style="margin-top:8px"></p>
-      </section>
+    <section role="tabpanel" id="p-ais" aria-labelledby="t-ais" hidden>
+      <p id="aiscell-note" class="small" style="margin-bottom:4px;max-width:90ch"></p>
+      <div class="tblwrap" tabindex="0" role="region" aria-label="AIS presence without a radar candidate">
+        <table class="rows"><thead id="aiscells-head"></thead><tbody id="aiscells"></tbody></table>
+      </div>
+    </section>
 
-      <section role="tabpanel" id="p-ais" aria-labelledby="t-ais" hidden>
-        <p id="aiscell-note" class="small" style="margin-bottom:4px;max-width:90ch"></p>
-        <div class="tblwrap" tabindex="0" role="region" aria-label="AIS presence without a radar candidate">
-          <table class="rows"><thead id="aiscells-head"></thead><tbody id="aiscells"></tbody></table>
-        </div>
-      </section>
-
-      <section role="tabpanel" id="p-ves" aria-labelledby="t-ves" hidden>
-        <div class="filters" id="vessel-filters" role="group" aria-label="Filter the vessels that visited this port">
-          <span class="count" id="vessel-count" aria-live="polite"></span>
-          <input type="search" id="fv-q" placeholder="Name, IMO or MMSI" aria-label="Search these vessels by name, IMO or MMSI">
-          <label>Type <select id="fv-type">
-            <option value="all">All</option>
-            <option value="tanker">Tankers</option>
-            <option value="other">Other types</option>
-            <option value="unknown">Type unknown</option>
-          </select></label>
-          <label>Status <select id="fv-status">
-            <option value="all">All</option>
-            <option value="review">Review</option>
-            <option value="no_lead_detected">No lead detected</option>
-            <option value="not_assessed">Not assessed</option>
-          </select></label>
-          <label>Decision <select id="fv-rv">
-            <option value="all">Any</option>
-            <option value="none">Not reviewed</option>
-            <option value="explained">Closed as explained</option>
-            <option value="needs_more_evidence">Evidence requested</option>
-            <option value="referred">Referred</option>
-          </select></label>
-        </div>
-        <div class="tblwrap" id="vessel-table" tabindex="0" role="region" aria-label="Vessels that visited this port">
-          <table class="rows"><thead><tr><th scope="col">Vessel</th><th scope="col">Type</th><th scope="col">Flag</th><th scope="col">IMO</th><th scope="col">Last port</th><th scope="col">Decision</th><th scope="col">Status</th></tr></thead>
-          <tbody id="vessellist"></tbody></table>
-        </div>
-        <p class="small" id="vessels-note" style="margin-top:8px;max-width:90ch"></p>
-      </section>
-    </div>
+    <section role="tabpanel" id="p-ves" aria-labelledby="t-ves" hidden>
+      <div class="filters" id="vessel-filters" role="group" aria-label="Filter the vessels that visited this port">
+        <span class="count" id="vessel-count" aria-live="polite"></span>
+        <input type="search" id="fv-q" placeholder="Name, IMO or MMSI" aria-label="Search these vessels by name, IMO or MMSI">
+        <label>Type <select id="fv-type">
+          <option value="all">All</option>
+          <option value="tanker">Tankers</option>
+          <option value="other">Other types</option>
+          <option value="unknown">Type unknown</option>
+        </select></label>
+        <label>Status <select id="fv-status">
+          <option value="all">All</option>
+          <option value="review">Review</option>
+          <option value="no_lead_detected">No lead detected</option>
+          <option value="not_assessed">Not assessed</option>
+        </select></label>
+        <label>Decision <select id="fv-rv">
+          <option value="all">Any</option>
+          <option value="none">Not reviewed</option>
+          <option value="explained">Closed as explained</option>
+          <option value="needs_more_evidence">Evidence requested</option>
+          <option value="referred">Referred</option>
+        </select></label>
+      </div>
+      <div class="tblwrap" id="vessel-table" tabindex="0" role="region" aria-label="Vessels that visited this port">
+        <table class="rows"><thead><tr><th scope="col">Vessel</th><th scope="col">Type</th><th scope="col">Flag</th><th scope="col">IMO</th><th scope="col">Last port</th><th scope="col">Decision</th><th scope="col">Status</th></tr></thead>
+        <tbody id="vessellist"></tbody></table>
+      </div>
+      <p class="small" id="vessels-note" style="margin-top:8px;max-width:90ch"></p>
+    </section>
   </div>
 </main>
 
