@@ -123,7 +123,8 @@ previews to `site/areas/<key>/`, listed in `site/areas/index.json` for the "Test
 
 "Capture area" (bottom left of the map) lets users draw an area, pick dates at its top left corner and
 start a search. The page asks the API for progress every few seconds and shows the result when it is
-ready. Dragging the border of the area moves it, dragging a corner resizes it.
+ready. Dragging the border of the area moves it, dragging a corner resizes it. Its
+width and height in km can also be typed; the middle of the area stays in place.
 A wrong area or date shows a temporary warning.
 
 | Service | What it does |

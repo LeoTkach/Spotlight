@@ -73,20 +73,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .round:hover { background: var(--blue-hover); }
 .round.bare { background: none; }
 .round.bare:hover { background: var(--surface); color: inherit; }
-input[type="date"], input[type="search"], input[type="number"], select, textarea { min-height: var(--target); padding: 0 12px; border: 1px solid var(--control); border-radius: var(--r-control); background: var(--bg); }
+input[type="text"], input[type="date"], input[type="search"], input[type="number"], select, textarea { min-height: var(--target); padding: 0 12px; border: 1px solid var(--control); border-radius: var(--r-control); background: var(--bg); }
 textarea { width: 100%; min-height: 72px; padding: 10px 12px; resize: vertical; }
-textarea:focus, input[type="date"]:focus, input[type="search"]:focus, input[type="number"]:focus { outline: none; border-color: var(--ink); }
+textarea:focus, input[type="text"]:focus, input[type="date"]:focus, input[type="search"]:focus, input[type="number"]:focus { outline: none; border-color: var(--ink); }
 input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--blue); cursor: pointer; }
 
 /* First screen: header, map with legend, passes */
 .work { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 540px; }
 .has-case .work { height: calc(100vh - 64px); height: calc(100dvh - 64px); }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 20px; }
-.top h1 { margin-right: 18px; font-size: 24px; line-height: 32px; font-weight: 900; letter-spacing: -.01em; }
-#case-name { margin-left: 10px; font-weight: 700; min-width: 0; }
+.top { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; column-gap: 16px; padding: 10px 20px; }
+.top h1 { font-size: 24px; line-height: 32px; font-weight: 900; letter-spacing: -.01em; }
+.opened { display: flex; align-items: center; justify-content: center; gap: 8px 20px; min-width: 0; }
+#case-name { font-weight: 700; min-width: 0; }
 #case-name span { margin-left: 10px; font-weight: 400; color: var(--muted); }
-.menu { position: relative; }
-.menu ul { position: absolute; top: calc(100% + 8px); left: 0; z-index: 2000; width: 320px; max-width: calc(100vw - 40px); margin: 0; padding: 8px; list-style: none; background: var(--bg); border-radius: var(--r-panel); box-shadow: var(--float); }
+.menu { position: relative; justify-self: end; }
+.menu ul { position: absolute; top: calc(100% + 8px); right: 0; z-index: 2000; width: 320px; max-width: calc(100vw - 40px); margin: 0; padding: 8px; list-style: none; background: var(--bg); border-radius: var(--r-panel); box-shadow: var(--float); }
 .menu li button { display: block; width: 100%; padding: 12px 16px; border: 0; border-radius: var(--r-control); background: none; text-align: left; cursor: pointer; }
 .menu li button:hover, .menu li button:focus-visible { background: var(--blue-hover); }
 .menu li button[aria-checked="true"] { background: var(--blue); color: var(--on-blue); }
@@ -138,9 +139,12 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .capture .row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .capture label { display: grid; gap: 4px; font-size: 13px; line-height: 18px; color: var(--muted); }
 .capture label input { color: var(--ink); font-size: 15px; }
-.capture .size { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; margin-bottom: 4px; font: 700 18px/24px var(--font); }
+.capture .size { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font: 700 18px/24px var(--font); }
+.capture .dims { display: inline-flex; align-items: center; gap: 8px; }
+.capture .dims input { width: 72px; padding: 0 6px; font: inherit; text-align: center; }
 .capture .size .round { width: 34px; height: 34px; margin-right: -8px; }
-.capture .size.bad span { color: var(--alert); }
+.capture .size.bad .dims, .capture .size.bad input { color: var(--alert); }
+.capture .size.bad input { border-color: var(--alert); }
 .capture .note { width: 0; min-width: 100%; margin-top: 10px; font-size: 13px; line-height: 19px; color: var(--muted); }
 .toasts { position: absolute; bottom: 36px; left: 50%; z-index: 1100; width: min(460px, calc(100% - 24px)); transform: translateX(-50%); pointer-events: none; }
 .toast { display: flex; align-items: flex-start; gap: 8px; padding: 10px 8px 10px 18px; border-radius: var(--r-control); background: var(--alert); color: #fff; box-shadow: var(--float); pointer-events: auto; font-weight: 700; }
@@ -312,8 +316,6 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   .has-case .stage { grid-template-columns: minmax(0, 1fr); }
   .mapbox { height: 68vh; min-height: 440px; }
   .top { padding: 10px 16px; }
-  .top h1 { margin-right: 8px; }
-  #case-name { flex-basis: 100%; margin-left: 0; }
   #capture-btn { bottom: 52px; }
   #capture-hint { bottom: 106px; }
   .toasts { bottom: 106px; }
@@ -336,7 +338,12 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   .facts dt { padding-bottom: 0; }
   .case-main figure { flex-direction: column; align-items: flex-start; }
 }
-@media (max-width: 700px) { #t-ves { margin-left: 0; } }
+@media (max-width: 700px) {
+  #t-ves { margin-left: 0; }
+  .top { grid-template-columns: minmax(0, 1fr) auto; }
+  .opened { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; }
+  .has-case .opened { margin-top: 8px; }
+}
 @media (min-width: 901px) and (max-width: 1280px) { .leaflet-container .leaflet-control-attribution { max-width: 440px; text-align: right; } }   /* clear of Capture area */
 /* Motion: quick for colour under the pointer, calm for anything that appears. All of it stops with prefers-reduced-motion. */
 :root { interpolate-size: allow-keywords; }
@@ -387,12 +394,14 @@ dialog#case[open]::backdrop { opacity: 1; }
 <div class="work">
   <header class="top">
     <h1>Spotlight</h1>
+    <div class="opened">
+      <button class="btn" id="case-clear" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg> Close case</button>
+      <p id="case-name" aria-live="polite"></p>
+    </div>
     <div class="menu" id="cases">
       <button class="btn dark" id="cases-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cases-list">Test cases <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
       <ul class="fx" id="cases-list" role="menu" aria-labelledby="cases-btn" hidden></ul>
     </div>
-    <button class="btn" id="case-clear" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg> Close case</button>
-    <p id="case-name" aria-live="polite"></p>
   </header>
 
   <div class="stage">
@@ -406,7 +415,11 @@ dialog#case[open]::backdrop { opacity: 1; }
       <span class="sr" id="capture-help">Drag on the map to outline an area. From the keyboard, Enter places a square in the middle of the map and Escape cancels.</span>
       <p class="fx" id="capture-hint" hidden>Drag on the map to outline an area. Esc cancels.</p>
       <form class="capture fx" id="capture" aria-label="Search the captured area" novalidate hidden>
-        <div class="size"><span id="capture-size"></span>
+        <div class="size">
+          <span class="dims" role="group" aria-label="Size of the area">
+            <input type="text" inputmode="decimal" autocomplete="off" id="s-w" aria-label="Width in km" title="Width, west to east">
+            <span aria-hidden="true">×</span>
+            <input type="text" inputmode="decimal" autocomplete="off" id="s-h" aria-label="Height in km" title="Height, south to north"> km</span>
           <button class="round bare" id="capture-x" type="button" aria-label="Discard the captured area"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
         <div class="row">
           <label>From <input type="date" id="s-start"></label>
@@ -1212,7 +1225,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     const c = b.getCenter();
     return [metres(c.lat, b.getWest(), c.lat, b.getEast()) / 1000, metres(b.getSouth(), c.lng, b.getNorth(), c.lng) / 1000];
   }
-  const kmText = x => x < 10 ? x.toFixed(1) : x.toFixed(0);
+  const kmText = x => String(Math.round(x * 10) / 10);
 
   function areaProblem() {
     const [wk, hk] = areaKm(drawn.getBounds()), h = limits();
@@ -1231,7 +1244,8 @@ dialog#case[open]::backdrop { opacity: 1; }
   function checkArea() {
     const [wk, hk] = areaKm(drawn.getBounds()), bad = !!areaProblem();
     drawn.setStyle({ color: css(bad ? "--alert" : "--blue") });
-    setText("capture-size", `${kmText(wk)} × ${kmText(hk)} km`);
+    $("s-w").value = kmText(wk);
+    $("s-h").value = kmText(hk);
     document.querySelector(".capture .size").classList.toggle("bad", bad);
     return !bad;
   }
@@ -1245,7 +1259,7 @@ dialog#case[open]::backdrop { opacity: 1; }
 
   function placeCapture() {
     const panel = $("capture");
-    if (!drawn || panel.hidden) return;
+    if (!drawn || panel.hidden || pressing) return;
     const b = drawn.getBounds(), nw = map.latLngToContainerPoint(b.getNorthWest()), se = map.latLngToContainerPoint(b.getSouthEast());
     const sz = map.getSize(), w = panel.offsetWidth, h = panel.offsetHeight, g = 8;
     panel.style.visibility = se.x < 0 || se.y < 0 || nw.x > sz.x || nw.y > sz.y ? "hidden" : "";
@@ -1275,7 +1289,7 @@ dialog#case[open]::backdrop { opacity: 1; }
 
   function setBusy(text) {
     const on = text != null;
-    ["s-start", "s-end", "s-go"].forEach(id => { $(id).disabled = on; });
+    ["s-w", "s-h", "s-start", "s-end", "s-go"].forEach(id => { $(id).disabled = on; });
     setText("s-go", on ? "Searching" : "Search");
     $("s-status").hidden = !on;
     setText("s-status", text || "");
@@ -1305,6 +1319,50 @@ dialog#case[open]::backdrop { opacity: 1; }
     const to = map.containerPointToLatLng([c.x + dx, c.y + dy]), lat = Math.max(-84, Math.min(84, to.lat));
     const dLat = hk / 2 / 111.32, dLon = wk / 2 / (111.32 * Math.cos(lat * Math.PI / 180));
     placeSquare(L.latLngBounds([lat - dLat, to.lng - dLon], [lat + dLat, to.lng + dLon]));
+  }
+
+  // A typed size keeps the middle of the area where it is. While a pointer is down on the panel it stays put,
+  // so the click that ends the typing still lands on its button.
+  let pressing = false, resized = false;
+  function settle() {
+    pressing = false;
+    if (!drawn) return;
+    placeCapture();
+    updateBack();
+    if (!resized) return;
+    resized = false;
+    const b = drawn.getBounds(), p = map.latLngToContainerPoint(b.getNorthWest()), q = map.latLngToContainerPoint(b.getSouthEast());
+    if (!map.getBounds().contains(b) || Math.max(q.x - p.x, q.y - p.y) < 80) fitDrawn(true);
+  }
+  function typeSize(x, step = 0) {
+    if (!drawn || !grip) return;
+    const { min_side_km: lo, max_side_km: hi } = limits(), km = areaKm(drawn.getBounds()), k = x.id === "s-w" ? 0 : 1;
+    const v = (parseFloat(x.value.replace(",", ".")) || 0) + step;
+    if (!(v > 0)) { checkArea(); warn(`Type the size in km. Each side must be ${lo}–${hi} km.`); return; }
+    if (kmText(v) === kmText(km[k])) { checkArea(); return; }
+    if (!step && (v < lo || v > hi)) warn(`Each side must be ${lo}–${hi} km.`);
+    km[k] = Math.max(lo + 0.03, Math.min(hi - 0.03, v));   // a little inside, so rounding the corners never breaks the limit
+    const c = drawn.getBounds().getCenter(), dLat = km[1] / 2 / 111.32, dLon = km[0] / 2 / (111.32 * Math.cos(c.lat * Math.PI / 180));
+    placeSquare(L.latLngBounds([c.lat - dLat, c.lng - dLon], [c.lat + dLat, c.lng + dLon]));
+    resized = true;
+    if (!pressing) settle();
+  }
+  function setupSize() {
+    ["s-w", "s-h"].forEach(id => {
+      const x = $(id);
+      let fresh = false;   // the first click selects the figure, so typing replaces it; the next one places the cursor
+      x.addEventListener("focus", () => { fresh = true; x.select(); });
+      x.addEventListener("click", () => { if (fresh && x.selectionStart === x.selectionEnd) x.select(); fresh = false; });
+      x.addEventListener("change", () => typeSize(x));
+      x.addEventListener("keydown", ev => {
+        const step = { ArrowUp: 1, ArrowDown: -1 }[ev.key];
+        if (step) { ev.preventDefault(); typeSize(x, step); }
+        else if (ev.key === "Enter") { ev.preventDefault(); typeSize(x); x.select(); }   // applies the size; Search starts the search
+        else if (ev.key === "Escape") { checkArea(); x.select(); }
+      });
+    });
+    $("capture").addEventListener("pointerdown", () => { pressing = true; });
+    ["pointerup", "pointercancel"].forEach(e => window.addEventListener(e, () => { if (pressing) setTimeout(settle, 50); }));
   }
 
   function addGrip() {
@@ -2010,6 +2068,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     $("capture-btn").addEventListener("click", startCapture);
     $("capture").addEventListener("submit", submitSearch);
     $("capture-x").addEventListener("click", discardCapture);
+    setupSize();
     $("focus-clear").addEventListener("click", () => clearVesselOnMap(true));
     $("case").addEventListener("click", ev => { if (ev.target === $("case")) $("case").close(); });
     ["fv-q", "fv-type", "fv-status", "fv-rv"].forEach(id => $(id).addEventListener("input", renderVessels));
