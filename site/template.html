@@ -16,6 +16,7 @@
   --bg: #ffffff;
   --surface: #f2f4f8;
   --ink: #000000;
+  --ink-hover: #333333;
   --muted: #5a6170;
   --line: #e2e5ec;
   --control: #7d8494;
@@ -61,7 +62,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.primary { background: var(--blue); color: var(--on-blue); }
 .btn.primary:hover { background: var(--blue-strong); }
 .btn.dark { background: var(--ink); color: #fff; }
-.btn.dark:hover { background: var(--blue); }
+.btn.dark:hover { background: var(--ink-hover); }
 .btn.white { background: var(--bg); color: var(--ink); }
 .btn.white:hover { background: var(--blue-tint); }
 .btn.float { box-shadow: var(--float); }
@@ -74,6 +75,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .round.bare:hover { background: var(--surface); color: inherit; }
 input[type="date"], input[type="search"], input[type="number"], select, textarea { min-height: var(--target); padding: 0 12px; border: 1px solid var(--control); border-radius: var(--r-control); background: var(--bg); }
 textarea { width: 100%; min-height: 72px; padding: 10px 12px; resize: vertical; }
+textarea:focus, input[type="date"]:focus, input[type="search"]:focus, input[type="number"]:focus { outline: none; border-color: var(--ink); }
 input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--blue); cursor: pointer; }
 
 /* First screen: header, map with legend, passes */
@@ -196,7 +198,7 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .tile.weak:not(.zero) { background: var(--ghost-soft); --c: #000; }
 .tile:hover { filter: brightness(1.07); }
 .tile.zero:hover { filter: none; background: var(--blue-hover); }
-.tile.all:hover { filter: none; background: #2b2f38; }
+.tile.all:hover { filter: none; background: var(--ink-hover); }
 .tile[aria-pressed="true"]::after { content: ""; position: absolute; top: 18px; right: 18px; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
 .tile:focus-visible { outline-offset: 3px; }
 .aisinfo { max-width: 96ch; padding: 4px 0; }
@@ -275,11 +277,16 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 .act.inv textarea { min-height: 112px; }
 .act.inv .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .act.inv :focus-visible { outline-color: #fff; }
+.act.inv textarea:focus, .act.inv input:focus { border-color: var(--ink); }
 .act.review { background: var(--surface); }
 .choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--bg); cursor: pointer; }
 .choice + .choice { margin-top: 6px; }
-.choice:hover { background: var(--blue-hover); }
-.choice input { margin-top: 2px; }
+.choice:hover { background: var(--line); }
+.choice input { display: grid; place-content: center; width: 20px; height: 20px; margin-top: 1px; appearance: none; border: 2px solid var(--control); border-radius: 50%; background: #fff; outline: none; }
+.choice input::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transform: scale(0); }
+.choice input:checked { border-color: #fff; }
+.choice input:checked::before { transform: none; }
+.choice:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
 .choice b { display: block; font-weight: 700; }
 .choice:has(:checked) { background: var(--ink); color: #fff; }
 .choice:has(:checked) .small { color: #fff; }
@@ -332,6 +339,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 @keyframes slide { from { opacity: 0; transform: translateX(16px); } }
 .btn, .round, .menu li button, .leaflet-bar a, .pass, .tile, .tabs button, .choice, .legend label, .linkbtn, .rows td, .rowname, .quiet, .tag .mk circle, input, select, textarea { transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease), border-color var(--quick) var(--ease), box-shadow var(--quick) var(--ease), filter var(--quick) var(--ease), stroke var(--quick) var(--ease), transform var(--quick) var(--ease); }
 .btn:active, .round:active, .pass:active, .tile:active, .tabs button:active { transform: scale(.98); }
+.choice, .choice .small, .choice input, .choice input::before { transition: background-color var(--calm) var(--ease), color var(--calm) var(--ease), border-color var(--calm) var(--ease), transform var(--calm) var(--ease); }
 .pass b, .pass span { transition: color var(--quick) var(--ease); }
 .legend .mk { transition: opacity var(--quick) var(--ease); }
 /* what floats: fades in and out */
