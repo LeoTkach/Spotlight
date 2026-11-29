@@ -40,7 +40,7 @@ object. The legend on the right of the map switches every one of these on its ow
 control of what the map shows.
 
 The map opens empty. "Test cases" opens one of the precomputed areas, "Close case" empties the map
-again. Hovering a ring shows its key figures, a left click opens its case window with the evidence,
+again. The design rules for the page are in [DESIGN.md](DESIGN.md). Hovering a ring shows its key figures, a left click opens its case window with the evidence,
 "Investigate" and the analyst decision. The candidates and AIS ships without radar of the pass are
 listed under the map; a click on a row opens its case.
 
