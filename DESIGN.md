@@ -25,19 +25,40 @@ Edit only `site/template.html` (styles, markup and script in one file). `site/in
 `public/index.html` are generated from it and must stay identical. After a change, run from the repository root:
 
 ```bash
-python3 - <<'PY'
-import urllib.request
-css = urllib.request.urlopen("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", timeout=60).read().decode()
-html = open("site/template.html", encoding="utf-8").read().replace("/*LEAFLET_CSS*/", css)
-for f in ("site/index.html", "public/index.html"):
-    open(f, "w", encoding="utf-8").write(html)
-PY
+python3 -c "import urllib.request as u; css = u.urlopen('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css').read().decode(); html = open('site/template.html', encoding='utf-8').read().replace('/*LEAFLET_CSS*/', css); [open(f, 'w', encoding='utf-8', newline='').write(html) for f in ('site/index.html', 'public/index.html')]"
 ```
 
 `python -m spotlight.cli export` also writes `public/`, but it deletes the folder first and rewrites
 `runtime.json`. Without `SPOTLIGHT_API` set that removes the live search address from the published site.
 
-To look at the page: `python3 -m http.server 8766 --directory site`, then open `http://localhost:8766`.
+## Looking at the page
+
+`localhost` means your own computer. Nobody else can open yours, so everyone starts the page from their own copy of
+the repository. It needs Python 3.7 or newer, nothing to install, and an internet connection for the map.
+
+1. Get the repository (skip `git clone` if you have it) and the newest version of the branch to look at:
+
+   ```bash
+   git clone https://github.com/LeoTkach/Spotlight.git
+   cd Spotlight
+   git checkout investigation-ui
+   git pull --ff-only
+   ```
+
+2. From that folder, start the page and leave the terminal open:
+
+   ```bash
+   python3 -m http.server 8766 --directory site
+   ```
+
+3. On the same computer open `http://localhost:8766`. `Ctrl+C` in the terminal stops it.
+
+On Windows write `py` instead of `python3`, here and in the command above. If the port is taken, use another number
+in both places. Reload the browser after rebuilding the page. Live search needs the service (see README.md); the
+test cases work without it.
+
+Without a copy of the repository: https://spotlight-gamma-two.vercel.app shows `main`. The Vercel comment in a pull
+request links to a preview of its branch, which opens only for members signed in to the Vercel project.
 
 ## Colour
 
