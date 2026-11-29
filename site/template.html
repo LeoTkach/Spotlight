@@ -6,7 +6,7 @@
 <title>Spotlight</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
 <style>
 /*LEAFLET_CSS*/
 </style>
@@ -14,230 +14,310 @@
 :root {
   color-scheme: light;
   --bg: #ffffff;
-  --surface-2: #f4f6f8;
-  --ink: #14212b;
-  --muted: #51606c;
-  --line: #d5dce2;
-  --control: #788693;
-  --accent: #0b4f75;
-  --accent-strong: #083c5a;
-  --accent-ink: #ffffff;
-  --accent-tint: #e6eff5;
-  --ais: #13794a;
-  --unassoc: #b3223a;
-  --ghost: #5c6b78;
-  --fixed: #2a62b8;
-  --buoy: #0d7785;
+  --surface: #f2f4f8;
+  --ink: #000000;
+  --muted: #5a6170;
+  --line: #e2e5ec;
+  --control: #7d8494;
+  --blue: #1246ff;
+  --blue-strong: #0b2fc2;
+  --blue-soft: #a9bfff;
+  --blue-tint: #edf1ff;
+  --on-blue: #ffffff;
+  --alert: #d6141f;
+  --ghost: #6b7280;
+  --ghost-soft: #d7dbe4;
+  --known: #000000;
   --casing: #ffffff;
-  --warn-bg: #fff6e0;
-  --warn-line: #b7791f;
-  --warn-ink: #7a4b00;
-  --sea: #d0cfd4;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --sea: #dfdee3;
+  --r-control: 8px;
+  --r-panel: 14px;
   --target: 44px;
-  --shadow-float: 0 2px 8px rgba(20, 33, 43, .18);
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-head: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
-  --font-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath fill-rule='evenodd' d='M11 0a11 11 0 100 22 11 11 0 000-22zm5.2 8.4l-6.1 6.4-.1.1-4.2-4.1 1.4-1.500 2.700 2.600 4.800-5z'/%3E%3C/svg%3E");
+  --float: 0 1px 2px rgb(0 0 0 / .08), 0 8px 24px rgb(12 24 64 / .14);
+  --font: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/22px var(--font-body); }
-h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-family: var(--font-head); font-weight: 600; text-wrap: balance; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/22px var(--font); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, fieldset { margin: 0; }
+fieldset { padding: 0; border: 0; min-width: 0; }
+h1, h2, h3 { font-family: var(--font); font-weight: 700; text-wrap: balance; }
 button, input, select, textarea { font: inherit; color: inherit; }
-a { color: var(--accent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.mono { font-family: var(--font-data); font-size: 13px; font-variant-numeric: tabular-nums; }
-.small { font-size: 13px; line-height: 18px; color: var(--muted); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.small { font-size: 13px; line-height: 19px; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: -999px; top: 8px; z-index: 3000; background: var(--bg); padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--radius-sm); }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 3000; background: var(--bg); padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--r-control); }
 .skip:focus { left: 8px; }
-.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; }
+.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--target); padding: 0 14px; border: 1px solid var(--control); border-radius: var(--radius-sm); background: var(--bg); font-weight: 600; cursor: pointer; white-space: nowrap; }
-.btn:hover { background: var(--surface-2); border-color: var(--accent); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
-.btn:disabled { background: var(--surface-2); border-color: var(--line); color: var(--muted); cursor: default; }
-.btn.small { min-height: 32px; padding: 0 10px; font-size: 13px; color: var(--ink); }
-.btn.float { box-shadow: var(--shadow-float); }
-.iconbtn { display: inline-grid; place-items: center; width: var(--target); height: var(--target); flex: none; border: 1px solid var(--control); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; }
-.iconbtn:hover { background: var(--surface-2); border-color: var(--accent); }
-.iconbtn.plain { border-color: transparent; }
-.iconbtn svg.solid { width: 14px; height: 14px; fill: currentColor; }
-.linkbtn { border: 0; background: none; padding: 4px 0; color: var(--accent); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.linkbtn:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
-input[type="date"], input[type="search"], input[type="number"], select, textarea { border: 1px solid var(--control); border-radius: var(--radius-sm); background: var(--bg); padding: 0 8px; min-height: 36px; }
-textarea { width: 100%; min-height: 64px; padding: 8px; }
-input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--target); padding: 0 18px; border: 1px solid transparent; border-radius: var(--r-control); background: var(--surface); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--line); }
+.btn.primary { background: var(--blue); color: var(--on-blue); }
+.btn.primary:hover { background: var(--blue-strong); }
+.btn.dark { background: var(--ink); color: #fff; }
+.btn.dark:hover { background: var(--blue); }
+.btn.white { background: var(--bg); color: var(--ink); }
+.btn.white:hover { background: var(--blue-tint); }
+.btn.float { box-shadow: var(--float); }
+.btn:disabled { background: var(--surface); color: var(--muted); cursor: default; }
+.btn.small { min-height: 34px; padding: 0 12px; font-size: 13px; color: var(--ink); background: var(--bg); border-color: var(--line); }
+.btn.small:hover { border-color: var(--blue); background: var(--bg); color: var(--blue); }
+.round { display: inline-grid; place-items: center; width: var(--target); height: var(--target); flex: none; border: 0; border-radius: 50%; background: var(--surface); cursor: pointer; }
+.round:hover { background: var(--blue); color: var(--on-blue); }
+.round.bare { background: none; }
+.round.bare:hover { background: var(--surface); color: inherit; }
+input[type="date"], input[type="search"], input[type="number"], select, textarea { min-height: var(--target); padding: 0 12px; border: 1px solid var(--control); border-radius: var(--r-control); background: var(--bg); }
+textarea { width: 100%; min-height: 72px; padding: 10px 12px; resize: vertical; }
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--blue); cursor: pointer; }
 
 /* First screen: header, map with legend, passes */
-.work { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 520px; }
-.has-case .work { height: calc(100vh - 72px); height: calc(100dvh - 72px); }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-.top h1 { font-size: 22px; line-height: 28px; font-weight: 700; margin-right: 12px; }
-#case-name { font-weight: 600; min-width: 0; }
-#case-name span { font-weight: 400; color: var(--muted); margin-left: 8px; }
-.svc { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
-.svc::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--muted); }
-.svc.on::before { background: var(--ais); border-color: var(--ais); }
+.work { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 540px; }
+.has-case .work { height: calc(100vh - 64px); height: calc(100dvh - 64px); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 20px; }
+.top h1 { margin-right: 18px; font-size: 24px; line-height: 32px; font-weight: 900; letter-spacing: -.01em; }
+#case-name { margin-left: 10px; font-weight: 700; min-width: 0; }
+#case-name span { margin-left: 10px; font-weight: 400; color: var(--muted); }
 .menu { position: relative; }
-.menu ul { position: absolute; top: calc(100% + 4px); left: 0; z-index: 2000; min-width: 280px; margin: 0; padding: 4px; list-style: none; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius-md); box-shadow: var(--shadow-float); }
-.menu li button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: none; text-align: left; cursor: pointer; }
-.menu li button:hover, .menu li button:focus-visible { background: var(--surface-2); }
-.menu li button[aria-checked="true"] { background: var(--accent-tint); }
-.menu li b { display: block; font-weight: 600; }
+.menu ul { position: absolute; top: calc(100% + 8px); left: 0; z-index: 2000; width: 320px; max-width: calc(100vw - 40px); margin: 0; padding: 8px; list-style: none; background: var(--bg); border-radius: var(--r-panel); box-shadow: var(--float); }
+.menu li button { display: block; width: 100%; padding: 12px 16px; border: 0; border-radius: var(--r-control); background: none; text-align: left; cursor: pointer; }
+.menu li button:hover, .menu li button:focus-visible { background: var(--blue); color: var(--on-blue); }
+.menu li button:hover .small, .menu li button:focus-visible .small { color: inherit; }
+.menu li button[aria-checked="true"]:not(:hover, :focus-visible) { background: var(--blue-tint); }
+.menu li b { display: block; font-weight: 700; }
 
 .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
-.has-case .stage { grid-template-columns: minmax(0, 1fr) 280px; }
+.has-case .stage { grid-template-columns: minmax(0, 1fr) 312px; }
 .mapbox { position: relative; min-width: 0; min-height: 0; }
-#map { position: absolute; inset: 0; background: var(--sea); }
-.leaflet-container { font-family: var(--font-body); background: var(--sea); }
+#map { position: absolute; inset: 0; }
+.leaflet-container { font-family: var(--font); background: var(--sea); }
+.leaflet-tile-pane { filter: brightness(1.075); }
 .leaflet-container img.leaflet-tile { mix-blend-mode: normal; }   /* plus-lighter leaves white seams on a light basemap */
 .leaflet-container.capturing, .leaflet-container.capturing .leaflet-interactive { cursor: crosshair; }
 .leaflet-container.capturing .leaflet-interactive, .leaflet-container.capturing .leaflet-marker-icon { pointer-events: none; }
 .leaflet-container.capturing { touch-action: none; }
-path.ring:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
-.leaflet-bar, .leaflet-touch .leaflet-bar { border: 1px solid var(--control); border-radius: var(--radius-sm); box-shadow: var(--shadow-float); }
-.leaflet-bar a, .leaflet-touch .leaflet-bar a { width: var(--target); height: var(--target); line-height: 42px; background: var(--bg); color: var(--ink); border-color: var(--line); }
-.leaflet-bar a:hover, .leaflet-bar a:focus { background: var(--surface-2); color: var(--ink); }
-.leaflet-container .leaflet-control-attribution { background: rgb(255 255 255 / .9); color: var(--muted); font-size: 11px; }
-.leaflet-container .leaflet-control-attribution a { color: var(--accent); }
-.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg); color: var(--ink); box-shadow: var(--shadow-float); }
-.leaflet-popup-content-wrapper { border-radius: var(--radius-md); }
-.leaflet-popup-content { margin: 12px; font-size: 13px; line-height: 18px; }
+path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.leaflet-bar, .leaflet-touch .leaflet-bar { border: 0; border-radius: var(--r-control); box-shadow: var(--float); overflow: hidden; }
+.leaflet-bar a, .leaflet-touch .leaflet-bar a { width: var(--target); height: var(--target); line-height: 44px; background: var(--bg); color: var(--ink); border-color: var(--line); }
+.leaflet-bar a:hover, .leaflet-bar a:focus-visible { background: var(--blue); color: var(--on-blue); }
+.leaflet-touch .leaflet-control-zoom a:focus-visible { outline-offset: -4px; outline-color: #fff; }
+.leaflet-container .leaflet-control-attribution { background: rgb(255 255 255 / .92); color: var(--muted); font-size: 11px; padding: 1px 8px; }
+.leaflet-container .leaflet-control-attribution a { color: var(--blue-strong); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg); color: var(--ink); box-shadow: var(--float); }
+.leaflet-popup-content-wrapper { border-radius: var(--r-panel); }
+.leaflet-popup-content { margin: 16px; font-size: 13px; line-height: 19px; }
 .leaflet-popup-content h3 { font-size: 16px; line-height: 22px; margin-bottom: 4px; }
-.leaflet-popup-content td { padding: 2px 8px 2px 0; vertical-align: top; }
+.leaflet-popup-content td { padding: 2px 10px 2px 0; vertical-align: top; }
 .leaflet-popup-content p { margin: 8px 0 0; color: var(--muted); }
-.leaflet-tooltip.maplabel { background: var(--bg); color: var(--ink); border: 1px solid var(--control); border-radius: var(--radius-sm); box-shadow: none; padding: 0 6px; font: 600 12px/18px var(--font-body); }
-.leaflet-tooltip.maplabel.unassoc { color: var(--unassoc); border-color: var(--unassoc); }
+.leaflet-tooltip.maplabel { padding: 1px 8px; border: 0; border-radius: 4px; background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .25); font: 700 12px/18px var(--font); }
+.leaflet-tooltip.maplabel.alert { background: var(--alert); color: #fff; }
 .leaflet-tooltip.maplabel.old { color: var(--muted); }
 .leaflet-tooltip.maplabel::before { display: none; }
 .far .leaflet-tooltip.shipname { display: none; }
-.handle { width: 16px; height: 16px; border: 2px solid var(--casing); border-radius: 2px; background: var(--accent); }
+.handle { width: 16px; height: 16px; border: 2px solid var(--casing); border-radius: 50%; background: var(--blue); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+.sq { width: 11px; height: 11px; border: 1.5px solid var(--casing); background: var(--known); }
+.sq.buoy { background: var(--known); transform-origin: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0; }
+.mkpin { display: grid; place-items: center; }
+.mkpin svg { width: 14px; height: 14px; overflow: visible; }
 
-#capture-btn { position: absolute; left: 12px; bottom: 12px; z-index: 1000; }
-#capture-hint { position: absolute; left: 12px; bottom: 64px; z-index: 1000; max-width: calc(100% - 24px); padding: 8px 12px; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius-sm); box-shadow: var(--shadow-float); font-size: 13px; line-height: 18px; }
-#back-area { position: absolute; right: 12px; top: 12px; z-index: 1000; }
-.capture { position: absolute; z-index: 1010; width: max-content; max-width: calc(100% - 16px); padding: 10px 12px; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius-md); box-shadow: var(--shadow-float); }
+#capture-btn { position: absolute; left: 16px; bottom: 16px; z-index: 1000; }
+#capture-hint { position: absolute; left: 16px; bottom: 70px; z-index: 1000; max-width: calc(100% - 32px); padding: 8px 14px; border-radius: var(--r-control); background: var(--ink); color: #fff; font-size: 13px; line-height: 19px; }
+#back-area { position: absolute; right: 16px; top: 16px; z-index: 1000; }
+.capture { position: absolute; z-index: 1010; width: max-content; max-width: calc(100% - 16px); padding: 12px 16px 16px; border-radius: var(--r-panel); background: var(--bg); box-shadow: var(--float); }
 .capture .row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
-.capture label { display: grid; gap: 2px; font-size: 13px; line-height: 18px; color: var(--muted); }
-.capture label input { color: var(--ink); font-size: 15px; min-height: var(--target); }
-.capture .size { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-bottom: 4px; font-weight: 600; }
-.capture .size .iconbtn { width: 32px; height: 32px; }
-.capture .size.bad span { color: var(--unassoc); }
-.capture .note { width: 0; min-width: 100%; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--muted); }
-.toasts { position: absolute; bottom: 32px; left: 50%; z-index: 1100; width: min(440px, calc(100% - 24px)); transform: translateX(-50%); pointer-events: none; }
-.toast { display: flex; align-items: flex-start; gap: 8px; padding: 10px 6px 10px 14px; border: 1px solid var(--warn-line); border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn-ink); box-shadow: var(--shadow-float); pointer-events: auto; }
-.toast span { flex: 1; padding: 5px 0; }
-.toast.info { border-color: var(--control); background: var(--bg); color: var(--ink); }
-.toast .iconbtn { width: 32px; height: 32px; background: none; color: inherit; }
-#hover { position: fixed; z-index: 2500; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 10px 12px; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius-md); box-shadow: var(--shadow-float); font-size: 13px; line-height: 18px; pointer-events: none; }
-#hover dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 6px 0 0; }
+.capture label { display: grid; gap: 4px; font-size: 13px; line-height: 18px; color: var(--muted); }
+.capture label input { color: var(--ink); font-size: 15px; }
+.capture .size { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; margin-bottom: 4px; font: 700 18px/24px var(--font); }
+.capture .size .round { width: 34px; height: 34px; margin-right: -8px; }
+.capture .size.bad span { color: var(--alert); }
+.capture .note { width: 0; min-width: 100%; margin-top: 10px; font-size: 13px; line-height: 19px; color: var(--muted); }
+.toasts { position: absolute; bottom: 36px; left: 50%; z-index: 1100; width: min(460px, calc(100% - 24px)); transform: translateX(-50%); pointer-events: none; }
+.toast { display: flex; align-items: flex-start; gap: 8px; padding: 10px 8px 10px 18px; border-radius: var(--r-control); background: var(--alert); color: #fff; box-shadow: var(--float); pointer-events: auto; font-weight: 700; }
+.toast span { flex: 1; padding: 6px 0; }
+.toast.info { background: var(--ink); }
+.toast .round { width: 34px; height: 34px; color: #fff; }
+.toast .round:hover { background: rgb(255 255 255 / .2); color: #fff; }
+.toast :focus-visible { outline-color: #fff; }
+#hover { position: fixed; z-index: 2500; width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 14px 16px; border-radius: var(--r-panel); background: var(--bg); box-shadow: var(--float); font-size: 13px; line-height: 19px; pointer-events: none; }
+#hover dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 18px; margin: 8px 0 0; }
 #hover dt { color: var(--muted); }
-#hover dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+#hover dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 #hover p { color: var(--muted); }
-#hover .hint { margin-top: 6px; }
+#hover .hint { margin-top: 8px; color: var(--blue); font-weight: 700; }
 
-.legend { border-left: 1px solid var(--line); padding: 12px 16px 16px; overflow-y: auto; }
-.legend h2 { font-size: 16px; line-height: 22px; margin-bottom: 4px; }
-.legend fieldset, .legend .grp { margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
-.legend legend { float: left; width: 100%; padding: 0 0 4px; font-weight: 600; }
+.legend { padding: 4px 20px 12px; overflow-y: auto; }
+.legend h2 { font-size: 20px; line-height: 28px; margin-bottom: 6px; }
+.legend .grp { padding: 8px 0; border-top: 1px solid var(--line); }
+.legend label { display: flex; align-items: center; gap: 10px; min-height: 28px; border-radius: 6px; cursor: pointer; }
+.legend label:hover { background: var(--surface); }
+.legend label.head { font-weight: 700; }
+.legend ul { margin: 0; padding: 0 0 0 28px; list-style: none; }
+.legend li label { font-size: 14px; line-height: 18px; }
+.legend li label > span:first-of-type { flex: 1; }
+.legend .n { min-width: 24px; padding-right: 4px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend li label:has(input:not(:checked)) { color: var(--muted); }
+.legend li label:has(input:not(:checked)) .mk { opacity: .45; }
+.legend fieldset { padding: 8px 0 0; border-top: 1px solid var(--line); }
+.legend legend { float: left; width: 100%; padding: 0 0 4px; font-weight: 700; }
 .legend legend + * { clear: both; }
-.legend label { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
-.legend label.layer { font-weight: 600; }
-.legend ul { margin: 0; padding: 0 0 0 26px; list-style: none; font-size: 13px; line-height: 18px; }
-.legend li { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
-.legend .off { color: var(--muted); }
 .mk { width: 18px; height: 18px; flex: none; overflow: visible; }
 
-.focusbar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 13px; line-height: 18px; }
-.passes { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.passes .ctl { display: flex; gap: 4px; }
-.track { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; padding: 3px; }
-.pass { flex: 0 0 auto; min-width: 112px; min-height: var(--target); padding: 4px 8px 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); text-align: left; cursor: pointer; }
-.pass:hover { border-color: var(--accent); }
-.pass[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-.pass b { display: block; font: 600 14px/18px var(--font-head); }
-.pass span { display: block; font-size: 13px; line-height: 18px; }
-.empty { padding: 12px 16px; border-top: 1px solid var(--line); color: var(--muted); }
+.focusbar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 20px; background: var(--blue-tint); font-size: 13px; line-height: 19px; }
+.passes { display: flex; align-items: center; gap: 14px; padding: 10px 20px; }
+.passes .ctl { display: flex; gap: 6px; }
+.track { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; padding: 4px; scrollbar-width: none; }
+.track::-webkit-scrollbar { display: none; }
+.pass { flex: 1 0 124px; max-width: 176px; padding: 8px 14px 9px; border: 0; border-radius: 10px; background: var(--surface); text-align: left; cursor: pointer; }
+.pass b { display: block; font: 700 24px/28px var(--font); }
+.pass b small { font-size: 13px; font-weight: 400; letter-spacing: 0; }
+.pass span { display: block; font-size: 13px; line-height: 18px; color: var(--muted); white-space: nowrap; }
+.pass:hover { background: var(--blue-tint); }
+.pass[aria-pressed="true"] { background: var(--blue); color: var(--on-blue); }
+.pass[aria-pressed="true"] span { color: inherit; }
+.empty { padding: 14px 20px; color: var(--muted); }
 
 /* Under the map */
-.results { padding: 14px 16px 40px; max-width: 1400px; }
-.results h2 { font-size: 20px; line-height: 26px; }
-.results details { margin-top: 8px; max-width: 90ch; }
-.results summary { cursor: pointer; width: fit-content; min-height: 24px; color: var(--accent); font-weight: 600; font-size: 13px; }
-.results details p { margin-top: 6px; }
-.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0 12px; border-bottom: 1px solid var(--line); }
-.tabs button { min-height: var(--target); padding: 0 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font-weight: 600; cursor: pointer; }
-.tabs button:hover { color: var(--ink); background: var(--surface-2); }
-.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
-.filters label { display: inline-flex; align-items: center; gap: 8px; }
-.filters .small { flex-basis: 100%; }
-.tblwrap { position: relative; overflow-x: auto; }
-table.tbl { width: 100%; border-collapse: collapse; }
-.tbl th { padding: 8px 12px; background: var(--surface-2); color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 600; text-align: left; white-space: nowrap; }
-.tbl td { padding: 6px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.tbl tbody tr:hover { background: var(--surface-2); }
-.tbl .num { text-align: right; white-space: nowrap; }
-.tbl .act { text-align: right; }
-.tbl td.none { color: var(--muted); padding: 16px 12px; }
-.about { max-width: 80ch; display: grid; gap: 12px; }
-.tag { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
-.tag.ais { color: var(--ais); } .tag.unassoc { color: var(--unassoc); } .tag.ghost, .tag.known { color: var(--muted); }
-.badge { display: inline-block; padding: 0 8px; border: 1px solid var(--control); border-radius: var(--radius-sm); font-size: 13px; line-height: 20px; color: var(--muted); }
-.badge.review { color: var(--unassoc); border-color: var(--unassoc); }
-.badge.tanker { color: var(--accent); border-color: var(--accent); }
+.results { padding: 12px 20px 64px; max-width: 1480px; }
+.results h2 { font-size: 34px; line-height: 42px; letter-spacing: -.01em; }
+.tally { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 8px; margin: 18px 0 14px; }
+.tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 148px; padding: 16px 18px; border: 0; border-radius: var(--r-panel); background: var(--surface); text-align: left; cursor: pointer; }
+.tile b { font: 700 56px/56px var(--font); letter-spacing: -.03em; }
+.tile span { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.tile.zero b { color: var(--muted); }
+.tile.all { background: var(--ink); color: #fff; }
+.tile.assoc:not(.zero) { background: var(--blue); color: #fff; --c: #fff; }
+.tile.ambig:not(.zero) { background: var(--blue-soft); --c: #000; }
+.tile.unassoc:not(.zero) { background: var(--alert); color: #fff; --c: #fff; }
+.tile.weak:not(.zero) { background: var(--ghost-soft); --c: #000; }
+.tile:hover { filter: brightness(.95); }
+.tile.all:hover { filter: none; background: #24272e; }
+.tile[aria-pressed="true"]::after { content: ""; position: absolute; top: 18px; right: 18px; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
+.tile:focus-visible { outline-offset: 3px; }
+.aisinfo { max-width: 96ch; padding: 4px 0; }
+.aisinfo summary { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-weight: 700; color: var(--blue); cursor: pointer; list-style: none; }
+.aisinfo summary::-webkit-details-marker { display: none; }
+.aisinfo summary .ico { transition: transform .15s; }
+.aisinfo[open] summary .ico { transform: rotate(180deg); }
+.aisinfo p + p { margin-top: 8px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 14px; }
+.tabs button { min-height: var(--target); padding: 0 18px; border: 0; border-radius: 999px; background: var(--surface); font-weight: 700; cursor: pointer; }
+.tabs button:hover { background: var(--line); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 6px; min-height: var(--target); }
+.filters label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.filters select, .filters input { color: var(--ink); }
+.filters .count { margin-right: auto; font-weight: 700; }
+.linkbtn { border: 0; background: none; padding: 4px 0; color: var(--blue); font-weight: 700; cursor: pointer; }
+.linkbtn:hover { color: var(--blue-strong); }
+.tblwrap { position: relative; overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+.rows { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+.rows th { padding: 6px 16px 0; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 700; text-align: left; white-space: nowrap; }
+.rows tr { --row: var(--surface); }
+.rows td { padding: 9px 16px; background: var(--row); vertical-align: middle; }
+.rows td + td { box-shadow: -1px 0 0 var(--row); }   /* closes the hairline between cells */
+.rows td:first-child { border-radius: 10px 0 0 10px; }
+.rows td:last-child { border-radius: 0 10px 10px 0; text-align: right; }
+.rows td.none { border-radius: 10px; padding: 20px 16px; color: var(--muted); text-align: left; }
+.rows .num { white-space: nowrap; text-align: right; }
+.rows tr[data-cand], .rows tr[data-vessel] { cursor: pointer; }
+.rows tr[data-cand]:hover, .rows tr[data-vessel]:hover, .rows tr[data-cand]:focus-within, .rows tr[data-vessel]:focus-within { color: #fff; --c: #fff; --muted: #fff; --row: var(--blue); }
+.rowname { border: 0; padding: 6px 0; background: none; font-weight: 700; text-align: left; cursor: pointer; }
+.quiet { margin-left: 6px; font-weight: 400; color: var(--muted); }
+.rowname:focus-visible { outline-color: #fff; }
+.rows tr:focus-within .btn.small:focus-visible { outline-color: #fff; }
+.tag { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+.about { max-width: 76ch; display: grid; gap: 14px; }
+.pill { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; line-height: 22px; color: var(--ink); white-space: nowrap; }
+.pill.review { background: var(--alert); color: #fff; }
+.pill.tanker { background: var(--ink); color: #fff; }
 
 /* Case window */
-dialog#case { width: min(820px, 94vw); max-height: 90vh; padding: 0; border: 1px solid var(--control); border-radius: var(--radius-md); background: var(--bg); color: var(--ink); overflow: hidden; }
-dialog#case[open] { display: flex; flex-direction: column; }
-dialog#case::backdrop { background: rgb(20 33 43 / .45); }
-.case-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--line); }
-.case-head h2 { font-size: 20px; line-height: 26px; }
-#case-body { padding: 16px 20px 24px; overflow-y: auto; }
-#case-body > * + * { margin-top: 12px; }
-#case-body h3 { font-size: 16px; line-height: 22px; margin: 24px 0 8px; }
-#case-body table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
-#case-body th, #case-body td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-#case-body th { background: var(--surface-2); color: var(--muted); font-weight: 600; }
-#case-body td.mono { white-space: nowrap; }
+dialog#case { width: min(1120px, 96vw); height: min(860px, 94vh); max-height: none; padding: 0; border: 0; border-radius: 18px; background: var(--bg); color: var(--ink); overflow: hidden; box-shadow: var(--float); }
+dialog#case[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+dialog#case::backdrop { background: rgb(8 14 40 / .55); }
+.case-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 16px 12px 28px; }
+.case-head h2 { font-size: 28px; line-height: 34px; letter-spacing: -.01em; }
+#case-body { display: grid; grid-template-columns: minmax(0, 1fr) 372px; min-height: 0; }
+.case-main { padding: 0 28px 32px; overflow-y: auto; }
+.case-main > * + * { margin-top: 18px; }
+.case-main h3 { font-size: 18px; line-height: 24px; margin: 30px 0 8px; }
+.case-side { padding: 0 16px 24px; overflow-y: auto; display: grid; gap: 12px; align-content: start; }
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fig { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 104px; padding: 14px 16px; border-radius: var(--r-panel); background: var(--surface); }
+.fig b { font: 700 34px/36px var(--font); letter-spacing: -.02em; white-space: nowrap; }
+.fig b small { margin-left: 4px; font-size: 17px; letter-spacing: 0; }
+.fig span { font-size: 13px; line-height: 18px; color: var(--muted); }
+.facts { display: grid; grid-template-columns: 160px minmax(0, 1fr); margin-bottom: 0; }
+.facts dt, .facts dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.facts dt { color: var(--muted); padding-right: 16px; }
+.next { padding: 16px 18px; border-radius: var(--r-panel); background: var(--blue-tint); }
+.case-main figure { margin: 0; display: flex; gap: 16px; align-items: flex-end; }
+.case-main img { display: block; width: 200px; height: 200px; flex: none; border-radius: 10px; }
+.case-main table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 19px; }
+.case-main th, .case-main td { text-align: left; padding: 8px 12px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.case-main th { color: var(--muted); font-weight: 700; border-top: 0; }
+.case-main td.num { white-space: nowrap; }
 .scroll { overflow-x: auto; }
-.facts { display: grid; grid-template-columns: 150px minmax(0, 1fr); margin: 0; border-top: 1px solid var(--line); }
-.facts dt, .facts dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); }
-.facts dt { color: var(--muted); padding-right: 12px; }
-.evidence { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.evidence .facts { flex: 1 1 380px; }
-.evidence figure { margin: 0; width: 200px; }
-.evidence img { display: block; width: 200px; height: 200px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-.evidence figcaption { margin-top: 6px; }
-.question { padding: 10px 14px; background: var(--surface-2); border-radius: var(--radius-sm); }
-.inv .grid2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
-.inv input[type="number"] { width: 72px; margin: 0 4px; }
-.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.formerr { color: var(--unassoc); font-weight: 600; }
+.act { padding: 20px; border-radius: var(--r-panel); }
+.act h3 { font-size: 20px; line-height: 26px; margin-bottom: 6px; }
+.act .btn { width: 100%; margin-top: 14px; }
+.act.inv { background: var(--blue); color: var(--on-blue); }
+.act.inv .small { color: #fff; margin-top: 10px; }
+.act.inv label { display: grid; gap: 4px; margin-top: 12px; font-size: 13px; line-height: 18px; }
+.act.inv input, .act.inv textarea { border-color: transparent; color: var(--ink); font-size: 15px; line-height: 21px; }
+.act.inv textarea { min-height: 112px; }
+.act.inv .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.act.inv :focus-visible { outline-color: #fff; }
+.act.review { background: var(--surface); }
+.choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--bg); cursor: pointer; }
+.choice + .choice { margin-top: 6px; }
+.choice:hover { background: var(--blue-tint); }
+.choice input { margin-top: 2px; }
+.choice b { display: block; font-weight: 700; }
+.choice:has(:checked) { background: var(--ink); color: #fff; }
+.choice:has(:checked) .small { color: #fff; }
+.act.review label.note { display: grid; gap: 4px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.act.review label.note textarea { color: var(--ink); font-size: 15px; line-height: 21px; }
+.formerr { margin-top: 8px; color: var(--alert); font-weight: 700; }
+.formerr:empty { display: none; }
+.history { margin: 0; padding: 0; list-style: none; }
+.history li { padding: 10px 0; border-top: 1px solid var(--line); }
+.history b { font-weight: 700; }
 
+@media (max-width: 1100px) {
+  .has-case .stage { grid-template-columns: minmax(0, 1fr) 280px; }
+  .tally { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #case-body { grid-template-columns: minmax(0, 1fr) 330px; }
+}
 @media (max-width: 900px) {
   .work, .has-case .work { height: auto; min-height: 0; }
   .has-case .stage { grid-template-columns: minmax(0, 1fr); }
-  .mapbox { height: 68vh; min-height: 420px; }
-  #capture-btn { bottom: 48px; }
-  #capture-hint { bottom: 100px; }
-  .toasts { bottom: 100px; }
-  .top h1 { margin-right: 0; }
-  .legend { border-left: 0; border-top: 1px solid var(--line); }
-  #case-name, .svc { flex-basis: 100%; }
-  .svc { margin-left: 0; }
-  .facts { grid-template-columns: minmax(0, 1fr); }
-  .facts dt { border-bottom: 0; padding-bottom: 0; }
-  .facts dd { padding-top: 0; }
+  .mapbox { height: 68vh; min-height: 440px; }
+  .top { padding: 10px 16px; }
+  .top h1 { margin-right: 8px; }
+  #case-name { flex-basis: 100%; margin-left: 0; }
+  #capture-btn { bottom: 52px; }
+  #capture-hint { bottom: 106px; }
+  .toasts { bottom: 106px; }
+  .legend { padding-top: 16px; }
+  .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile.all { grid-column: 1 / -1; }
+  .results h2 { font-size: 28px; line-height: 34px; }
   .capture { width: calc(100% - 16px); }
   .capture .row label { flex: 1 1 130px; }
   .capture .row label input { width: 100%; min-width: 0; }
   .capture .row .btn { flex: 1 1 100%; }
+  dialog#case { width: 100vw; max-width: none; height: 100dvh; border-radius: 0; }
+  #case-body { display: block; overflow-y: auto; }
+  .case-main, .case-side { overflow: visible; padding-inline: 16px; }
+  .case-head { padding-left: 16px; }
+  .figs { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .fig b { font-size: 24px; line-height: 28px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts dd { padding-top: 0; border-top: 0; }
+  .facts dt { padding-bottom: 0; }
+  .case-main figure { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -249,24 +329,23 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
   <header class="top">
     <h1>Spotlight</h1>
     <div class="menu" id="cases">
-      <button class="btn" id="cases-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cases-list">Test cases <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+      <button class="btn dark" id="cases-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cases-list">Test cases <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
       <ul id="cases-list" role="menu" aria-labelledby="cases-btn" hidden></ul>
     </div>
     <button class="btn" id="case-clear" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg> Close case</button>
     <p id="case-name" aria-live="polite"></p>
-    <p class="svc small" id="mode-note" hidden></p>
   </header>
 
   <div class="stage">
     <section class="mapbox" aria-label="Map">
       <div id="map"></div>
-      <button class="btn float" id="back-area" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4L2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 4 4V13"/></svg> Back to area</button>
-      <button class="btn float" id="capture-btn" type="button" aria-pressed="false" aria-describedby="capture-help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg> <span>Capture area</span></button>
+      <button class="btn white float" id="back-area" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4L2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 4 4V13"/></svg> Back to area</button>
+      <button class="btn primary float" id="capture-btn" type="button" aria-pressed="false" aria-describedby="capture-help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg> <span>Capture area</span></button>
       <span class="sr" id="capture-help">Drag on the map to outline an area. From the keyboard, Enter places a square in the middle of the map and Escape cancels.</span>
       <p id="capture-hint" hidden>Drag on the map to outline an area. Esc cancels.</p>
       <form class="capture" id="capture" aria-label="Search the captured area" novalidate hidden>
         <div class="size"><span id="capture-size"></span>
-          <button class="iconbtn plain" id="capture-x" type="button" aria-label="Discard the captured area"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+          <button class="round bare" id="capture-x" type="button" aria-label="Discard the captured area"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
         <div class="row">
           <label>From <input type="date" id="s-start"></label>
           <label>To <input type="date" id="s-end"></label>
@@ -280,27 +359,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
 
     <aside class="legend" id="legend" aria-label="Map legend" hidden>
       <h2>Legend</h2>
-      <div class="grp">
-        <label class="layer"><input type="checkbox" id="ly-ships" checked> Radar candidates</label>
-        <ul id="lg-ships"></ul>
-      </div>
-      <div class="grp">
-        <label class="layer"><input type="checkbox" id="ly-ais" checked> AIS without radar</label>
-        <ul><li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4.5" fill="var(--ais)"/></svg><span class="lg" data-gfw="AIS presence, no radar candidate" data-dma="AIS ship, no radar candidate"></span></li>
-          <li id="lg-track"><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 13L17 5" fill="none" stroke="var(--ais)" stroke-width="2" stroke-dasharray="3 3"/></svg><span>AIS track, 20 min either side</span></li></ul>
-      </div>
-      <div class="grp">
-        <label class="layer"><input type="checkbox" id="ly-fixed" checked> Known objects</label>
-        <ul>
-          <li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="var(--fixed)"/></svg>Lighthouse or platform</li>
-          <li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="var(--buoy)"/></svg>Buoy or light</li>
-          <li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/></svg>Island</li>
-        </ul>
-      </div>
-      <div class="grp">
-        <label class="layer"><input type="checkbox" id="ly-small"> Faint dots</label>
-        <ul><li><svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="none" stroke="var(--ghost)" stroke-width="2"/></svg>Small boat, buoy or noise</li></ul>
-      </div>
+      <div id="lg-layers"></div>
       <fieldset>
         <legend>Satellite image</legend>
         <label><input type="radio" name="img" value="radar" checked> Radar (Sentinel-1)</label>
@@ -318,9 +377,8 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
   <p class="empty" id="empty">Open a test case, or capture an area on the map.</p>
   <nav class="passes" id="passbar" aria-label="Satellite passes" hidden>
     <div class="ctl">
-      <button class="iconbtn" id="prev" type="button" aria-label="Previous pass"><svg class="solid" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4.5 8l6 6z"/></svg></button>
-      <button class="iconbtn" id="play" type="button" aria-label="Play through passes"><svg class="solid" viewBox="0 0 16 16" id="playicon" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg></button>
-      <button class="iconbtn" id="next" type="button" aria-label="Next pass"><svg class="solid" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2l6 6-6 6z"/></svg></button>
+      <button class="round" id="prev" type="button" aria-label="Previous pass"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"/></svg></button>
+      <button class="round" id="next" type="button" aria-label="Next pass"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
     </div>
     <div class="track" id="track"></div>
   </nav>
@@ -328,15 +386,17 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
 
 <main class="results" id="results" tabindex="-1" hidden>
   <h2 id="pm-date"></h2>
-  <p id="pm-sum" aria-live="polite"></p>
-  <details id="pm-more">
-    <summary>How this pass was checked</summary>
-    <p class="small"><span id="pm-orbit"></span><span id="pm-src"></span></p>
-    <p class="small" id="pm-times"></p>
-    <p class="small" id="pass-ais-note"></p>
-  </details>
+  <p class="sr" id="pm-sum" aria-live="polite"></p>
+  <p id="pm-none" class="small" hidden>Capture the area again with other dates.</p>
 
   <div id="tabbox">
+    <div class="tally" id="tally" role="group" aria-label="Radar candidates on this pass. Choosing one filters the list below, not the map."></div>
+    <details class="aisinfo" id="pm-more">
+      <summary>AIS data and matching method <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+      <p class="small" id="pm-times"></p>
+      <p class="small" id="pass-ais-note"></p>
+    </details>
+
     <div class="tabs" role="tablist" aria-label="Evidence for this pass">
       <button type="button" role="tab" id="t-cand" aria-controls="p-cand" aria-selected="true">Radar candidates</button>
       <button type="button" role="tab" id="t-ais" aria-controls="p-ais" aria-selected="false" tabindex="-1">AIS without radar</button>
@@ -345,14 +405,8 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     </div>
 
     <section role="tabpanel" id="p-cand" aria-labelledby="t-cand">
-      <div class="filters" role="group" aria-label="Filter radar candidates">
-        <label>Show <select id="f-cand">
-          <option value="all">All candidates</option>
-          <option value="unassoc">Unassociated</option>
-          <option value="assoc">AIS close / identified</option>
-          <option value="ambig">Possible / ambiguous</option>
-          <option value="weak">Likely ghost or weak</option>
-        </select></label>
+      <div class="filters" role="group" aria-label="Filter the list of radar candidates">
+        <span class="count" id="cand-count" aria-live="polite"></span>
         <label>Decision <select id="f-cand-rv">
           <option value="all">Any</option>
           <option value="none">Not reviewed</option>
@@ -361,24 +415,24 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
           <option value="referred">Referred</option>
         </select></label>
         <label><input type="checkbox" id="f-large"> 100 m or longer</label>
-        <span class="small" id="cand-count" aria-live="polite"></span>
       </div>
       <div class="tblwrap" tabindex="0" role="region" aria-label="Radar candidates, brightest first">
-        <table class="tbl"><thead><tr><th scope="col">Status</th><th scope="col">Candidate</th><th scope="col">Position</th><th scope="col" class="num">Length (radar)</th><th scope="col" class="num">Brightness</th><th scope="col" class="num">From land</th><th scope="col">Decision</th><th scope="col"><span class="sr">Map</span></th></tr></thead>
+        <table class="rows"><thead><tr><th scope="col">Status</th><th scope="col">Candidate</th><th scope="col">Position</th><th scope="col" class="num">Length (radar)</th><th scope="col" class="num">Brightness</th><th scope="col" class="num">From land</th><th scope="col">Decision</th><th scope="col"><span class="sr">Map</span></th></tr></thead>
         <tbody id="passlist"></tbody></table>
       </div>
       <p class="small" id="small-note" style="margin-top:8px"></p>
     </section>
 
     <section role="tabpanel" id="p-ais" aria-labelledby="t-ais" hidden>
-      <p id="aiscell-note" class="small" style="margin-bottom:8px;max-width:90ch"></p>
+      <p id="aiscell-note" class="small" style="margin-bottom:4px;max-width:90ch"></p>
       <div class="tblwrap" tabindex="0" role="region" aria-label="AIS presence without a radar candidate">
-        <table class="tbl"><thead id="aiscells-head"></thead><tbody id="aiscells"></tbody></table>
+        <table class="rows"><thead id="aiscells-head"></thead><tbody id="aiscells"></tbody></table>
       </div>
     </section>
 
     <section role="tabpanel" id="p-ves" aria-labelledby="t-ves" hidden>
       <div class="filters" id="vessel-filters" role="group" aria-label="Filter named vessels">
+        <span class="count" id="vessel-count" aria-live="polite"></span>
         <input type="search" id="fv-q" placeholder="Name, IMO or MMSI" aria-label="Search named vessels by name, IMO or MMSI">
         <label>Type <select id="fv-type">
           <option value="all">All</option>
@@ -399,10 +453,9 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
           <option value="needs_more_evidence">Evidence requested</option>
           <option value="referred">Referred</option>
         </select></label>
-        <span class="small" id="vessel-count" aria-live="polite"></span>
       </div>
       <div class="tblwrap" id="vessel-table" tabindex="0" role="region" aria-label="Named vessels">
-        <table class="tbl"><thead><tr><th scope="col">Vessel</th><th scope="col">Type</th><th scope="col">Flag</th><th scope="col">IMO</th><th scope="col">Last port</th><th scope="col">Status</th></tr></thead>
+        <table class="rows"><thead><tr><th scope="col">Vessel</th><th scope="col">Type</th><th scope="col">Flag</th><th scope="col">IMO</th><th scope="col">Last port</th><th scope="col">Decision</th><th scope="col">Status</th></tr></thead>
         <tbody id="vessellist"></tbody></table>
       </div>
       <p class="small" id="vessels-note" style="margin-top:8px;max-width:90ch"></p>
@@ -413,7 +466,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
         <p><b>Data.</b> Contains modified Copernicus Sentinel-1 data (2026), via Microsoft Planetary Computer and Copernicus Data Space Ecosystem. Land mask: ESA WorldCover 2021. AIS: Global Fishing Watch, hourly AIS presence by ~1 km cell (flags, no names); in Danish waters, the Danish Maritime Authority historical AIS archive (every received message, with names).</p>
         <p><b>Radar candidates.</b> Returns much brighter than the surrounding sea (adaptive threshold), outside land, tidal flats and known lighthouses, buoys and islands. Within 1.5 km of shore only very bright returns count. Radar ghosts and returns weak in the VH channel are marked separately. Faint dots never count.</p>
         <p><b>AIS comparison.</b> Each candidate is compared with aggregated AIS presence around the image time: "close" when a slow vessel was reported within 1 km, "possible" when a vessel could have sailed there in the time gap, "unassociated" when this query returned no compatible presence. None of these identifies a ship: names and types come only from separately sourced vessel records.</p>
-        <p><b>Known objects.</b> Loaded before the ship search: lighthouses, buoys and platforms from OpenStreetMap, small islands from ESA WorldCover.</p>
+        <p><b>Known objects.</b> Loaded before the ship search: lighthouses, buoys and platforms from OpenStreetMap, small islands from ESA WorldCover. A radar return at one of them is marked as that object and is not a candidate.</p>
       </div>
     </section>
   </div>
@@ -422,8 +475,8 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
 <div id="hover" role="tooltip" hidden></div>
 
 <dialog id="case" aria-labelledby="case-title">
-  <div class="case-head"><h2 id="case-title"></h2><button class="iconbtn plain" id="case-close" type="button" aria-label="Close this window"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
-  <div id="case-body" tabindex="-1"></div>
+  <div class="case-head"><h2 id="case-title"></h2><button class="round bare" id="case-close" type="button" aria-label="Close this window"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div id="case-body"></div>
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -434,30 +487,45 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     ship: { color: "--muted", label: "Radar candidate", why: "Bright radar return at sea compatible with a vessel; it can also be infrastructure, a radar artefact or sea clutter." },
     small: { color: "--ghost", label: "Small target", why: "Faint point a few pixels across: a small boat, a buoy or sea clutter. Not used for alerts." },
     shore: { color: "--ghost", label: "Shore clutter", why: "Weak target close to land or tidal flats; rejected." },
-    known: { color: "--fixed", label: "Known object", why: "Sits on a lighthouse, buoy, platform or small island that was loaded before the ship search (OpenStreetMap seamarks, ESA WorldCover). Not a ship." },
+    known: { color: "--known", label: "Known object", why: "Sits on a lighthouse, buoy, platform or small island that was loaded before the ship search (OpenStreetMap seamarks, ESA WorldCover). Not a ship." },
   };
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // How each AIS state looks on the map, in the legend and in the tables. Line pattern and word carry the state, not colour alone.
+  // How each AIS state looks on the map, in the legend and in the lists. Line pattern and word carry the state, not colour alone.
   const STATES = {
-    "d-supported": { tag: "Identified", cls: "ais", dash: null },
-    "d-ambiguous": { tag: "Identity ambiguous", cls: "ais", dash: "6 4" },
-    "d-unassociated": { tag: "No AIS in reach", cls: "unassoc", dash: "9 5" },
-    "g-ais": { tag: "AIS close", cls: "ais", dash: null },
-    "g-unclear": { tag: "AIS possible", cls: "ais", dash: "6 4" },
-    "g-lead": { tag: "Unassociated", cls: "unassoc", dash: "9 5" },
-    "g-unconfirmed": { tag: "Likely ghost or weak", cls: "ghost", dash: "1 6" },
-    unchecked: { tag: "AIS not checked", cls: "ghost", dash: null },
+    "d-supported": { tag: "Identified", cls: "assoc", color: "blue", dash: null },
+    "d-ambiguous": { tag: "Identity ambiguous", cls: "ambig", color: "blue", dash: "6 4" },
+    "d-unassociated": { tag: "No AIS in reach", cls: "unassoc", color: "alert", dash: "9 5" },
+    "g-ais": { tag: "AIS close", cls: "assoc", color: "blue", dash: null },
+    "g-unclear": { tag: "AIS possible", cls: "ambig", color: "blue", dash: "6 4" },
+    "g-lead": { tag: "Unassociated", cls: "unassoc", color: "alert", dash: "9 5" },
+    "g-unconfirmed": { tag: "Likely ghost or weak", cls: "weak", color: "ghost", dash: "1 6" },
+    unchecked: { tag: "AIS not checked", cls: "other", color: "ghost", dash: null },
   };
-  const LEGEND = {
-    dma: [["d-supported", "Identified by AIS"], ["d-ambiguous", "Identity ambiguous"], ["d-unassociated", "No AIS in reach"]],
-    gfw: [["g-ais", "AIS presence close"], ["g-unclear", "AIS presence possible"], ["g-lead", "Unassociated"], ["g-unconfirmed", "Likely ghost or weak"]],
+  // The legend is the only control of what the map shows. Every entry is its own layer; a heading switches its group.
+  const SHOWN = { assoc: true, ambig: true, unassoc: true, weak: true, other: true, ais: true, tracks: true, light: true, buoy: true, island: true, back: true, small: false };
+  const svg = inner => `<svg class="mk" viewBox="0 0 18 18" aria-hidden="true">${inner}</svg>`;
+  const ringSvg = st => svg(`<circle cx="9" cy="9" r="7" fill="none" stroke="var(--c, var(--${st.color}))" stroke-width="2.6"${st.dash ? ` stroke-dasharray="${st.dash}"` : ""}${st.dash === "1 6" ? ' stroke-linecap="round"' : ""}/>`);
+  const MARK = {
+    ais: svg('<circle cx="9" cy="9" r="4.5" fill="var(--blue)"/>'),
+    tracks: svg('<path d="M1 13L17 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="3 3"/>'),
+    light: svg('<rect x="4.5" y="4.5" width="9" height="9" fill="var(--known)"/>'),
+    buoy: svg('<path d="M9 3l6 6-6 6-6-6z" fill="var(--known)"/>'),
+    island: svg('<circle cx="9" cy="9" r="7" fill="none" stroke="var(--known)" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/>'),
+    back: svg('<circle cx="9" cy="9" r="5.5" fill="none" stroke="var(--known)" stroke-width="2.4"/>'),
+    small: svg('<circle cx="9" cy="9" r="4" fill="none" stroke="var(--ghost)" stroke-width="2"/>'),
   };
+  const WORDS = {
+    dma: { assoc: "Identified by AIS", ambig: "Identity ambiguous", unassoc: "No AIS in reach", weak: "Likely ghost or weak", ais: "AIS ship" },
+    gfw: { assoc: "AIS presence close", ambig: "AIS presence possible", unassoc: "Unassociated", weak: "Likely ghost or weak", ais: "AIS presence" },
+  };
+  const RING = { dma: { assoc: "d-supported", ambig: "d-ambiguous", unassoc: "d-unassociated", weak: "g-unconfirmed" },
+                 gfw: { assoc: "g-ais", ambig: "g-unclear", unassoc: "g-lead", weak: "g-unconfirmed" } };
   const $ = id => document.getElementById(id);
   const CROSS = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   const HOME = { center: [56.5, 8], zoom: 5 };
 
-  let D = null, map, overlay, outline = null, curIdx = 0, playing = null;
+  let D = null, map, overlay, outline = null, curIdx = 0;
   const groups = {};
 
   const metres = (a, b, c, d) => Math.hypot((d - b) * 111320 * Math.cos(a * Math.PI / 180), (c - a) * 111320);
@@ -489,9 +557,8 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
   }
 
   const stateOf = det => STATES[det.ais] || STATES.unchecked;
-  const ringSvg = st => `<svg class="mk" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--${st.cls})" stroke-width="2.6"${st.dash ? ` stroke-dasharray="${st.dash}"` : ""}${st.dash === "1 6" ? ' stroke-linecap="round"' : ""}/></svg>`;
-  const statusTag = det => det.cat === "ship" ? `<span class="tag ${stateOf(det).cls}">${ringSvg(stateOf(det))}${stateOf(det).tag}</span>`
-    : `<span class="tag known">${CAT[det.cat].label}</span>`;
+  const statusTag = det => det.cat === "ship" ? `<span class="tag">${ringSvg(stateOf(det))}${stateOf(det).tag}</span>`
+    : `<span class="tag">${det.cat === "known" ? MARK.back : MARK.small}${det.cat === "known" ? "Radar return from a known object" : CAT[det.cat].label}</span>`;
   const knownName = k => (k.kind[0].toUpperCase() + k.kind.slice(1)) + (k.name ? ": " + k.name : "");
   const vesselLabel = det => det.cat === "ship" ? (det.vc === "large" ? "Large radar candidate" : "Radar candidate")
     : det.cat === "known" && det.known ? det.known[0].toUpperCase() + det.known.slice(1) : CAT[det.cat].label;
@@ -539,10 +606,13 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     const name = det.dma && det.dma.ship && (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi);
     const rows = [["Radar image", p ? fmtUTC(p.ts) : ""], ["Length (radar)", `≈ ${det.len} m`],
       ["Peak brightness", `${det.db > 0 ? "+" : ""}${det.db} dB`], ["From land", `${(det.land_m / 1000).toFixed(1)} km`]];
+    if (det.cat === "known" && det.known) rows.unshift(["Object", esc(vesselLabel(det))]);
     if (det.cat === "ship") rows.push(["Identity", name ? esc(name) + (det.dma.state === "ambiguous" ? " (ambiguous)" : "") : "Unresolved"]);
     return `${statusTag(det)}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` +
       (det.cat === "ship" ? '<p class="hint">Click to open the case</p>' : "");
   }
+
+  const figures = list => `<div class="figs">${list.map(([n, unit, label]) => `<div class="fig"><b>${esc(n)}${unit ? `<small>${unit}</small>` : ""}</b><span>${label}</span></div>`).join("")}</div>`;
 
   function factsHtml(det) {
     const c = { ...CAT[det.cat] };
@@ -550,10 +620,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     const p = D.passes.find(x => x.id === det.p);
     const g = det.gfw || {};
     const rows = [["Radar image", p ? fmtUTC(p.ts) : ""],
-                  ["Position", `<span class="mono">${pos(det.lat, det.lon)}</span>`],
-                  ["Length (radar)", `≈ ${det.len} m`],
-                  ["Peak brightness", `${det.db > 0 ? "+" : ""}${det.db} dB`],
-                  ["From land", `${(det.land_m / 1000).toFixed(1)} km`]];
+                  ["Position", pos(det.lat, det.lon)]];
     if (det.cat === "ship" && det.dma) {
       dmaRows(det).forEach(r => rows.push(r));
     } else if (det.cat === "ship" && det.gfw) {
@@ -590,9 +657,8 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     } else if (det.s2 && (det.s2.state || det.s2.none)) {
       rows.push(["Sentinel-2", det.s2.state === "target_clouded" ? "target clouded in every image within 36 h" : "no Sentinel-2 image within 36 h"]);
     }
-    return `<p>${statusTag(det)}</p>
-      <div class="evidence"><dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${optical}</div>
-      <p class="small">${c.why}</p>`;
+    return { status: statusTag(det), facts: `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${optical}<p class="small">${c.why}</p>`,
+      figs: figures([[`≈ ${det.len}`, "m", "Length (radar)"], [`${det.db > 0 ? "+" : ""}${det.db}`, "dB", "Peak brightness"], [(det.land_m / 1000).toFixed(1), "km", "From land"]]) };
   }
 
   // Hover card: lives outside the map, so the map edge never cuts it off.
@@ -613,7 +679,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     const at = ev => {
       const box = map.getContainer().getBoundingClientRect();
       const pt = follow ? ev.containerPoint : map.latLngToContainerPoint(layer.getLatLng());
-      showHover(typeof html === "function" ? html() : html, box.left + pt.x, box.top + pt.y, (follow ? 4 : layer.getRadius()) + 10);
+      showHover(typeof html === "function" ? html() : html, box.left + pt.x, box.top + pt.y, (follow || !layer.getRadius ? 4 : layer.getRadius()) + 10);
     };
     layer.on("mouseover", at);
     if (follow) layer.on("mousemove", at);
@@ -628,7 +694,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     const el = document.createElement("div");
     el.className = `toast ${kind}`;
     el.setAttribute("role", kind === "warn" ? "alert" : "status");
-    el.innerHTML = `<span>${esc(text)}</span><button class="iconbtn plain" type="button" aria-label="Dismiss">${CROSS}</button>`;
+    el.innerHTML = `<span>${esc(text)}</span><button class="round bare" type="button" aria-label="Dismiss">${CROSS}</button>`;
     let timer = null;
     const wait = () => { clearTimeout(timer); timer = setTimeout(() => el.remove(), 8000); };
     el.addEventListener("mouseenter", () => clearTimeout(timer));
@@ -644,12 +710,10 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     curIdx = (i + D.passes.length) % D.passes.length;
     const p = D.passes[curIdx];
     hideHover();
-    setText("pm-date", fmtUTC(p.ts).replace(/, (?=\d\d:)/, ` ${new Date(p.ts * 1000).getUTCFullYear()}, `));
-    setText("pm-orbit", p.orbit + " · ");
-    setText("pm-src", p.source + (p.coverage != null && p.coverage < 0.98 ? ` · covers ${Math.round(p.coverage * 100)}% of the area` : ""));
+    setText("pm-date", `${new Date(p.ts * 1000).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}, ${new Date(p.ts * 1000).toISOString().slice(11, 19)} UTC`);
     const t = new Date(p.ts * 1000).toISOString().slice(11, 19);
     const [A0, A1] = aisWindow(p.ts);
-    $("pm-times").innerHTML = `Radar image taken <b>${t} UTC</b>. ` +
+    $("pm-times").innerHTML =
       (p.dma ? `AIS positions at <b>${t} UTC</b>. Danish Maritime Authority AIS: every received message of every ship, interpolated to the image second. Names, types and destinations are what each ship broadcasts.`
       : p.gfw ? `AIS positions from <b>${hmUTC(A0)}–${hmUTC(A1)} UTC</b>. Global Fishing Watch keeps one AIS position per ship per hour: we use the hour of the image and the nearest other hour, and size each ship's reach for its own time gap.`
       : "No AIS for this pass.");
@@ -675,27 +739,21 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     overlay.addTo(map);
   }
 
-  function candidateClass(det) {
-    const a = det.ais;
-    if (a === "ais" || a === "g-ais" || a === "d-supported") return "assoc";
-    if (a === "g-unclear" || a === "d-ambiguous") return "ambig";
-    if (a === "dark" || a === "g-lead" || a === "d-unassociated") return "unassoc";
-    if (a === "g-unconfirmed") return "weak";
-    return "other";
-  }
+  const candidateClass = det => stateOf(det).cls;
   const lastDecision = (kind, id) => {
     const done = REVIEWS.filter(r => r.subject_kind === kind && r.subject_id === id);
     return done.length ? done[done.length - 1].decision : "none";
   };
-  function candidateShown(det) {
-    const cls = $("f-cand").value, rv = $("f-cand-rv").value;
-    if (cls !== "all" && candidateClass(det) !== cls) return false;
+  // Filters of the list under the map. They never touch the map: that is the legend's job.
+  let listClass = "all";
+  function listShown(det) {
+    const rv = $("f-cand-rv").value;
+    if (listClass !== "all" && candidateClass(det) !== listClass) return false;
     if ($("f-large").checked && !(det.len >= 100)) return false;
-    if (rv !== "all" && lastDecision("radar_candidate", candidateId(det)) !== rv) return false;
-    return true;
+    return rv === "all" || lastDecision("radar_candidate", candidateId(det)) === rv;
   }
-  const filtering = () => $("f-cand").value !== "all" || $("f-large").checked || $("f-cand-rv").value !== "all";
   const decisionCell = (kind, id) => { const d = lastDecision(kind, id); return d === "none" ? "" : esc(decisionName[d]); };
+  const passDets = () => D.detections.filter(d => d.p === D.passes[curIdx].id).sort((a, b) => b.db - a.db);
 
   // Scrolls back to the map, flies there and marks the place for a moment.
   let spot = null;
@@ -704,28 +762,36 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     clearSpot();
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     map.flyTo([lat, lon], Math.max(map.getZoom(), 13), { animate: !reduced, duration: 0.8 });
-    const mine = spot = L.circleMarker([lat, lon], { radius: 24, color: css("--accent"), weight: 3, fill: false, interactive: false }).addTo(map);
+    const mine = spot = L.circleMarker([lat, lon], { radius: 24, color: css("--blue"), weight: 3, fill: false, interactive: false }).addTo(map);
     setTimeout(() => { if (spot === mine) clearSpot(); }, 4000);
   }
   const mapButton = (lat, lon, what) => `<button class="btn small" type="button" data-fly="${lat},${lon}" aria-label="Show ${esc(what)} on the map">Show on map</button>`;
 
+  // Known objects are squares and diamonds, ships are rings, AIS positions are dots.
+  const pin = inner => L.divIcon({ className: "mkpin", iconSize: [16, 16], html: `<svg viewBox="0 0 18 18" aria-hidden="true">${inner}</svg>` });
+
   function drawDetections(p) {
-    ["ships", "fixed", "shore", "small"].forEach(k => groups[k].clearLayers());
+    [...CAND_KEYS, "light", "buoy", "island", "back", "small"].forEach(k => groups[k].clearLayers());
+    const n = { light: 0, buoy: 0, island: 0, back: 0, small: 0 };
+    const pins = { light: pin('<rect x="3" y="3" width="12" height="12" fill="var(--known)" stroke="var(--casing)" stroke-width="2"/>'),
+                   buoy: pin('<path d="M9 1.5L16.500 9 9 16.500 1.500 9z" fill="var(--known)" stroke="var(--casing)" stroke-width="2"/>') };
     (D.known || []).forEach(k => {
-      const island = k.kind === "island";
-      const col = css(island ? "--ghost" : ["buoy", "beacon", "pile / mooring", "light"].includes(k.kind) ? "--buoy" : "--fixed");
-      const mk = island ? L.circle([k.lat, k.lon], { radius: k.r, color: col, weight: 2, dashArray: "1 5", fill: true, fillOpacity: 0.05 })
-                        : L.circleMarker([k.lat, k.lon], { radius: 4.5, color: css("--casing"), weight: 1.5, fillColor: col, fillOpacity: 1 });
-      attachHover(mk, note(esc(knownName(k)), island ? "Land. The detector does not search on land or within 300 m of it." : `Known object from ${esc(k.src)}`), island);
-      mk.addTo(groups.fixed);
+      const key = k.kind === "island" ? "island" : ["buoy", "beacon", "pile / mooring", "light"].includes(k.kind) ? "buoy" : "light";
+      n[key]++;
+      if (key === "island") L.circle([k.lat, k.lon], { pane: "casing", radius: k.r, color: css("--casing"), weight: 5, dashArray: "1 7", fill: false, interactive: false }).addTo(groups.island);
+      const mk = key === "island" ? L.circle([k.lat, k.lon], { radius: k.r, color: css("--known"), weight: 2.5, dashArray: "1 7", fill: true, fillOpacity: 0.05 })
+                                  : L.marker([k.lat, k.lon], { icon: pins[key], keyboard: false });
+      attachHover(mk, note(esc(knownName(k)), key === "island" ? "Land. The detector does not search on land or within 300 m of it." : `Known object from ${esc(k.src)}`), key === "island");
+      mk.addTo(groups[key]);
     });
-    const dets = D.detections.filter(d => d.p === p.id).sort((a, b) => b.db - a.db);
-    dets.filter(d => d.cat !== "ship" || candidateShown(d)).forEach(det => {
+    const dets = passDets();
+    dets.filter(d => d.cat !== "shore").forEach(det => {
       const ship = det.cat === "ship", st = ship ? stateOf(det) : null;
-      const color = css(ship ? `--${st.cls}` : CAT[det.cat].color);
-      const g = ship ? groups.ships : det.cat === "shore" ? groups.shore : det.cat === "small" ? groups.small : groups.fixed;
-      const r = ship ? (det.vc === "large" ? Math.max(10, Math.min(16, 6 + det.len / 25)) : 9) : det.cat === "small" ? 4 : 6;
-      const weight = ship ? 3 : 2;
+      const key = ship ? st.cls : det.cat === "known" ? "back" : "small", g = groups[key];
+      if (!ship) n[key]++;
+      const color = css(ship ? `--${st.color}` : CAT[det.cat].color);
+      const r = ship ? (det.vc === "large" ? Math.max(10, Math.min(16, 6 + det.len / 25)) : 9) : det.cat === "small" ? 4 : 8;
+      const weight = ship ? 3.2 : 2.2;
       const line = { radius: r, dashArray: ship ? st.dash : null, lineCap: ship && st.dash && st.dash !== "1 6" ? "butt" : "round" };
       L.circleMarker([det.lat, det.lon], { ...line, pane: "casing", color: css("--casing"), weight: weight + 3, opacity: 0.95, fill: false, interactive: false }).addTo(g);
       const mk = L.circleMarker([det.lat, det.lon], { ...line, color, weight, fill: true, fillColor: css("--casing"), fillOpacity: 0.01, className: ship ? "ring" : "" });
@@ -743,36 +809,40 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
           el.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); hideHover(); openCandidate(id); } });
         });
         const label = st.cls === "unassoc" ? st.tag : det.dma && det.dma.ship && det.vc === "large" ? det.dma.ship.name || null : null;
-        if (label) mk.bindTooltip(esc(label), { permanent: true, direction: "right", offset: [r + 3, 0], className: "maplabel " + (st.cls === "unassoc" ? "unassoc" : "shipname") });
+        if (label) mk.bindTooltip(esc(label), { permanent: true, direction: "right", offset: [r + 3, 0], className: "maplabel " + (st.cls === "unassoc" ? "alert" : "shipname") });
       }
       mk.addTo(g);
     });
-    renderCandidates(dets);
-    return dets;
+    return { dets, n };
   }
 
+  const titleHtml = det => {
+    const a = det.dma && det.dma.ship, type = a && shipType(a) ? shipType(a).split(",")[0] : "";
+    return a ? `${esc(a.name || "MMSI " + a.mmsi)}${type ? ` <span class="quiet">${esc(type)}</span>` : ""}` : esc(vesselLabel(det));
+  };
   const candidateTitle = det => det.dma && det.dma.ship
-    ? (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi) + (shipType(det.dma.ship) ? ` · ${shipType(det.dma.ship).split(",")[0]}` : "")
+    ? (det.dma.ship.name || "MMSI " + det.dma.ship.mmsi) + (shipType(det.dma.ship) ? `, ${shipType(det.dma.ship).split(",")[0]}` : "")
     : vesselLabel(det);
 
   function renderCandidates(dets) {
-    const ships = dets.filter(d => d.cat === "ship"), shown = ships.filter(candidateShown);
-    const others = filtering() ? [] : dets.filter(d => d.cat === "known");
+    const ships = dets.filter(d => d.cat === "ship"), shown = ships.filter(listShown);
     setText("t-cand", `Radar candidates (${ships.length})`);
-    setText("cand-count", shown.length === ships.length ? "" : `${shown.length} of ${ships.length} radar candidates on this pass match the filters (map and list).`);
-    $("passlist").innerHTML = shown.concat(others).map(det => {
+    document.querySelectorAll(".tile").forEach(b => b.setAttribute("aria-pressed", b.dataset.cls === listClass ? "true" : "false"));
+    $("cand-count").innerHTML = shown.length === ships.length ? `${ships.length} listed, brightest first`
+      : `${shown.length} of ${ships.length} listed <button class="linkbtn" type="button" id="list-all">Show all</button>`;
+    $("passlist").innerHTML = shown.map(det => {
       const id = candidateId(det), title = candidateTitle(det);
-      return `<tr><td>${statusTag(det)}</td>
-        <td>${det.cat === "ship" ? `<button class="linkbtn" type="button" data-cand="${esc(id)}">${esc(title)}</button>` : esc(title)}</td>
-        <td class="mono">${pos(det.lat, det.lon)}</td><td class="num mono">≈ ${det.len} m</td><td class="num mono">${det.db > 0 ? "+" : ""}${det.db} dB</td>
-        <td class="num mono">${(det.land_m / 1000).toFixed(1)} km</td><td>${det.cat === "ship" ? decisionCell("radar_candidate", id) : ""}</td>
-        <td class="act">${mapButton(det.lat, det.lon, title)}</td></tr>`;
+      return `<tr data-cand="${esc(id)}"><td>${statusTag(det)}</td>
+        <td><button class="rowname" type="button">${titleHtml(det)}</button></td>
+        <td class="num" style="text-align:left">${pos(det.lat, det.lon)}</td><td class="num">≈ ${det.len} m</td><td class="num">${det.db > 0 ? "+" : ""}${det.db} dB</td>
+        <td class="num">${(det.land_m / 1000).toFixed(1)} km</td><td>${decisionCell("radar_candidate", id)}</td>
+        <td>${mapButton(det.lat, det.lon, title)}</td></tr>`;
     }).join("") || `<tr><td class="none" colspan="8">${ships.length ? "No radar candidate on this pass matches the filters." : "No vessels detected at sea on this pass."}</td></tr>`;
     const nSmall = dets.filter(d => d.cat === "small").length;
-    setText("small-note", nSmall ? `${nSmall} small target${nSmall > 1 ? "s" : ""} (boats, buoys or sea clutter) not listed. Turn on "Faint dots" in the legend to see them.` : "");
+    setText("small-note", nSmall ? `${nSmall} small target${nSmall > 1 ? "s" : ""} (boats, buoys or sea clutter) not listed. Switch on "Faint dots" in the legend to see them.` : "");
   }
 
-  const aisDot = (lat, lon, radius) => L.circleMarker([lat, lon], { radius, color: css("--casing"), weight: 1.5, fillColor: css("--ais"), fillOpacity: 1 });
+  const aisDot = (lat, lon, radius) => L.circleMarker([lat, lon], { radius, color: css("--casing"), weight: 1.5, fillColor: css("--blue"), fillOpacity: 1 });
   const aisTable = (heads, rows) => {
     $("aiscells-head").innerHTML = `<tr>${heads.map(h => `<th scope="col"${h[1] ? ` class="${h[1]}"` : ""}>${h[0]}</th>`).join("")}<th scope="col"><span class="sr">Map</span></th></tr>`;
     $("aiscells").innerHTML = rows.join("") || `<tr><td class="none" colspan="${heads.length + 1}">None at sea on this pass.</td></tr>`;
@@ -795,23 +865,23 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
       ? `${total} AIS ship${total > 1 ? "s" : ""} in the area had no radar ship paired: ${total - nSea} in harbours or right by the shore, where the radar detector does not look, and ${nSea} at sea.`
       : "Every AIS ship in the area was paired with a radar ship.");
     aisTable([["Flag"], ["Ships", "num"], ["Movement"], ["From land", "num"]], sea.map(c => `<tr><td>${flagText(c.flag, c.flag_name, c.flag2)}</td>
-      <td class="num mono">${c.n}</td><td>${c.still ? "not moving" : `moving, ${esc(c.speed || "?")} kn`}</td><td class="num mono">${(c.land_m / 1000).toFixed(1)} km</td>
-      <td class="act">${mapButton(c.lat, c.lon, `${c.flag_name || c.flag} ship`)}</td></tr>`));
+      <td class="num">${c.n}</td><td>${c.still ? "not moving" : `moving, ${esc(c.speed || "?")} kn`}</td><td class="num">${(c.land_m / 1000).toFixed(1)} km</td>
+      <td>${mapButton(c.lat, c.lon, `${c.flag_name || c.flag} ship`)}</td></tr>`));
+    return total;
   }
 
   function drawTrack(tr, col, tip) {
     if (!tr || tr.length < 2) return;
     const pts = tr.map(q => [q[0], q[1]]);
-    L.polyline(pts, { pane: "casing", color: css("--casing"), weight: 4, opacity: 0.55, interactive: false }).addTo(groups.ais);
+    L.polyline(pts, { pane: "casing", color: css("--casing"), weight: 4, opacity: 0.55, interactive: false }).addTo(groups.tracks);
     const line = L.polyline(pts, { color: col, weight: 2, dashArray: "3 4", lineCap: "butt", interactive: !!tip });
     if (tip) attachHover(line, tip, true);
-    line.addTo(groups.ais);
+    line.addTo(groups.tracks);
   }
   function drawDmaShips(p) {
-    groups.ais.clearLayers();
     const T = d => `${esc(d.name || "MMSI " + d.mmsi)}${shipType(d) ? " · " + esc(shipType(d)) : ""}${d.length ? " · " + esc(d.length) + " m" : ""}`;
     D.detections.filter(d => d.p === p.id && d.dma && d.dma.ship).forEach(d =>
-      drawTrack(d.dma.track, css("--ais"), note(T(d.dma.ship), "Danish AIS track, 20 min before and after the image")));
+      drawTrack(d.dma.track, css("--blue"), note(T(d.dma.ship), "Danish AIS track, 20 min before and after the image")));
     const left = p.dma.ais_only;
     left.forEach(a => {
       drawTrack(a.track, css("--ghost"), null);
@@ -826,81 +896,99 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
       : "Every AIS ship in the area was paired with a radar candidate.");
     aisTable([["Ship"], ["Type"], ["Length", "num"], ["Speed", "num"]],
       left.slice().sort((a, b) => (parseFloat(b.length) || 0) - (parseFloat(a.length) || 0)).map(a => `<tr><td><b>${esc(a.name || "MMSI " + a.mmsi)}</b></td>
-        <td>${esc(shipType(a) || "type not given")}</td><td class="num mono">${a.length ? esc(a.length) + " m" : ""}</td><td class="num mono">${a.sog ?? "?"} kn</td>
-        <td class="act">${mapButton(a.lat, a.lon, a.name || "MMSI " + a.mmsi)}</td></tr>`));
+        <td>${esc(shipType(a) || "type not given")}</td><td class="num">${a.length ? esc(a.length) + " m" : ""}</td><td class="num">${a.sog ?? "?"} kn</td>
+        <td>${mapButton(a.lat, a.lon, a.name || "MMSI " + a.mmsi)}</td></tr>`));
+    return left.length;
   }
 
+  const CAND_KEYS = ["assoc", "ambig", "unassoc", "weak", "other"];
+
   function drawPass() {
-    const p = D.passes[curIdx];
-    const m = matchPass(p);
-    const dets = drawDetections(p);
+    const p = D.passes[curIdx], { cov } = matchPass(p), dma = cov === "dma", mode = dma ? "dma" : "gfw";
+    const { dets, n } = drawDetections(p);
     const ships = dets.filter(d => d.cat === "ship");
-    const count = cls => ships.filter(d => candidateClass(d) === cls).length;
-    const nA = count("assoc"), nU = count("ambig"), nD = count("unassoc"), nW = count("weak");
-    const nL = ships.filter(d => d.vc === "large").length;
-    const head = `${ships.length} radar candidate${ships.length === 1 ? "" : "s"}${nL ? ` (${nL} large)` : ""}`;
-    setText("pm-sum", m.cov === "none" || !ships.length ? `${head}.` : m.cov === "dma"
-      ? `${head}: ${nA} identified, ${nU} ambiguous, ${nD} with no AIS in reach.`
-      : `${head}: ${nA} with AIS close, ${nU} with AIS possible, ${nD} unassociated${nW ? `, ${nW} likely ghost or weak` : ""}.`);
-    const dma = m.cov === "dma";
-    $("lg-ships").innerHTML = LEGEND[dma ? "dma" : "gfw"].map(([k, t]) => `<li>${ringSvg(STATES[k])}<span>${t}</span></li>`).join("");
-    $("lg-track").hidden = !dma;
-    document.querySelectorAll(".legend .lg").forEach(b => { b.textContent = dma ? b.dataset.dma : b.dataset.gfw; });
+    CAND_KEYS.forEach(k => { n[k] = ships.filter(d => candidateClass(d) === k).length; });
+    groups.ais.clearLayers();
+    groups.tracks.clearLayers();
     if (dma) {
-      drawDmaShips(p);
+      n.ais = drawDmaShips(p);
       setText("pass-ais-note", `Identified AIS from the Danish Maritime Authority archive: every received message, to the second. ` +
         `Each ship's position is interpolated to the image second and paired one to one with radar candidates, nearest first, within ` +
         `${D.dma.rules.base_m} m plus the shift a moving ship shows on radar (${D.dma.rules.sar_shift_s} s of its speed). ` +
         `Ambiguous: a second ship nearly as close. This pass: ${p.dma.ais_ships} AIS ships at the image time.`);
-    } else if (m.cov === "gfw") {
-      groups.ais.clearLayers();
-      drawAisCells(p);
+    } else if (cov === "gfw") {
+      n.ais = drawAisCells(p);
       setText("pass-ais-note", `AIS context from Global Fishing Watch: aggregated presence, one position per vessel per hour in ~1 km cells, no names. ` +
         `Each AIS presence unit supports at most one radar candidate. Close: a slow vessel within 1 km. Possible: a vessel could have sailed there in the time gap. Neither identifies the radar candidate.`);
     } else {
-      groups.ais.clearLayers();
+      n.ais = 0;
       setText("t-ais", "AIS without radar");
       setText("aiscell-note", "");
       aisTable([["Ship"]], []);
       setText("pass-ais-note", "No AIS is available for this pass, so its radar candidates cannot be checked.");
     }
+    const words = WORDS[mode], shown = CAND_KEYS.filter(k => words[k] && (k !== "weak" || !dma || n.weak));
+    $("tally").innerHTML = `<button class="tile all" type="button" data-cls="all"><b>${ships.length}</b><span>Radar candidate${ships.length === 1 ? "" : "s"}</span></button>` +
+      shown.map(k => `<button class="tile ${k}${n[k] ? "" : " zero"}" type="button" data-cls="${k}"><b>${n[k]}</b><span>${ringSvg(STATES[RING[mode][k]])}${words[k]}</span></button>`).join("");
+    $("tally").style.setProperty("--cols", shown.length + 1);
+    setText("pm-sum", `${ships.length} radar candidates: ${shown.map(k => `${n[k]} ${words[k].toLowerCase()}`).join(", ")}.`);
+    renderCandidates(dets);
+    renderLegend(mode, n);
+  }
+
+  // Built once per AIS source; on a new pass only the counts change, so focus stays where it is.
+  let legendMode = null;
+  function renderLegend(mode, n) {
+    const words = WORDS[mode], dma = mode === "dma";
+    if (legendMode !== mode) {
+      legendMode = mode;
+      const ring = k => [k, ringSvg(STATES[RING[mode][k]]), words[k]];
+      const groupsOf = [
+        ["Radar candidates", [...["assoc", "ambig", "unassoc", "weak"].map(ring), ["other", ringSvg(STATES.unchecked), "AIS not checked"]]],
+        ["AIS without radar", [["ais", MARK.ais, words.ais], ["tracks", MARK.tracks, "AIS track, ±20 min"]]],
+        ["Known objects", [["light", MARK.light, "Lighthouse or platform"], ["buoy", MARK.buoy, "Buoy or light"], ["island", MARK.island, "Island"], ["back", MARK.back, "Known object on radar"]]],
+        ["Faint dots", [["small", MARK.small, "Small boat, buoy or noise"]]],
+      ];
+      $("lg-layers").innerHTML = groupsOf.map(([title, items]) => `<div class="grp" role="group" aria-label="${title}"><label class="head"><input type="checkbox" data-group> ${title}</label>
+        <ul>${items.map(([k, mark, text]) => `<li data-row="${k}"><label><input type="checkbox" data-layer="${k}">${mark}<span>${text}</span><span class="n"></span></label></li>`).join("")}</ul></div>`).join("");
+    }
+    document.querySelectorAll("#lg-layers [data-row]").forEach(li => {
+      const k = li.dataset.row;
+      li.hidden = (k === "tracks" && !dma) || (k === "other" && !n.other) || (k === "weak" && dma && !n.weak);
+      li.querySelector(".n").textContent = k === "tracks" ? "" : n[k] || 0;
+    });
+    syncLegend();
+  }
+  function syncLegend() {
+    document.querySelectorAll("#lg-layers .grp").forEach(g => {
+      const boxes = [...g.querySelectorAll("li:not([hidden]) [data-layer]")];
+      boxes.forEach(b => { b.checked = SHOWN[b.dataset.layer]; });
+      const on = boxes.filter(b => b.checked).length, head = g.querySelector("[data-group]");
+      head.checked = on === boxes.length;
+      head.indeterminate = on > 0 && on < boxes.length;
+    });
+  }
+  function setLayer(key, on) {
+    SHOWN[key] = on;
+    on ? groups[key].addTo(map) : groups[key].remove();
   }
 
   function buildTimeline() {
     const track = $("track");
     track.innerHTML = "";
     D.passes.forEach((p, i) => {
-      const b = document.createElement("button");
+      const b = document.createElement("button"), n = p.nShips, part = p.coverage != null && p.coverage < 0.98 ? `, image covers ${Math.round(p.coverage * 100)}% of the area` : "";
       b.className = "pass";
       b.type = "button";
       b.setAttribute("aria-pressed", "false");
-      const n = p.nShips;
-      b.setAttribute("aria-label", `${fmtUTC(p.ts)}, ${n} radar candidate${n === 1 ? "" : "s"}`);
-      b.innerHTML = `<b>${fmtDate(p.ts)}, ${fmtTime(p.ts).replace("Z", "")}</b><span>${n} candidate${n === 1 ? "" : "s"}${p.coverage != null && p.coverage < 0.98 ? ` · ${Math.round(p.coverage * 100)}%` : ""}</span>`;
-      if (p.coverage != null && p.coverage < 0.98) b.title = `The image covers ${Math.round(p.coverage * 100)}% of the area`;
-      b.addEventListener("click", () => { stop(); setPass(i); });
+      b.setAttribute("aria-label", `${fmtUTC(p.ts)}, ${n} radar candidate${n === 1 ? "" : "s"}${part}`);
+      b.title = `${n} radar candidate${n === 1 ? "" : "s"}${part}`;
+      b.innerHTML = `<b>${n} <small>candidate${n === 1 ? "" : "s"}</small></b><span>${fmtDate(p.ts)}, ${fmtTime(p.ts).replace("Z", "")}</span>`;
+      b.addEventListener("click", () => setPass(i));
       track.appendChild(b);
     });
   }
 
-  const layerFor = { "ly-ships": "ships", "ly-small": "small", "ly-fixed": "fixed", "ly-ais": "ais" };
-  function setLayer(id, on) {
-    const g = groups[layerFor[id]];
-    on ? g.addTo(map) : g.remove();
-    const list = $(id).closest(".grp").querySelector("ul");
-    if (list) list.classList.toggle("off", !on);
-  }
-  function stop() {
-    if (playing) { clearInterval(playing); playing = null; }
-    $("playicon").innerHTML = '<path d="M4 2v12l10-6z"/>';
-    $("play").setAttribute("aria-label", "Play through passes");
-  }
-  function play() {
-    if (playing) return stop();
-    $("playicon").innerHTML = '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>';
-    $("play").setAttribute("aria-label", "Pause");
-    playing = setInterval(() => setPass(curIdx + 1), 1700);
-  }
   let AREAS = [];
   let region = null;
   let areaBounds = null, vesselLayer = null, openSeq = 0, pollTimer = null;
@@ -948,7 +1036,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     $("passbar").hidden = !any;
     $("results").hidden = false;
     $("tabbox").hidden = !any;
-    $("pm-more").hidden = !any;
+    $("pm-none").hidden = any;
     $("case-name").innerHTML = `${esc(name)}<span>${esc(period)}</span>`;
     document.querySelectorAll("#cases-list button").forEach(b => b.setAttribute("aria-checked", b.dataset.region === region ? "true" : "false"));
     document.title = `Spotlight · ${name}`;
@@ -957,13 +1045,16 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     clearVesselOnMap(false);
     overlay.setBounds(areaBounds);
     if (outline) outline.remove();
-    outline = L.rectangle(areaBounds, { pane: "casing", color: css("--accent"), weight: 2, fill: false, interactive: false }).addTo(map);
-    ["ships", "small", "fixed", "shore", "ais"].forEach(k => groups[k].clearLayers());
+    outline = L.rectangle(areaBounds, { pane: "casing", color: css("--ink"), weight: 2, fill: false, interactive: false }).addTo(map);
+    Object.values(groups).forEach(g => g.clearLayers());
+    listClass = "all";
+    $("f-cand-rv").value = "all";
+    $("f-large").checked = false;
     fitTo(areaBounds);
     if (!any) {
       overlay.remove();
       setText("pm-date", "No full Sentinel-1 pass over this area on these dates.");
-      setText("pm-sum", "Capture the area again with other dates.");
+      setText("pm-sum", "");
       return;
     }
     buildTimeline();
@@ -975,7 +1066,6 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
   function closeCase() {
     openSeq++;
     clearTimeout(pollTimer);
-    stop();
     map.stop();
     clearSpot();
     hideHover();
@@ -983,7 +1073,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     clearDrawn();
     if ($("case").open) $("case").close();
     clearVesselOnMap(false);
-    ["ships", "small", "fixed", "shore", "ais"].forEach(k => groups[k].clearLayers());
+    Object.values(groups).forEach(g => g.clearLayers());
     overlay.remove();
     if (outline) { outline.remove(); outline = null; }
     D = null; region = null; areaBounds = null; SCOPE = null; VESSELS = null; REVIEWS = [];
@@ -1035,7 +1125,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
   }
   function checkArea() {
     const [wk, hk] = areaKm(drawn.getBounds()), bad = !!areaProblem();
-    drawn.setStyle({ color: css(bad ? "--unassoc" : "--accent") });
+    drawn.setStyle({ color: css(bad ? "--alert" : "--blue") });
     setText("capture-size", `${kmText(wk)} × ${kmText(hk)} km`);
     document.querySelector(".capture .size").classList.toggle("bad", bad);
     return !bad;
@@ -1126,7 +1216,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     updateBack();
   }
 
-  const rectStyle = () => ({ color: css("--accent"), weight: 2.5, fillColor: css("--accent"), fillOpacity: 0.08, interactive: false });
+  const rectStyle = () => ({ color: css("--blue"), weight: 2.5, fillColor: css("--blue"), fillOpacity: 0.08, interactive: false });
 
   function finishCapture() {
     addHandles();
@@ -1139,10 +1229,8 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
   function startCapture() {
     if (capturing) { capturing(); return; }
     if (drawn && $("s-go").disabled) { warn("A search is running. Wait for it to finish, or discard its area first."); return; }
-    stop();
     hideHover();
     clearDrawn();
-    if (!API) warn("Live search is not connected. You can outline an area, but it cannot be searched yet.");
     const box = map.getContainer(), btn = $("capture-btn");
     let from = null, start = null;
     const at = ev => map.mouseEventToLatLng(ev);
@@ -1217,8 +1305,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     w -= turn; e -= turn;
     if (e > 180) { warn("This area crosses the 180° meridian. Choose an area on one side of it."); return; }
     if (!API) API = await readHealth();
-    showService();
-    if (!API) { warn("Live search is not connected, so this area cannot be searched. The test cases still open."); return; }
+    if (!API) { warn("The search service is not available right now. Your area and dates are kept."); return; }
     setBusy("Starting the search.");
     const body = { bbox: [w, b.getSouth(), e, b.getNorth()].map(x => +x.toFixed(4)), start, end };
     const fu = pendingFollowUp;
@@ -1339,10 +1426,27 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
   const kindName = { port_visit: "Port visit", gap: "AIS gap", loitering: "Loitering", encounter: "Encounter" };
   const decisionName = { explained: "Closed as explained", needs_more_evidence: "Evidence requested", referred: "Referred for authorised review" };
 
+  // Decisions go to the Spotlight service; without one they are kept in this browser.
+  const LOCAL_KEY = "spotlight-decisions";
+  const localReviews = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]"); } catch (e) { return []; } };
   async function loadReviews() {
-    REVIEWS = [];
-    if (!API || !SCOPE) return;
-    try { REVIEWS = await rfetch(`${BASE}api/reviews?scope=${encodeURIComponent(SCOPE)}`).then(r => (r.ok ? r.json() : [])); } catch (e) { REVIEWS = []; }
+    const scope = SCOPE, mine = localReviews().filter(r => r.scope === scope);
+    REVIEWS = mine;
+    if (!API || !scope) return;
+    let server = [];
+    try { server = await rfetch(`${BASE}api/reviews?scope=${encodeURIComponent(scope)}`).then(r => (r.ok ? r.json() : [])); } catch (e) {}
+    if (scope === SCOPE) REVIEWS = server.concat(mine).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  }
+  async function saveReview(body) {
+    if (API) {
+      const r = await apiPost("api/reviews", body).catch(() => null);
+      if (!r || !r.ok) throw new Error("The decision could not be saved. Try again.");
+      return r.json();
+    }
+    const r = { ...body, note: body.note.trim(), created_at: new Date().toISOString(), local: true };
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(localReviews().concat(r))); }
+    catch (e) { throw new Error("This browser does not allow saving decisions."); }
+    return r;
   }
 
   async function loadVessels(dir) {
@@ -1386,25 +1490,29 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
       }
       return true;
     });
-    setText("vessel-count", `${shown.length} of ${c.vessels.length} profiled vessels shown.`);
-    list.innerHTML = shown.map(v => `<tr><td><button class="linkbtn" type="button" data-vessel="${esc(v.id)}">${esc(v.name || "Name unknown")}</button></td>
-      <td><span class="badge${v.is_tanker ? " tanker" : ""}">${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</span></td>
-      <td>${v.flag ? esc(v.flag) : "unknown"}</td><td class="mono">${esc(v.imo || "unknown")}</td><td>${esc((v.last_port_before || {}).port || "unknown")}</td>
-      <td><span class="badge${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></td></tr>`).join("")
-      || '<tr><td class="none" colspan="6">No named vessel matches the filters.</td></tr>';
+    setText("vessel-count", `${shown.length} of ${c.vessels.length} profiled vessels listed`);
+    list.innerHTML = shown.map(v => `<tr data-vessel="${esc(v.id)}"><td><button class="rowname" type="button">${esc(v.name || "Name unknown")}</button></td>
+      <td>${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</td>
+      <td>${v.flag ? esc(v.flag) : "unknown"}</td><td class="num" style="text-align:left">${esc(v.imo || "unknown")}</td><td>${esc((v.last_port_before || {}).port || "unknown")}</td>
+      <td>${decisionCell("vessel", v.id)}</td><td><span class="pill${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></td></tr>`).join("")
+      || '<tr><td class="none" colspan="7">No named vessel matches the filters.</td></tr>';
   }
+
+  const CHOICES = [["explained", "Close as explained", "The evidence accounts for what was seen."],
+    ["needs_more_evidence", "Request further evidence", "A record that could answer the question is missing."],
+    ["referred", "Refer for authorised review", "Someone with authority should look at it."]];
 
   function reviewBlock(kind, id) {
     const done = REVIEWS.filter(r => r.subject_kind === kind && r.subject_id === id);
-    const history = done.length ? `<table><tr><th>When (UTC)</th><th>Decision</th><th>Note</th></tr>${done.map(r =>
-      `<tr><td class="mono">${esc(day(r.created_at))}</td><td>${esc(decisionName[r.decision])}</td><td>${esc(r.note)}</td></tr>`).join("")}</table>` : "<p>No decision recorded yet.</p>";
-    const form = API ? `<textarea id="rv-note" aria-label="Note for this decision" placeholder="Reason, or the exact record to request (for example the anchorage log and minute-level AIS for this interval)"></textarea>
-      <div class="btns"><button class="btn" type="button" data-rv="explained">Close as explained</button>
-      <button class="btn" type="button" data-rv="needs_more_evidence">Request further evidence</button>
-      <button class="btn" type="button" data-rv="referred">Refer for authorised review</button></div>
-      <p class="formerr" id="rv-err" role="alert"></p><p class="small" style="margin-top:8px">Decisions are stored locally and appended to this history. Nothing is sent to anyone.</p>`
-      : "<p>Read-only: decisions need the local Spotlight service.</p>";
-    return `<h3>Analyst decision</h3><div class="review" data-kind="${kind}" data-id="${esc(id)}">${history}${form}</div>`;
+    return `<section class="act review" data-kind="${kind}" data-id="${esc(id)}">
+      <h3>Analyst decision</h3>
+      <fieldset><legend class="sr">Decision</legend>${CHOICES.map(([v, t, d]) => `<label class="choice"><input type="radio" name="rv" value="${v}"><span><b>${t}</b><span class="small">${d}</span></span></label>`).join("")}</fieldset>
+      <label class="note">Note <textarea id="rv-note" placeholder="Reason, or the exact record to request"></textarea></label>
+      <button class="btn dark" type="button" data-rv-save>Record decision</button>
+      <p class="formerr" id="rv-err" role="alert"></p>
+      <p class="small" style="margin:10px 0">${API ? "Stored by the Spotlight service and added to this history." : "Saved in this browser and added to this history."} Nothing is sent to anyone.</p>
+      ${done.length ? `<ul class="history" aria-label="Decision history">${done.slice().reverse().map(r => `<li><b>${esc(decisionName[r.decision])}</b><div class="small">${esc(day(r.created_at))} UTC${r.local ? ", saved in this browser" : ""}</div>${r.note ? `<div>${esc(r.note)}</div>` : ""}</li>`).join("")}</ul>` : ""}
+    </section>`;
   }
 
   const isoDay = t => (t || "").slice(0, 10);
@@ -1434,11 +1542,11 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     vesselLayer = L.layerGroup().addTo(map);
     places.forEach(pl => {
       const now = pl.items.some(x => x.inPeriod), first = pl.items[0].e;
-      const col = css(now ? "--accent" : "--ghost");
+      const col = css(now ? "--blue" : "--ghost");
       const what = first.kind === "port_visit" ? (first.port || "unnamed anchorage") : (kindName[first.kind] || first.kind);
       const label = `${pl.items.map(x => x.n).join(", ")} · ${what}`;
-      const rows = pl.items.map(x => `<tr><td class="mono">${x.n}</td><td>${esc(kindName[x.e.kind] || x.e.kind)}${x.e.port ? " " + esc(x.e.port) : ""}${x.e.port_country ? ` (${esc(x.e.port_country)})` : ""}</td>` +
-        `<td class="mono">${esc(day(x.e.start))} – ${esc(day(x.e.end))}</td></tr>`).join("");
+      const rows = pl.items.map(x => `<tr><td class="num">${x.n}</td><td>${esc(kindName[x.e.kind] || x.e.kind)}${x.e.port ? " " + esc(x.e.port) : ""}${x.e.port_country ? ` (${esc(x.e.port_country)})` : ""}</td>` +
+        `<td class="num">${esc(day(x.e.start))} – ${esc(day(x.e.end))}</td></tr>`).join("");
       L.circleMarker([pl.lat, pl.lon], { radius: 7, color: css("--casing"), weight: 2, fillColor: col, fillOpacity: 1 })
         .bindTooltip(esc(label), { permanent: true, direction: "right", offset: [8, 0], className: "maplabel" + (now ? "" : " old") })
         .bindPopup(`<div><h3>${esc(v.name || "Vessel")}: ${esc(what)}</h3><table>${rows}</table>
@@ -1459,41 +1567,45 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
 
   // Follow-up search: a bounded area and period around one observation or event, with an explicit question.
   const FOLLOW = {};
-  function followUpBlock(ctx) {
-    if (!API) return `<h3>Investigate</h3><p>Preparing a follow-up search needs the live Spotlight service. This published page shows saved results only and starts no new analysis.</p>`;
+  function investigateCard(ctx, open) {
+    if (!ctx) return `<section class="act inv"><h3>Investigate</h3><p>No event of this vessel has a position to search around.</p></section>`;
+    const h = limits(), maxHalf = Math.floor((h.max_days - 1) / 2);
     FOLLOW[ctx.key] = ctx;
-    const maxHalf = Math.floor((API.max_days - 1) / 2);
-    return `<h3>Investigate</h3><div class="inv" data-fu="${esc(ctx.key)}">
-      <p>Prepares a new search of a small area and period around ${esc(ctx.where)} and records the question on this case. It searches only that area and period: it does not track the ship${ctx.kind === "vessel" ? "" : ", and a candidate found there later is not automatically the same object"}.</p>
-      <textarea id="fu-q" aria-label="Question for the follow-up search">${esc(ctx.question)}</textarea>
-      <div class="grid2">
-        <label>Area <input type="number" id="fu-side" min="${API.min_side_km}" max="${API.max_side_km}" value="${Math.min(ctx.side, API.max_side_km)}"> km a side</label>
-        <label>Days before and after <input type="number" id="fu-days" min="0" max="${maxHalf}" value="${Math.min(ctx.days, maxHalf)}"></label>
-        <button class="btn primary" type="button" data-fu-go="${esc(ctx.key)}">Prepare follow-up search</button>
-      </div>
-      <p class="small">Search window is limited to ${esc(API.first_day)} – ${esc(API.last_day)} and ${API.max_days} days; you can still adjust the area and dates on the map before pressing Search.</p></div>`;
+    return `<section class="act inv" id="inv-card">
+      <h3>Investigate</h3>
+      <p>Search a small area and a few days around ${esc(ctx.where)}.</p>
+      <button class="btn white" type="button" data-fu-toggle aria-expanded="${open ? "true" : "false"}" aria-controls="inv-form"${open ? " hidden" : ""}>Investigate</button>
+      <div id="inv-form"${open ? "" : " hidden"}>
+        <label>Question to answer <textarea id="fu-q">${esc(ctx.question)}</textarea></label>
+        <div class="two">
+          <label>Area side, km <input type="number" id="fu-side" min="${h.min_side_km}" max="${h.max_side_km}" value="${Math.min(ctx.side, h.max_side_km)}"></label>
+          <label>Days each side <input type="number" id="fu-days" min="0" max="${maxHalf}" value="${Math.min(ctx.days, maxHalf)}"></label>
+        </div>
+        <button class="btn white" type="button" data-fu-go="${esc(ctx.key)}">Prepare search on the map</button>
+        <p class="small">You can still adjust the area and dates before searching. It does not track the ship${ctx.kind === "vessel" ? "" : ", and a candidate found there later is not automatically the same object"}.</p>
+      </div></section>`;
   }
 
   function prepareFollowUp(key) {
     const ctx = FOLLOW[key];
-    if (!ctx || !API) return;
-    const side = Math.max(API.min_side_km, Math.min(API.max_side_km, Number($("fu-side").value) || ctx.side));
-    const days = Math.max(0, Math.min(Math.floor((API.max_days - 1) / 2), Math.round(Number($("fu-days").value) || 0)));
+    if (!ctx) return;
+    const h = limits();
+    const side = Math.max(h.min_side_km, Math.min(h.max_side_km, Number($("fu-side").value) || ctx.side));
+    const days = Math.max(0, Math.min(Math.floor((h.max_days - 1) / 2), Math.round(Number($("fu-days").value) || 0)));
     const question = $("fu-q").value.trim() || ctx.question;
     const dLat = side / 2 / 111.32, dLon = side / 2 / (111.32 * Math.cos(ctx.lat * Math.PI / 180));
     const b = L.latLngBounds([ctx.lat - dLat, ctx.lon - dLon], [ctx.lat + dLat, ctx.lon + dLon]);
     let start = addDays(ctx.from, -days), end = addDays(ctx.to, days);
-    if (start < API.first_day) start = API.first_day;
-    if (end > API.last_day) end = API.last_day;
-    while ((new Date(end) - new Date(start)) / 864e5 + 1 > API.max_days) end = addDays(end, -1);
+    if (start < h.first_day) start = h.first_day;
+    if (end > h.last_day) end = h.last_day;
+    while ((new Date(end) - new Date(start)) / 864e5 + 1 > h.max_days) end = addDays(end, -1);
     $("case").close();
     clearVesselOnMap(false);
-    stop();
     if (capturing) capturing();
     clearDrawn();
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     if (start > end) {
-      warn(`This ${ctx.kind === "vessel" ? "event" : "observation"} is outside the searchable dates (${fmtPeriod(API.first_day, API.last_day)}), so no follow-up search can run.`);
+      warn(`This ${ctx.kind === "vessel" ? "event" : "observation"} is outside the searchable dates (${fmtPeriod(h.first_day, h.last_day)}), so no follow-up search can run.`);
       return;
     }
     drawn = L.rectangle(b, rectStyle()).addTo(map);
@@ -1505,16 +1617,15 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     $("s-go").focus({ preventScroll: true });
   }
 
-  function openCase(title, html) {
+  function openCase(title, main, side) {
     setText("case-title", title);
-    $("case-body").innerHTML = html;
+    $("case-body").innerHTML = `<div class="case-main" tabindex="-1">${main}</div><div class="case-side">${side}</div>`;
     const dlg = $("case");
     if (!dlg.open) dlg.showModal();
-    $("case-body").scrollTop = 0;
   }
 
   function openVessel(v) {
-    const claims = v.claims.map(c => `<tr><td>${esc(c.name || "")}</td><td class="mono">${esc(c.imo || "")}</td><td class="mono">${esc(c.mmsi || "")}</td><td>${esc(c.flag || "")}</td><td class="mono">${esc(day(c.from))} – ${esc(day(c.to))}</td><td>${esc(c.source)}</td></tr>`).join("");
+    const claims = v.claims.map(c => `<tr><td>${esc(c.name || "")}</td><td class="num">${esc(c.imo || "")}</td><td class="num">${esc(c.mmsi || "")}</td><td>${esc(c.flag || "")}</td><td class="num">${esc(day(c.from))} – ${esc(day(c.to))}</td><td>${esc(c.source)}</td></tr>`).join("");
     const evKey = e => `ev:${v.id}:${e.id}`;
     v.events.forEach(e => {
       if (!e.position || e.position.lat == null) return;
@@ -1526,15 +1637,21 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
         parentLabel: `${v.name || "a named vessel"} (${kindName[e.kind] || e.kind}${e.port ? " " + e.port : ""}, ${isoDay(e.start)})`,
         question: `Which radar candidates were near ${place} while ${v.name || "this vessel"} was reported there (${day(e.start)} – ${day(e.end)} UTC), and can any of them be linked to it with identified positions?` };
     });
-    const events = v.events.map(e => `<tr><td class="mono">${esc(day(e.start))}<br>${esc(day(e.end))}</td><td>${esc(kindName[e.kind] || e.kind)}${API && FOLLOW[evKey(e)] ? `<br><button class="btn small" type="button" data-fu-open="${esc(evKey(e))}">Investigate</button>` : ""}</td>
+    const events = v.events.map(e => `<tr><td class="num">${esc(day(e.start))}<br>${esc(day(e.end))}</td><td>${esc(kindName[e.kind] || e.kind)}</td>
       <td>${esc(e.port || "")}${e.port_country ? ` (${esc(e.port_country)})` : ""}${e.other_vessel ? `with ${esc(e.other_vessel.name || e.other_vessel.id)}` : ""}</td>
-      <td class="mono">${e.hours != null ? Number(e.hours).toFixed(1) + " h" : ""}</td>
-      <td>${e.kind === "gap" && e.intentional_disabling ? "GFW: likely intentional disabling" : ""}${e.confidence != null ? `confidence ${esc(e.confidence)}` : ""}</td></tr>`).join("");
+      <td class="num">${e.hours != null ? Number(e.hours).toFixed(1) + " h" : ""}</td>
+      <td>${e.kind === "gap" && e.intentional_disabling ? "GFW: likely intentional disabling" : ""}${e.confidence != null ? `confidence ${esc(e.confidence)}` : ""}</td>
+      <td>${FOLLOW[evKey(e)] ? `<button class="btn small" type="button" data-fu-open="${esc(evKey(e))}">Investigate</button>` : ""}</td></tr>`).join("");
+    const p1end = addDays(VESSELS.period[1], 1);
+    const inPeriod = v.events.filter(e => (e.start || "") < p1end && (e.end || "9999") >= VESSELS.period[0]);
+    const placed = v.events.filter(e => FOLLOW[evKey(e)]).sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+    const latest = placed.filter(e => inPeriod.includes(e)).pop() || placed[placed.length - 1];
     const lp = v.last_port_before, np = v.next_port_after;
     openCase(v.name || "Vessel with unknown name", `
-      <p><span class="badge${v.is_tanker ? " tanker" : ""}">${esc((v.type || "type unknown").replace(/_/g, " "))}</span>
-        <span class="badge${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></p>
-      <div class="question"><b>Next step.</b> ${esc(v.question)}</div>
+      ${figures([[v.length_m ? String(v.length_m) : "Unknown", v.length_m ? "m" : "", "Length"], [String(v.events.length), "", "Dated events"], [String(inPeriod.length), "", "In the searched period"]])}
+      <p><span class="pill tanker">${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</span>
+        <span class="pill${v.disposition === "review" ? " review" : ""}" style="${v.disposition === "review" ? "" : "background:var(--surface)"}">${esc(v.disposition.replace(/_/g, " "))}</span></p>
+      <div class="next"><b>Next step.</b> ${esc(v.question)}</div>
       <h3>Identity claims (dated, as reported to Global Fishing Watch)</h3>
       <div class="scroll"><table><tr><th>Name</th><th>IMO</th><th>MMSI</th><th>Flag</th><th>Transmitting</th><th>Source</th></tr>${claims || "<tr><td colspan=6>No identity record returned.</td></tr>"}</table></div>
       <p class="small">Type: ${esc(v.type || "unknown")}${v.type_source ? ` (${esc(v.type_source.toLowerCase().replace(/_/g, " "))})` : ""}. Length: ${v.length_m ? v.length_m + " m" : "unknown"}${v.length_source ? ` (${esc(v.length_source.toLowerCase().replace(/_/g, " "))})` : ""}. Provider ID ${esc(v.id)}.</p>
@@ -1543,78 +1660,75 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
       Next sourced port after ${esc(VESSELS.period[1])}: ${np ? `<b>${esc(np.port)}</b>${np.country ? ` (${esc(np.country)})` : ""}, from ${esc(day(np.start))}` : "none yet in the searched history"}.
       Movement between ports is unknown: no track is drawn. Port visits are inferred by GFW from AIS around anchorages.</p>
       ${v.events.some(e => e.position && e.position.lat != null) ? `<p><button class="btn" type="button" data-vmap="${esc(v.id)}">Show dated events on the map</button></p>` : ""}
-      <div id="fu-slot"></div>
       <h3>Events ${esc(VESSELS.history_window[0])} – ${esc(VESSELS.history_window[1])} (Global Fishing Watch)</h3>
-      <div class="scroll"><table><tr><th>Start / end (UTC)</th><th>Event</th><th>Place</th><th>Duration</th><th>Note</th></tr>${events || "<tr><td colspan=5>No events returned.</td></tr>"}</table></div>
+      <div class="scroll"><table><tr><th>Start / end (UTC)</th><th>Event</th><th>Place</th><th>Duration</th><th>Note</th><th></th></tr>${events || "<tr><td colspan=6>No events returned.</td></tr>"}</table></div>
       <p class="small">Event and anchorage positions are representative points, not this vessel's position at a radar image time. This vessel is not linked to any radar candidate.</p>
-      ${reviewBlock("vessel", v.id)}`);
+`, investigateCard(FOLLOW[evKey(latest || {})]) + reviewBlock("vessel", v.id));
   }
 
   function openCandidate(id) {
     const det = D.detections.find(d => candidateId(d) === id);
     if (!det) return;
+    const f = factsHtml(det);
     openCase(candidateTitle(det), `
-      ${factsHtml(det)}
-      <div class="question"><b>Next step.</b> ${det.dma ? (det.dma.state === "unassociated"
+      <p>${f.status}</p>
+      ${f.figs}
+      <div class="next"><b>Next step.</b> ${det.dma ? (det.dma.state === "unassociated"
         ? "No AIS ship was in reach at the image second. Check the radar return in the image, request VTS or coastal radar for the minute of the pass, and look for this position on the next pass."
         : det.dma.state === "ambiguous" ? "Two AIS ships are nearly as close: compare their lengths and headings with the radar return, or request VTS records for the minute of the pass."
         : "Identified from the ship's own AIS. Its claims (name, type, destination) are self-reported: check them against the registry, port calls and the named vessels list.")
         : det.gfw && (det.gfw.s === "lead") ? "Identity is unresolved and no compatible AIS presence was returned. Request identified minute-level AIS or VTS positions around the image time and the anchorage or berth log for this area." : "Identity is unresolved: aggregated AIS presence cannot name this object. Request identified positions around the image time if this candidate matters."}</div>
-      ${followUpBlock({ key: "cand:" + id, kind: "radar_candidate", id, lat: det.lat, lon: det.lon,
+      ${f.facts}`,
+      investigateCard({ key: "cand:" + id, kind: "radar_candidate", id, lat: det.lat, lon: det.lon,
         from: isoDay(D.passes.find(p => p.id === det.p).t), to: isoDay(D.passes.find(p => p.id === det.p).t), side: 20, days: 2,
         where: `this candidate (${pos(det.lat, det.lon)}, ${fmtFull(D.passes.find(p => p.id === det.p).ts)})`,
         short: `${vesselLabel(det)} ${isoDay(D.passes.find(p => p.id === det.p).t)} ${det.lat.toFixed(3)},${det.lon.toFixed(3)}`,
         parentLabel: `${vesselLabel(det).toLowerCase()} at ${pos(det.lat, det.lon)} on ${fmtFull(D.passes.find(p => p.id === det.p).ts)}`,
         question: det.dma && det.dma.state === "supported" && det.dma.ship
           ? `${det.dma.ship.name || "MMSI " + det.dma.ship.mmsi} was identified here from its own AIS at ${fmtFull(D.passes.find(p => p.id === det.p).ts).replace(/Z$/, " UTC")}. Where was it on the passes before and after, and do its registry, port calls and declared destination agree?`
-          : `Who was at ${pos(det.lat, det.lon)} at ${fmtFull(D.passes.find(p => p.id === det.p).ts).replace(/Z$/, " UTC")}? Look for this object on the passes before and after, and for identified positions around the image time.` })}
-      ${reviewBlock("radar_candidate", id)}`);
+          : `Who was at ${pos(det.lat, det.lon)} at ${fmtFull(D.passes.find(p => p.id === det.p).ts).replace(/Z$/, " UTC")}? Look for this object on the passes before and after, and for identified positions around the image time.` }) + reviewBlock("radar_candidate", id));
   }
 
   document.addEventListener("click", async ev => {
-    const fly = ev.target.closest("[data-fly]");
-    if (fly) { showOnMap(...fly.dataset.fly.split(",").map(Number)); return; }
-    const ves = ev.target.closest("[data-vessel]");
-    if (ves) { const v = VESSELS && VESSELS.vessels.find(x => x.id === ves.dataset.vessel); if (v) openVessel(v); return; }
-    const cand = ev.target.closest("[data-cand]");
-    if (cand) { openCandidate(cand.dataset.cand); return; }
-    const vm = ev.target.closest("[data-vmap]");
-    if (vm) { showVesselOnMap(vm.dataset.vmap); return; }
-    const fo = ev.target.closest("[data-fu-open]");
-    if (fo) {
-      const slot = $("fu-slot");
-      slot.innerHTML = followUpBlock(FOLLOW[fo.dataset.fuOpen]);
-      slot.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    const hit = sel => ev.target.closest(sel);
+    let el;
+    if ((el = hit("[data-fly]"))) { showOnMap(...el.dataset.fly.split(",").map(Number)); return; }
+    if ((el = hit("[data-vessel]"))) { const v = VESSELS && VESSELS.vessels.find(x => x.id === el.dataset.vessel); if (v) openVessel(v); return; }
+    if ((el = hit("[data-cand]"))) { openCandidate(el.dataset.cand); return; }
+    if ((el = hit(".tile"))) { listClass = el.dataset.cls; $("t-cand").click(); renderCandidates(passDets()); document.querySelector(`.tile[data-cls="${listClass}"]`).focus({ preventScroll: true }); return; }
+    if (hit("#list-all")) { listClass = "all"; $("f-cand-rv").value = "all"; $("f-large").checked = false; renderCandidates(passDets()); return; }
+    if ((el = hit("[data-vmap]"))) { showVesselOnMap(el.dataset.vmap); return; }
+    if (hit("[data-fu-toggle]")) {
+      $("inv-form").hidden = false;
+      hit("[data-fu-toggle]").hidden = true;
+      $("fu-q").focus();
       return;
     }
-    const fg = ev.target.closest("[data-fu-go]");
-    if (fg) { prepareFollowUp(fg.dataset.fuGo); return; }
-    if (ev.target.closest("#case-close")) { $("case").close(); return; }
-    const rv = ev.target.closest("[data-rv]");
-    if (!rv || !API) return;
-    const box = rv.closest(".review");
-    const body = { scope: SCOPE, subject_kind: box.dataset.kind, subject_id: box.dataset.id, decision: rv.dataset.rv,
-                   note: $("rv-note").value };
-    rv.disabled = true;
-    const r = await apiPost("api/reviews", body).catch(() => null);
-    rv.disabled = false;
-    if (!r || !r.ok) { setText("rv-err", "The decision could not be saved. Try again."); return; }
-    REVIEWS.push(await r.json());
+    if ((el = hit("[data-fu-open]"))) {
+      document.querySelector("#case .act.inv").outerHTML = investigateCard(FOLLOW[el.dataset.fuOpen], true);
+      $("inv-card").scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+      $("fu-q").focus({ preventScroll: true });
+      return;
+    }
+    if ((el = hit("[data-fu-go]"))) { prepareFollowUp(el.dataset.fuGo); return; }
+    if (hit("#case-close")) { $("case").close(); return; }
+    const save = hit("[data-rv-save]");
+    if (!save) return;
+    const box = save.closest(".review"), pick = box.querySelector('input[name="rv"]:checked');
+    if (!pick) { setText("rv-err", "Choose a decision first."); return; }
+    save.disabled = true;
+    try {
+      REVIEWS.push(await saveReview({ scope: SCOPE, subject_kind: box.dataset.kind, subject_id: box.dataset.id, decision: pick.value, note: $("rv-note").value }));
+    } catch (err) { save.disabled = false; setText("rv-err", err.message); return; }
     if (VESSELS) renderVessels();
-    if (D && D.passes.length) renderCandidates(D.detections.filter(d => d.p === D.passes[curIdx].id).sort((a, b) => b.db - a.db));
+    if (D && D.passes.length) renderCandidates(passDets());
     const fresh = document.createElement("div");
     fresh.innerHTML = reviewBlock(box.dataset.kind, box.dataset.id);
-    box.parentElement.replaceChild(fresh.querySelector(".review"), box);
+    box.replaceWith(fresh.firstElementChild);
+    document.querySelector("#case [data-rv-save]").focus({ preventScroll: true });
   });
 
   const readHealth = () => rfetch(`${BASE}api/health`).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  function showService() {
-    const el = $("mode-note");
-    el.hidden = false;
-    el.classList.toggle("on", !!API);
-    el.textContent = API ? "Live search connected" : "Live search not connected";
-  }
-
   function setupMenu() {
     const btn = $("cases-btn"), list = $("cases-list");
     const items = () => [...list.querySelectorAll("button")];
@@ -1639,8 +1753,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
       if (!b) return;
       open(false);
       btn.focus();
-      stop();
-      if (capturing) capturing();
+        if (capturing) capturing();
       if (b.dataset.region === region) { fitTo(areaBounds, true); return; }
       if (location.hash !== "#" + b.dataset.region) location.hash = b.dataset.region;
       else loadRegion(b.dataset.region);
@@ -1671,11 +1784,10 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
   function route() {
     const k = location.hash.slice(1);
     if (k.startsWith("search-")) {
-      stop();
-      if (API) followSearch(Number(k.slice(7)));
-      else warn("Live search is not connected, so this search cannot be opened.");
+        if (API) followSearch(Number(k.slice(7)));
+      else warn("The search service is not available, so this search cannot be opened.");
     } else if (AREAS.some(a => a.key === k)) {
-      if (k !== region) { stop(); loadRegion(k); }
+      if (k !== region) { loadRegion(k); }
     } else if (!k && D) closeCase();
   }
 
@@ -1689,8 +1801,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     [["radar", 350], ["casing", 390]].forEach(([name, z]) => { const p = map.createPane(name); p.style.zIndex = z; p.style.pointerEvents = "none"; });
     const blank = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     overlay = L.imageOverlay(blank, [[0, 0], [0.001, 0.001]], { pane: "radar", interactive: false });
-    ["ships", "small", "fixed", "shore", "ais"].forEach(k => groups[k] = L.layerGroup());
-    ["fixed", "ais", "ships"].forEach(k => groups[k].addTo(map));
+    Object.keys(SHOWN).forEach(k => { groups[k] = L.layerGroup(); if (SHOWN[k]) groups[k].addTo(map); });
     new ResizeObserver(() => { map.invalidateSize({ animate: false }); placeCapture(); updateBack(); }).observe(map.getContainer());
     map.on("move", placeCapture);
     map.on("zoomstart", () => { $("capture").style.opacity = 0; });
@@ -1701,16 +1812,20 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     map.on("moveend", updateBack);
     window.addEventListener("scroll", hideHover, { passive: true });
 
-    Object.keys(layerFor).forEach(id => $(id).addEventListener("change", () => setLayer(id, $(id).checked)));
+    $("lg-layers").addEventListener("change", ev => {
+      const one = ev.target.dataset.layer;
+      if (one) setLayer(one, ev.target.checked);
+      else ev.target.closest(".grp").querySelectorAll("[data-layer]").forEach(b => setLayer(b.dataset.layer, ev.target.checked));
+      syncLegend();
+    });
     document.querySelectorAll('input[name="img"]').forEach(r => r.addEventListener("change", showImage));
-    $("prev").addEventListener("click", () => { stop(); setPass(curIdx - 1); });
-    $("next").addEventListener("click", () => { stop(); setPass(curIdx + 1); });
-    $("play").addEventListener("click", play);
+    $("prev").addEventListener("click", () => { setPass(curIdx - 1); });
+    $("next").addEventListener("click", () => { setPass(curIdx + 1); });
     document.addEventListener("keydown", ev => {
       if (!D || !D.passes.length || $("case").open) return;
       if (ev.target.closest && ev.target.closest("input, textarea, select, #map, [role=tab], [role=menu], .tblwrap")) return;
-      if (ev.key === "ArrowRight") { stop(); setPass(curIdx + 1); }
-      if (ev.key === "ArrowLeft") { stop(); setPass(curIdx - 1); }
+      if (ev.key === "ArrowRight") { setPass(curIdx + 1); }
+      if (ev.key === "ArrowLeft") { setPass(curIdx - 1); }
     });
     $("case-clear").addEventListener("click", () => { closeCase(); $("cases-btn").focus(); });
     $("back-area").addEventListener("click", () => {
@@ -1723,7 +1838,7 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     $("focus-clear").addEventListener("click", () => clearVesselOnMap(true));
     $("case").addEventListener("click", ev => { if (ev.target === $("case")) $("case").close(); });
     ["fv-q", "fv-type", "fv-status", "fv-rv"].forEach(id => $(id).addEventListener("input", renderVessels));
-    ["f-cand", "f-large", "f-cand-rv"].forEach(id => $(id).addEventListener("change", () => { if (D && D.passes.length) drawPass(); }));
+    ["f-large", "f-cand-rv"].forEach(id => $(id).addEventListener("change", () => { if (D && D.passes.length) renderCandidates(passDets()); }));
     setupTabs();
 
     AREAS = await fetch("areas/index.json").then(r => r.json());
@@ -1731,7 +1846,6 @@ dialog#case::backdrop { background: rgb(20 33 43 / .45); }
     const runtime = await fetch("runtime.json").then(r => (r.ok ? r.json() : {})).catch(() => ({}));
     BASE = runtime.api ? runtime.api.replace(/\/?$/, "/") : "";
     API = runtime.mode === "published" && !runtime.api ? null : await readHealth();
-    showService();
     setDates(addDays(limits().last_day, -6), limits().last_day);
     window.addEventListener("hashchange", route);
     route();
