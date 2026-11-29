@@ -281,7 +281,6 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .reasons .bar .num { margin-left: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .stats .filters { margin-top: 18px; }
 .stats .rows td:last-child:not(.none) { text-align: left; }
-.stats .aisinfo { margin-top: 2px; }
 .stats:not(.scrolls) .more { display: none; }
 
 /* Case window */
@@ -2053,12 +2052,11 @@ dialog#case[open]::backdrop { opacity: 1; }
   const fillOf = k => `var(--${FILL[STATES[k].cls]})`;
   // Why an observation is still open. An identified observation, or one with AIS close or possible, is open only once
   // evidence was requested for it.
-  const REASONS = [["ambiguous", "Multiple possible identities", ["d-ambiguous"], "with multiple possible identities"],
-    ["nomatch", "No compatible AIS match", ["d-unassociated", "g-lead"], "with no compatible AIS match"],
-    ["weak", "Weak radar evidence", ["g-unconfirmed"], "with weak radar evidence"],
-    ["unchecked", "AIS not checked", ["unchecked"], "without an AIS check"],
-    ...[["identified", "d-supported", "identified by AIS"], ["close", "g-ais", "with AIS presence close"], ["possible", "g-unclear", "with AIS presence possible"]]
-      .map(([k, state, phrase]) => [k, outcomeName(state), [state], phrase + " and evidence requested", true])];
+  const REASONS = [["ambiguous", "Multiple possible identities", ["d-ambiguous"]],
+    ["nomatch", "No compatible AIS match", ["d-unassociated", "g-lead"]],
+    ["weak", "Weak radar evidence", ["g-unconfirmed"]],
+    ["unchecked", "AIS not checked", ["unchecked"]],
+    ...[["identified", "d-supported"], ["close", "g-ais"], ["possible", "g-unclear"]].map(([k, state]) => [k, outcomeName(state), [state], true])];
   const STAGES = [["first", "Awaiting first review"], ["requested", "Evidence requested"]];
   // Each bar wears the colour of its reason's sign: full for awaiting a first review, lighter once evidence is requested.
   const lighter = v => `color-mix(in srgb, var(--${v}) 40%, var(--bg))`;
@@ -2095,7 +2093,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     const repeat = [...ships.values()].filter(v => new Set(v.obs.map(d => d.p)).size > 1);
     const decided = obs.map(d => ({ d, id: candidateId(d), rv: lastDecision("radar_candidate", candidateId(d)) }));
     const open = decided.map(x => ({ ...x, why: REASONS.find(r => r[2].includes(x.d.ais)) }))
-      .filter(x => x.why && (x.rv === "needs_more_evidence" || x.rv === "none" && !x.why[4]))
+      .filter(x => x.why && (x.rv === "needs_more_evidence" || x.rv === "none" && !x.why[3]))
       .map(x => ({ ...x, reason: x.why[0], stage: x.rv === "none" ? "first" : "requested" }));
     const count = v => decided.filter(x => x.rv === v).length;
     return { obs, per, by, period, days, passDays, named, ships, repeat, open, dma: obs.some(d => d.ais[0] === "d"),
@@ -2125,16 +2123,11 @@ dialog#case[open]::backdrop { opacity: 1; }
         <span class="tick" aria-hidden="true">${every === 1 || j % every === 0 && j < S.days.length - 1 ? fmtDay(d) : ""}</span></div>`;
     }).join("")}</div>
     ${keys.length ? `<div class="key">${keys.map(k => `<span><i style="background:${fillOf(k)}"></i>${ringSvg(STATES[k])}${esc(outcomeName(k))} <b class="num">${S.by[k]}</b></span>`).join("")}</div>` : "<p>No observation to check.</p>"}
-    <p class="small" style="margin-top:6px">${times ? "Times" : "One column per pass, days"} in UTC.<span class="more"> Scroll the chart sideways for the later days.</span></p>
-    <details class="aisinfo" id="stat-more"${$("stat-more") && $("stat-more").open ? " open" : ""}>
-      <summary>What these results mean <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
-      <p class="small">An empty day had no radar pass; a column marked 0 is a pass that was processed and found no radar candidate. A vessel seen on two passes counts twice.</p>
-      <p class="small">${S.dma ? "Identified: the Danish AIS archive placed one ship within reach at the image second; ambiguous: a second ship was nearly as close. " : ""}${S.gfw ? "AIS presence close or possible: aggregated Global Fishing Watch activity nearby, which does not identify the vessel. " : ""}No AIS in reach or unassociated: a question to investigate, not a finding.${S.by.unchecked ? " AIS not checked: no AIS was available for that pass." : ""}${S.by["g-unconfirmed"] ? " Likely ghost or weak: the radar evidence itself is doubtful." : ""}</p>
-    </details>`;
+    <p class="small" style="margin-top:6px">${times ? "Times" : "One column per pass, days"} in UTC.<span class="more"> Scroll the chart sideways for the later days.</span></p>`;
   }
 
   function reasonsChart(S) {
-    const rows = REASONS.map(([k, label, states, , asked]) => {
+    const rows = REASONS.map(([k, label, states, asked]) => {
       const mine = S.open.filter(x => x.reason === k);
       return { k, label, states, asked, mine, n: { first: mine.filter(x => x.stage === "first").length, requested: mine.filter(x => x.stage === "requested").length } };
     }).filter(r => r.mine.length);
@@ -2167,28 +2160,6 @@ dialog#case[open]::backdrop { opacity: 1; }
       </div>`;
   }
 
-  function summaryText(S) {
-    const total = S.obs.length, ids = S.named.length, b = s => `<b>${s}</b>`;
-    let t = `In the ${esc(D.label || "searched area")} search, ${esc(fmtPeriod(...S.period))}, ${plural(D.passes.length, "radar pass", "radar passes")} recorded ${b(plural(total, "vessel-sized observation"))}.`;
-    if (S.dma) t += ` AIS supported an identity for ${b(plural(ids, "observation"))}, representing ${b(plural(S.ships.size, "distinct vessel"))}` +
-      (S.ships.size ? `; ${S.repeat.length} of those vessels appeared on more than one pass.` : ".");
-    else if (S.gfw) {
-      const near = [S.by["g-ais"] ? `close to ${S.by["g-ais"]}` : "", S.by["g-unclear"] ? `possibly near ${S.by["g-unclear"]}` : ""].filter(Boolean);
-      t += `${near.length ? ` Global Fishing Watch AIS presence was ${near.join(" and ")} of them.` : ""} Global Fishing Watch AIS carries no names, so vessel identity is unavailable.`;
-    }
-    else t += " No AIS was available, so no observation could be checked.";
-    const open = REASONS.map(([k, , , phrase]) => [k, phrase, S.open.filter(x => x.reason === k)]).filter(r => r[2].length);
-    if (open.length) {
-      t += ` ${b(plural(S.open.length, "observation"))} ${S.open.length === 1 ? "is" : "are"} still open: ${open.map(([, phrase, l]) => `${l.length} ${phrase}`).join(", ")}.`;
-      const nm = open.find(r => r[0] === "nomatch");
-      if (nm) {
-        const at = [...new Set(nm[2].map(x => x.d.p))];
-        if (at.length === 1) t += ` ${nm[2].length === 1 ? "The one" : nm[2].length === 2 ? "Both" : "All"} with no compatible AIS match ${nm[2].length === 1 ? "is" : "are"} on the ${esc(passName(D.passes.find(p => p.id === at[0])))} pass.`;
-      }
-    } else t += " No observation is open.";
-    return t;
-  }
-
   // The chart says so when part of it is out of view.
   function statScrolls() {
     const c = document.querySelector("#p-stat .cols");
@@ -2219,31 +2190,28 @@ dialog#case[open]::backdrop { opacity: 1; }
       ["Passes with no radar candidate", zero.length ? zero.map(x => esc(passName(x.p))).join("; ") : "None"],
       ["Not counted", `${plural(S.small, "small target")} (boats, buoys or sea clutter) and ${plural(S.known, "return")} from known objects. Passes the search could not process are not recorded in this data.`],
     ];
+    // Without names there is nothing to say about vessels seen more than once, so the section is left out.
     const idSection = S.dma
-      ? figures([[String(S.named.length), "", "Observations with a supported identity"], [String(S.ships.size), "", "Distinct vessels identified"], [String(S.repeat.length), "", "Seen on more than one pass"]]) +
+      ? "<h3>Vessels seen more than once</h3>" + figures([[String(S.named.length), "", "Observations with a supported identity"], [String(S.ships.size), "", "Distinct vessels identified"], [String(S.repeat.length), "", "Seen on more than one pass"]]) +
         (S.repeat.length ? `<div class="tblwrap" tabindex="0" role="region" aria-label="Identified vessels seen on more than one pass" style="margin-top:12px">
           <table class="rows"><thead><tr><th scope="col">Vessel</th><th scope="col" class="num">Observations</th><th scope="col">Radar passes (open a case)</th></tr></thead>
           <tbody>${S.repeat.map(v => `<tr data-cand="${esc(candidateId(v.obs[v.obs.length - 1]))}"><td><button class="rowname" type="button">${esc(v.ship.name || "MMSI " + v.ship.mmsi)}${shipType(v.ship) ? ` <span class="quiet">${esc(shipType(v.ship).split(",")[0])}</span>` : ""}</button></td>
             <td class="num">${v.obs.length}</td><td>${v.obs.map(d => `<button class="btn small" type="button" data-cand="${esc(candidateId(d))}" aria-label="Open the case of ${esc(v.ship.name || "MMSI " + v.ship.mmsi)} on ${esc(passName(D.passes.find(p => p.id === d.p)))}">${esc(fmtFull(D.passes.find(p => p.id === d.p).ts))}</button>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>`
           : `<p class="small">No identified vessel was seen on more than one pass.</p>`) +
         (S.gfw ? `<p class="small">Passes checked against Global Fishing Watch only show nearby AIS activity, without vessel identity.</p>` : "")
-      : `<p>${S.gfw ? "Vessel identity is unavailable: Global Fishing Watch AIS presence is aggregated in cells without names, so the vessels behind these observations cannot be told apart or counted across passes."
-        : "Vessel identity is unavailable: no AIS was available for this search."}</p>`;
+      : "";
     box.innerHTML = `
       <h3>Coverage</h3>
       ${figures([[String(D.passes.length), "", D.passes.length === 1 ? "Radar pass" : "Radar passes"], [`${withPass.length}/${S.days.length}`, "", "Days with a pass"], [String(S.obs.length), "", "Vessel-sized observations"]])}
-      <p>${summaryText(S)}</p>
       <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
       <h3>Observations by radar pass and AIS result</h3>
       ${columnsChart(S, keys)}
-      <h3>Vessels seen more than once</h3>
       ${idSection}
       <h3>Still open</h3>
       ${reasonsChart(S)}
       ${S.open.length ? openList(S) : ""}
       <h3>Review</h3>
-      ${figures([[String(S.review.requested), "", "Evidence requested"], [String(S.review.explained), "", "Closed as explained"], [String(S.review.referred), "", "Referred for authorised review"]])}
-      <p class="small" style="margin-top:8px">The latest decision recorded on each observation of this search${API ? "" : ", saved in this browser"}. Open a case to record one.</p>`;
+      ${figures([[String(S.review.requested), "", "Evidence requested"], [String(S.review.explained), "", "Closed as explained"], [String(S.review.referred), "", "Referred for authorised review"]])}`;
     box.querySelector(".cols").scrollLeft = along;
     statScrolls();
     box.querySelectorAll(".col, [data-stat-open]").forEach(el => {
