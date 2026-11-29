@@ -103,6 +103,8 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin:
 .leaflet-container.capturing, .leaflet-container.capturing .leaflet-interactive { cursor: crosshair; }
 .leaflet-container.capturing .leaflet-interactive, .leaflet-container.capturing .leaflet-marker-icon { pointer-events: none; }
 .leaflet-container.capturing { touch-action: none; }
+path.grip.leaflet-interactive { cursor: move; touch-action: none; }
+.leaflet-container.moving, .leaflet-container.moving path.grip { cursor: grabbing; }
 path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 .leaflet-bar, .leaflet-touch .leaflet-bar { border: 0; border-radius: var(--r-control); box-shadow: var(--float); overflow: hidden; }
 .leaflet-bar a, .leaflet-touch .leaflet-bar a { width: var(--target); height: var(--target); line-height: 44px; background: var(--bg); color: var(--ink); border-color: var(--line); }
@@ -364,6 +366,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 .leaflet-overlay-pane path, .leaflet-casing-pane path, .mkpin, .maplabel { animation: fade .4s var(--ease); }
 .leaflet-overlay-pane path.ring { transition: stroke-width var(--quick) var(--ease), opacity var(--calm) var(--ease); }
 path.ring:hover { stroke-width: 5.5; }
+path.square { transition: stroke-width var(--quick) var(--ease), stroke var(--quick) var(--ease); }
 .leaving { transition: opacity var(--calm) var(--ease) !important; opacity: 0 !important; }
 /* case window */
 dialog#case { opacity: 0; transform: translateY(14px) scale(.985); transition: opacity var(--calm) var(--ease), transform var(--calm) var(--ease), overlay var(--calm) allow-discrete, display var(--calm) allow-discrete; }
@@ -1277,43 +1280,90 @@ dialog#case[open]::backdrop { opacity: 1; }
     setText("s-go", on ? "Searching" : "Search");
     $("s-status").hidden = !on;
     setText("s-status", text || "");
-    if (on) { handles.forEach(m => m.remove()); handles = []; }
+    if (on) { dropHandles(); if (drawn) drawn.setStyle({ weight: 2.5 }); }
     else if (drawn && !handles.length) addHandles();
     placeCapture();
   }
 
-  function addHandles() {
+  // Corners resize the square, its border moves it. Moving keeps the size in km, so it stays a valid area.
+  let grip = null;
+  function dropHandles() {
     handles.forEach(m => m.remove());
-    const b = drawn.getBounds();
-    const names = ["bottom left", "top left", "top right", "bottom right"];
-    const moveTo = (i, ll) => {
-      drawn.setBounds(L.latLngBounds(handles[(i + 2) % 4].getLatLng(), ll));
-      const nb = drawn.getBounds();
-      [nb.getSouthWest(), nb.getNorthWest(), nb.getNorthEast(), nb.getSouthEast()].forEach((p, k) => { if (k !== i) handles[k].setLatLng(p); });
-      checkArea();
-      placeCapture();
+    handles = [];
+    if (grip) { grip.remove(); grip = null; }
+    if (map.getContainer().classList.contains("moving")) { map.getContainer().classList.remove("moving"); map.dragging.enable(); }
+  }
+  const corners = b => [b.getSouthWest(), b.getNorthWest(), b.getNorthEast(), b.getSouthEast()];
+  function placeSquare(bounds, skip) {
+    drawn.setBounds(bounds);
+    corners(drawn.getBounds()).forEach((p, k) => { if (k !== skip) handles[k].setLatLng(p); });
+    grip.setBounds(drawn.getBounds());
+    checkArea();
+    placeCapture();
+  }
+  function moveSquare(from, dx, dy) {
+    const [wk, hk] = areaKm(from), c = map.latLngToContainerPoint(from.getCenter());
+    const to = map.containerPointToLatLng([c.x + dx, c.y + dy]), lat = Math.max(-84, Math.min(84, to.lat));
+    const dLat = hk / 2 / 111.32, dLon = wk / 2 / (111.32 * Math.cos(lat * Math.PI / 180));
+    placeSquare(L.latLngBounds([lat - dLat, to.lng - dLon], [lat + dLat, to.lng + dLon]));
+  }
+
+  function addGrip() {
+    grip = L.rectangle(drawn.getBounds(), { className: "grip", weight: 18, opacity: 0, fill: false, bubblingMouseEvents: false }).addTo(map);
+    const el = grip.getElement(), box = map.getContainer();
+    const thick = on => { if (drawn) drawn.setStyle({ weight: on ? 5 : 2.5 }); };
+    let held = null;
+    el.addEventListener("pointerenter", () => thick(true));
+    el.addEventListener("pointerleave", () => { if (!held) thick(false); });
+    el.addEventListener("pointerdown", ev => {
+      if (ev.button > 0) return;
+      ev.preventDefault();
+      held = { x: ev.clientX, y: ev.clientY, from: drawn.getBounds() };
+      map.dragging.disable();
+      hideHover();
+      el.setPointerCapture(ev.pointerId);
+      box.classList.add("moving");
+      thick(true);
+    });
+    el.addEventListener("pointermove", ev => { if (held) moveSquare(held.from, ev.clientX - held.x, ev.clientY - held.y); });
+    const drop = ev => {
+      if (!held) return;
+      held = null;
+      map.dragging.enable();
+      box.classList.remove("moving");
+      thick(el.matches(":hover"));
+      updateBack();
     };
-    handles = [b.getSouthWest(), b.getNorthWest(), b.getNorthEast(), b.getSouthEast()].map((ll, i) => {
+    el.addEventListener("pointerup", drop);
+    el.addEventListener("pointercancel", drop);
+  }
+
+  function addHandles() {
+    dropHandles();
+    addGrip();
+    const names = ["bottom left", "top left", "top right", "bottom right"];
+    const resize = (i, ll) => placeSquare(L.latLngBounds(handles[(i + 2) % 4].getLatLng(), ll), i);
+    handles = corners(drawn.getBounds()).map((ll, i) => {
       const m = L.marker(ll, { icon: L.divIcon({ className: "handle", iconSize: [16, 16] }), draggable: true, keyboard: true, alt: `Resize from the ${names[i]} corner`, title: "Drag to resize" }).addTo(map);
-      m.on("drag", ev => moveTo(i, ev.target.getLatLng()));
+      m.on("drag", ev => resize(i, ev.target.getLatLng()));
       m.on("dragend", () => { addHandles(); const t = areaProblem(); if (t) warn(t); });
-      m.getElement().setAttribute("aria-label", `Resize from the ${names[i]} corner with the arrow keys`);
+      m.getElement().setAttribute("aria-label", `Resize from the ${names[i]} corner with the arrow keys. Hold Shift to move the whole area`);
       m.getElement().addEventListener("keydown", ev => {
         const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[ev.key];
         if (!step) return;
         ev.preventDefault();
         ev.stopPropagation();
+        if (ev.shiftKey) { moveSquare(drawn.getBounds(), ...step); updateBack(); return; }
         const p = map.latLngToContainerPoint(m.getLatLng()), to = map.containerPointToLatLng([p.x + step[0], p.y + step[1]]);
         m.setLatLng(to);
-        moveTo(i, to);
+        resize(i, to);
       });
       return m;
     });
   }
 
   function clearDrawn() {
-    handles.forEach(m => m.remove());
-    handles = [];
+    dropHandles();
     if (drawn) { drawn.remove(); drawn = null; }
     $("capture").hidden = true;
     setBusy(null);
@@ -1321,7 +1371,7 @@ dialog#case[open]::backdrop { opacity: 1; }
     updateBack();
   }
 
-  const rectStyle = () => ({ color: css("--blue"), weight: 2.5, fillColor: css("--blue"), fillOpacity: 0.08, interactive: false });
+  const rectStyle = () => ({ color: css("--blue"), weight: 2.5, fillColor: css("--blue"), fillOpacity: 0.08, interactive: false, className: "square" });
 
   function finishCapture() {
     addHandles();
