@@ -23,6 +23,7 @@
   --blue-strong: #0b2fc2;
   --blue-soft: #a9bfff;
   --blue-tint: #edf1ff;
+  --blue-hover: #dbe4ff;
   --on-blue: #ffffff;
   --alert: #d6141f;
   --ghost: #6b7280;
@@ -33,6 +34,9 @@
   --r-control: 8px;
   --r-panel: 14px;
   --target: 44px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --quick: .16s;
+  --calm: .28s;
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath fill-rule='evenodd' d='M11 0a11 11 0 100 22 11 11 0 000-22zm5.2 8.4l-6.1 6.4-.1.1-4.2-4.1 1.4-1.500 2.700 2.600 4.800-5z'/%3E%3C/svg%3E");
   --float: 0 1px 2px rgb(0 0 0 / .08), 0 8px 24px rgb(12 24 64 / .14);
   --font: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -65,7 +69,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.small { min-height: 34px; padding: 0 12px; font-size: 13px; color: var(--ink); background: var(--bg); border-color: var(--line); }
 .btn.small:hover { border-color: var(--blue); background: var(--bg); color: var(--blue); }
 .round { display: inline-grid; place-items: center; width: var(--target); height: var(--target); flex: none; border: 0; border-radius: 50%; background: var(--surface); cursor: pointer; }
-.round:hover { background: var(--blue); color: var(--on-blue); }
+.round:hover { background: var(--blue-hover); }
 .round.bare { background: none; }
 .round.bare:hover { background: var(--surface); color: inherit; }
 input[type="date"], input[type="search"], input[type="number"], select, textarea { min-height: var(--target); padding: 0 12px; border: 1px solid var(--control); border-radius: var(--r-control); background: var(--bg); }
@@ -82,9 +86,9 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin:
 .menu { position: relative; }
 .menu ul { position: absolute; top: calc(100% + 8px); left: 0; z-index: 2000; width: 320px; max-width: calc(100vw - 40px); margin: 0; padding: 8px; list-style: none; background: var(--bg); border-radius: var(--r-panel); box-shadow: var(--float); }
 .menu li button { display: block; width: 100%; padding: 12px 16px; border: 0; border-radius: var(--r-control); background: none; text-align: left; cursor: pointer; }
-.menu li button:hover, .menu li button:focus-visible { background: var(--blue); color: var(--on-blue); }
-.menu li button:hover .small, .menu li button:focus-visible .small { color: inherit; }
-.menu li button[aria-checked="true"]:not(:hover, :focus-visible) { background: var(--blue-tint); }
+.menu li button:hover, .menu li button:focus-visible { background: var(--blue-hover); }
+.menu li button[aria-checked="true"] { background: var(--blue); color: var(--on-blue); }
+.menu li button[aria-checked="true"] .small { color: inherit; }
 .menu li b { display: block; font-weight: 700; }
 
 .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -100,8 +104,8 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin:
 path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 .leaflet-bar, .leaflet-touch .leaflet-bar { border: 0; border-radius: var(--r-control); box-shadow: var(--float); overflow: hidden; }
 .leaflet-bar a, .leaflet-touch .leaflet-bar a { width: var(--target); height: var(--target); line-height: 44px; background: var(--bg); color: var(--ink); border-color: var(--line); }
-.leaflet-bar a:hover, .leaflet-bar a:focus-visible { background: var(--blue); color: var(--on-blue); }
-.leaflet-touch .leaflet-control-zoom a:focus-visible { outline-offset: -4px; outline-color: #fff; }
+.leaflet-bar a:hover, .leaflet-bar a:focus-visible { background: var(--blue-hover); color: var(--ink); }
+.leaflet-bar a:focus-visible { outline-offset: -4px; }
 .leaflet-container .leaflet-control-attribution { background: rgb(255 255 255 / .92); color: var(--muted); font-size: 11px; padding: 1px 8px; }
 .leaflet-container .leaflet-control-attribution a { color: var(--blue-strong); }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg); color: var(--ink); box-shadow: var(--float); }
@@ -150,7 +154,7 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .legend h2 { font-size: 20px; line-height: 28px; margin-bottom: 6px; }
 .legend .grp { padding: 8px 0; border-top: 1px solid var(--line); }
 .legend label { display: flex; align-items: center; gap: 10px; min-height: 28px; border-radius: 6px; cursor: pointer; }
-.legend label:hover { background: var(--surface); }
+.legend label:hover { background: var(--blue-tint); }
 .legend label.head { font-weight: 700; }
 .legend ul { margin: 0; padding: 0 0 0 28px; list-style: none; }
 .legend li label { font-size: 14px; line-height: 18px; }
@@ -172,7 +176,7 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .pass b { display: block; font: 700 24px/28px var(--font); }
 .pass b small { font-size: 13px; font-weight: 400; letter-spacing: 0; }
 .pass span { display: block; font-size: 13px; line-height: 18px; color: var(--muted); white-space: nowrap; }
-.pass:hover { background: var(--blue-tint); }
+.pass:hover { background: var(--blue-hover); }
 .pass[aria-pressed="true"] { background: var(--blue); color: var(--on-blue); }
 .pass[aria-pressed="true"] span { color: inherit; }
 .empty { padding: 14px 20px; color: var(--muted); }
@@ -183,15 +187,16 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .tally { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 8px; margin: 18px 0 14px; }
 .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 148px; padding: 16px 18px; border: 0; border-radius: var(--r-panel); background: var(--surface); text-align: left; cursor: pointer; }
 .tile b { font: 700 56px/56px var(--font); letter-spacing: -.03em; }
-.tile span { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.tile > span { display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .tile.zero b { color: var(--muted); }
 .tile.all { background: var(--ink); color: #fff; }
 .tile.assoc:not(.zero) { background: var(--blue); color: #fff; --c: #fff; }
 .tile.ambig:not(.zero) { background: var(--blue-soft); --c: #000; }
 .tile.unassoc:not(.zero) { background: var(--alert); color: #fff; --c: #fff; }
 .tile.weak:not(.zero) { background: var(--ghost-soft); --c: #000; }
-.tile:hover { filter: brightness(.95); }
-.tile.all:hover { filter: none; background: #24272e; }
+.tile:hover { filter: brightness(1.07); }
+.tile.zero:hover { filter: none; background: var(--blue-hover); }
+.tile.all:hover { filter: none; background: #2b2f38; }
 .tile[aria-pressed="true"]::after { content: ""; position: absolute; top: 18px; right: 18px; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
 .tile:focus-visible { outline-offset: 3px; }
 .aisinfo { max-width: 96ch; padding: 4px 0; }
@@ -221,11 +226,12 @@ path.ring:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; f
 .rows td.none { border-radius: 10px; padding: 20px 16px; color: var(--muted); text-align: left; }
 .rows .num { white-space: nowrap; text-align: right; }
 .rows tr[data-cand], .rows tr[data-vessel] { cursor: pointer; }
-.rows tr[data-cand]:hover, .rows tr[data-vessel]:hover, .rows tr[data-cand]:focus-within, .rows tr[data-vessel]:focus-within { color: #fff; --c: #fff; --muted: #fff; --row: var(--blue); }
+.rows tr[data-cand]:hover, .rows tr[data-vessel]:hover { --row: var(--blue-hover); }
+.rows tr[aria-current="true"] { --row: var(--blue); --c: #fff; --muted: #fff; color: #fff; }
 .rowname { border: 0; padding: 6px 0; background: none; font-weight: 700; text-align: left; cursor: pointer; }
 .quiet { margin-left: 6px; font-weight: 400; color: var(--muted); }
-.rowname:focus-visible { outline-color: #fff; }
-.rows tr:focus-within .btn.small:focus-visible { outline-color: #fff; }
+.rows tr[aria-current="true"] .rowname:focus-visible { outline-color: #fff; }
+.rows tr[aria-current="true"] .btn.small:focus-visible { outline-color: #fff; }
 .tag { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
 .about { max-width: 76ch; display: grid; gap: 14px; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; line-height: 22px; color: var(--ink); white-space: nowrap; }
@@ -272,7 +278,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 .act.review { background: var(--surface); }
 .choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--bg); cursor: pointer; }
 .choice + .choice { margin-top: 6px; }
-.choice:hover { background: var(--blue-tint); }
+.choice:hover { background: var(--blue-hover); }
 .choice input { margin-top: 2px; }
 .choice b { display: block; font-weight: 700; }
 .choice:has(:checked) { background: var(--ink); color: #fff; }
@@ -319,7 +325,45 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   .facts dt { padding-bottom: 0; }
   .case-main figure { flex-direction: column; align-items: flex-start; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Motion: quick for colour under the pointer, calm for anything that appears. All of it stops with prefers-reduced-motion. */
+:root { interpolate-size: allow-keywords; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes slide { from { opacity: 0; transform: translateX(16px); } }
+.btn, .round, .menu li button, .leaflet-bar a, .pass, .tile, .tabs button, .choice, .legend label, .linkbtn, .rows td, .rowname, .quiet, .tag .mk circle, input, select, textarea { transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease), border-color var(--quick) var(--ease), box-shadow var(--quick) var(--ease), filter var(--quick) var(--ease), stroke var(--quick) var(--ease), transform var(--quick) var(--ease); }
+.btn:active, .round:active, .pass:active, .tile:active, .tabs button:active { transform: scale(.98); }
+.pass b, .pass span { transition: color var(--quick) var(--ease); }
+.legend .mk { transition: opacity var(--quick) var(--ease); }
+/* what floats: fades in and out */
+.fx { transition: opacity var(--calm) var(--ease), transform var(--calm) var(--ease), display var(--calm) allow-discrete; }
+.fx[hidden] { opacity: 0; transform: translateY(8px); pointer-events: none; }
+@starting-style { .fx:not([hidden]) { opacity: 0; transform: translateY(8px); } }
+#hover.fx { transition-duration: var(--quick); }
+#hover.fx[hidden] { transform: none; }
+/* what sits in the page: fades in */
+.legend:not([hidden]) { animation: slide var(--calm) var(--ease); }
+.results:not([hidden]), #case-clear:not([hidden]), .inv div:not([hidden]) { animation: rise var(--calm) var(--ease); }
+.passes:not([hidden]), .focusbar:not([hidden]), .empty:not([hidden]), [role="tabpanel"]:not([hidden]) { animation: fade var(--calm) var(--ease); }
+#case-name span, .swap { animation: fade var(--calm) var(--ease); }
+.rows tbody tr { animation: fade var(--calm) var(--ease); }
+.history li { animation: rise var(--calm) var(--ease); }
+.toast { animation: rise var(--calm) var(--ease); transition: opacity var(--calm) var(--ease), transform var(--calm) var(--ease); }
+.toast.leaving { opacity: 0; transform: translateY(8px); }
+.aisinfo::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size var(--calm) var(--ease), opacity var(--calm) var(--ease), content-visibility var(--calm) allow-discrete; }
+.aisinfo[open]::details-content { block-size: auto; opacity: 1; }
+/* map */
+.leaflet-radar-pane img { transition: opacity .45s linear; }
+.leaflet-overlay-pane path, .leaflet-casing-pane path, .mkpin, .maplabel { animation: fade .4s var(--ease); }
+.leaflet-overlay-pane path.ring { transition: stroke-width var(--quick) var(--ease), opacity var(--calm) var(--ease); }
+path.ring:hover { stroke-width: 5.5; }
+.leaving { transition: opacity var(--calm) var(--ease) !important; opacity: 0 !important; }
+/* case window */
+dialog#case { opacity: 0; transform: translateY(14px) scale(.985); transition: opacity var(--calm) var(--ease), transform var(--calm) var(--ease), overlay var(--calm) allow-discrete, display var(--calm) allow-discrete; }
+dialog#case[open] { opacity: 1; transform: none; }
+dialog#case::backdrop { opacity: 0; transition: opacity var(--calm) var(--ease), overlay var(--calm) allow-discrete, display var(--calm) allow-discrete; }
+dialog#case[open]::backdrop { opacity: 1; }
+@starting-style { dialog#case[open] { opacity: 0; transform: translateY(14px) scale(.985); } dialog#case[open]::backdrop { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, ::backdrop, ::details-content { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -330,7 +374,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     <h1>Spotlight</h1>
     <div class="menu" id="cases">
       <button class="btn dark" id="cases-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cases-list">Test cases <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
-      <ul id="cases-list" role="menu" aria-labelledby="cases-btn" hidden></ul>
+      <ul class="fx" id="cases-list" role="menu" aria-labelledby="cases-btn" hidden></ul>
     </div>
     <button class="btn" id="case-clear" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg> Close case</button>
     <p id="case-name" aria-live="polite"></p>
@@ -339,11 +383,11 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   <div class="stage">
     <section class="mapbox" aria-label="Map">
       <div id="map"></div>
-      <button class="btn white float" id="back-area" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4L2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 4 4V13"/></svg> Back to area</button>
+      <button class="btn white float fx" id="back-area" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4L2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 4 4V13"/></svg> Back to area</button>
       <button class="btn primary float" id="capture-btn" type="button" aria-pressed="false" aria-describedby="capture-help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></svg> <span>Capture area</span></button>
       <span class="sr" id="capture-help">Drag on the map to outline an area. From the keyboard, Enter places a square in the middle of the map and Escape cancels.</span>
-      <p id="capture-hint" hidden>Drag on the map to outline an area. Esc cancels.</p>
-      <form class="capture" id="capture" aria-label="Search the captured area" novalidate hidden>
+      <p class="fx" id="capture-hint" hidden>Drag on the map to outline an area. Esc cancels.</p>
+      <form class="capture fx" id="capture" aria-label="Search the captured area" novalidate hidden>
         <div class="size"><span id="capture-size"></span>
           <button class="round bare" id="capture-x" type="button" aria-label="Discard the captured area"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
         <div class="row">
@@ -472,7 +516,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   </div>
 </main>
 
-<div id="hover" role="tooltip" hidden></div>
+<div class="fx" id="hover" role="tooltip" hidden></div>
 
 <dialog id="case" aria-labelledby="case-title">
   <div class="case-head"><h2 id="case-title"></h2><button class="round bare" id="case-close" type="button" aria-label="Close this window"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
@@ -525,7 +569,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   const CROSS = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   const HOME = { center: [56.5, 8], zoom: 5 };
 
-  let D = null, map, overlay, outline = null, curIdx = 0;
+  let D = null, map, outline = null, curIdx = 0;
   const groups = {};
 
   const metres = (a, b, c, d) => Math.hypot((d - b) * 111320 * Math.cos(a * Math.PI / 180), (c - a) * 111320);
@@ -696,12 +740,13 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     el.setAttribute("role", kind === "warn" ? "alert" : "status");
     el.innerHTML = `<span>${esc(text)}</span><button class="round bare" type="button" aria-label="Dismiss">${CROSS}</button>`;
     let timer = null;
-    const wait = () => { clearTimeout(timer); timer = setTimeout(() => el.remove(), 8000); };
+    const leave = () => { el.classList.add("leaving"); setTimeout(() => el.remove(), reduced ? 0 : 280); };
+    const wait = () => { clearTimeout(timer); timer = setTimeout(leave, 8000); };
     el.addEventListener("mouseenter", () => clearTimeout(timer));
     el.addEventListener("mouseleave", wait);
     el.addEventListener("focusin", () => clearTimeout(timer));
     el.addEventListener("focusout", wait);
-    el.querySelector("button").addEventListener("click", () => el.remove());
+    el.querySelector("button").addEventListener("click", leave);
     box.replaceChildren(el);   // one at a time: the newest is what the analyst just did
     wait();
   }
@@ -725,18 +770,40 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     drawPass();
   }
 
+  // The new image fades in over the old one, which goes once it is covered.
+  let images = [];
+  function setImage(url) {
+    const top = images[images.length - 1];
+    if (top && url && top._url === url && top.keep) return;
+    const gone = list => setTimeout(() => list.forEach(x => x.remove()), reduced ? 0 : 480);
+    const old = images;
+    images.forEach(x => { x.keep = false; });
+    if (!url) { images = []; old.forEach(x => x.setOpacity(0)); gone(old); return; }
+    const im = L.imageOverlay(url, areaBounds, { pane: "radar", opacity: 0, interactive: false });
+    im.keep = true;
+    images = old.concat(im);
+    im.on("load", () => {
+      if (!im.keep) return;
+      void im.getElement().offsetWidth;   // start the fade from 0
+      im.setOpacity(1);
+      const covered = images.filter(x => x !== im);
+      images = [im];
+      gone(covered);
+    });
+    im.on("error", () => { if (im.keep) { images = []; old.forEach(x => x.remove()); } });
+    im.addTo(map);
+  }
+
   // Satellite image under the marks: radar, the nearest clear optical image, or none.
   function showImage() {
     const p = D && D.passes[curIdx];
-    if (!p) { overlay.remove(); return; }
+    if (!p) { setImage(null); return; }
     const want = document.querySelector('input[name="img"]:checked').value;
     const optical = want === "optical" && p.s2 && p.s2.img;
     setText("img-note", want !== "optical" ? "" : optical
       ? `${fmtFull(sec(p.s2.t)).replace(/Z$/, " UTC")}, ${hoursText(p.s2.dt_h)}. ${Math.round(p.s2.cloud * 100)}% under cloud. Moving ships will be elsewhere on it.`
       : "No clear optical image within 36 h of this pass. Showing radar.");
-    if (want === "none") { overlay.remove(); return; }
-    overlay.setUrl(optical ? p.s2.img : p.img);
-    overlay.addTo(map);
+    setImage(want === "none" ? null : optical ? p.s2.img : p.img);
   }
 
   const candidateClass = det => stateOf(det).cls;
@@ -745,7 +812,15 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     return done.length ? done[done.length - 1].decision : "none";
   };
   // Filters of the list under the map. They never touch the map: that is the legend's job.
-  let listClass = "all";
+  let listClass = "all", selected = null;
+  function select(id) {
+    selected = id;
+    document.querySelectorAll(".rows tr[data-cand], .rows tr[data-vessel]").forEach(r => {
+      if ((r.dataset.cand || r.dataset.vessel) === id) r.setAttribute("aria-current", "true");
+      else r.removeAttribute("aria-current");
+    });
+  }
+  const current = id => id === selected ? ' aria-current="true"' : "";
   function listShown(det) {
     const rv = $("f-cand-rv").value;
     if (listClass !== "all" && candidateClass(det) !== listClass) return false;
@@ -832,7 +907,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
       : `${shown.length} of ${ships.length} listed <button class="linkbtn" type="button" id="list-all">Show all</button>`;
     $("passlist").innerHTML = shown.map(det => {
       const id = candidateId(det), title = candidateTitle(det);
-      return `<tr data-cand="${esc(id)}"><td>${statusTag(det)}</td>
+      return `<tr data-cand="${esc(id)}"${current(id)}><td>${statusTag(det)}</td>
         <td><button class="rowname" type="button">${titleHtml(det)}</button></td>
         <td class="num" style="text-align:left">${pos(det.lat, det.lon)}</td><td class="num">≈ ${det.len} m</td><td class="num">${det.db > 0 ? "+" : ""}${det.db} dB</td>
         <td class="num">${(det.land_m / 1000).toFixed(1)} km</td><td>${decisionCell("radar_candidate", id)}</td>
@@ -928,9 +1003,19 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
       setText("pass-ais-note", "No AIS is available for this pass, so its radar candidates cannot be checked.");
     }
     const words = WORDS[mode], shown = CAND_KEYS.filter(k => words[k] && (k !== "weak" || !dma || n.weak));
-    $("tally").innerHTML = `<button class="tile all" type="button" data-cls="all"><b>${ships.length}</b><span>Radar candidate${ships.length === 1 ? "" : "s"}</span></button>` +
-      shown.map(k => `<button class="tile ${k}${n[k] ? "" : " zero"}" type="button" data-cls="${k}"><b>${n[k]}</b><span>${ringSvg(STATES[RING[mode][k]])}${words[k]}</span></button>`).join("");
-    $("tally").style.setProperty("--cols", shown.length + 1);
+    const tiles = [["all", ships.length, "", `Radar candidate${ships.length === 1 ? "" : "s"}`], ...shown.map(k => [k, n[k], ringSvg(STATES[RING[mode][k]]), words[k]])];
+    const box = $("tally"), sig = mode + tiles.map(x => x[0]).join();
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.style.setProperty("--cols", tiles.length);
+      box.innerHTML = tiles.map(([k]) => `<button class="tile" type="button" data-cls="${k}"><b></b><span></span></button>`).join("");
+    }
+    tiles.forEach(([k, v, mark, text]) => {
+      const b = box.querySelector(`[data-cls="${k}"]`), num = b.firstElementChild;
+      b.className = `tile ${k}${k === "all" || v ? "" : " zero"}`;
+      b.lastElementChild.innerHTML = mark + text;
+      if (num.textContent !== String(v)) { num.innerHTML = `<span class="swap">${v}</span>`; }
+    });
     setText("pm-sum", `${ships.length} radar candidates: ${shown.map(k => `${n[k]} ${words[k].toLowerCase()}`).join(", ")}.`);
     renderCandidates(dets);
     renderLegend(mode, n);
@@ -969,8 +1054,16 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     });
   }
   function setLayer(key, on) {
+    if (SHOWN[key] === on) return;
     SHOWN[key] = on;
-    on ? groups[key].addTo(map) : groups[key].remove();
+    const g = groups[key];
+    if (on) {
+      g.remove();
+      g.addTo(map);
+    } else {
+      g.eachLayer(l => [l.getElement && l.getElement(), l.getTooltip && l.getTooltip() && l.getTooltip().getElement()].forEach(el => el && el.classList.add("leaving")));
+      setTimeout(() => { if (!SHOWN[key]) g.remove(); }, reduced ? 0 : 280);
+    }
   }
 
   function buildTimeline() {
@@ -991,6 +1084,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
 
   let AREAS = [];
   let region = null;
+  let booted = false;   // the first case of a page load appears in place; later ones are flown to
   let areaBounds = null, vesselLayer = null, openSeq = 0, pollTimer = null;
   let drawn = null, handles = [], capturing = null, pendingFollowUp = null;
 
@@ -1010,13 +1104,14 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     showArea(data, `areas/${area.key}/`, area.name, fmtPeriod(...area.period), area.key);
     await loadReviews();
     if (seq !== openSeq) return;
-    if (D.passes.length) drawPass();
+    if (D.passes.length) renderCandidates(passDets());
     loadVessels(`areas/${area.key}/`);
   }
 
   function fitTo(bounds, animate) {
     map.invalidateSize({ animate: false });
-    map.fitBounds(bounds, { padding: [24, 24], animate: !!animate && !reduced });
+    if (animate && !reduced && !document.hidden) map.flyToBounds(bounds, { padding: [24, 24], duration: 0.9 });
+    else map.fitBounds(bounds, { padding: [24, 24], animate: false });
   }
 
   function showArea(data, dir, name, period, key) {
@@ -1043,16 +1138,16 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     const [w, s, e, n] = D.bbox;
     areaBounds = L.latLngBounds([s, w], [n, e]);
     clearVesselOnMap(false);
-    overlay.setBounds(areaBounds);
+    setImage(null);
     if (outline) outline.remove();
     outline = L.rectangle(areaBounds, { pane: "casing", color: css("--ink"), weight: 2, fill: false, interactive: false }).addTo(map);
     Object.values(groups).forEach(g => g.clearLayers());
     listClass = "all";
+    selected = null;
     $("f-cand-rv").value = "all";
     $("f-large").checked = false;
-    fitTo(areaBounds);
+    fitTo(areaBounds, booted);
     if (!any) {
-      overlay.remove();
       setText("pm-date", "No full Sentinel-1 pass over this area on these dates.");
       setText("pm-sum", "");
       return;
@@ -1074,7 +1169,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     if ($("case").open) $("case").close();
     clearVesselOnMap(false);
     Object.values(groups).forEach(g => g.clearLayers());
-    overlay.remove();
+    setImage(null);
     if (outline) { outline.remove(); outline = null; }
     D = null; region = null; areaBounds = null; SCOPE = null; VESSELS = null; REVIEWS = [];
     document.body.classList.remove("has-case");
@@ -1163,7 +1258,9 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   function fitDrawn(animate) {
     map.invalidateSize({ animate: false });
     const side = Math.max(40, map.getSize().x * 0.12);
-    map.fitBounds(drawn.getBounds(), { paddingTopLeft: [side, $("capture").offsetHeight + 28], paddingBottomRight: [side, 72], animate: !!animate && !reduced });
+    const opt = { paddingTopLeft: [side, $("capture").offsetHeight + 28], paddingBottomRight: [side, 72] };
+    if (animate && !reduced && !document.hidden) map.flyToBounds(drawn.getBounds(), { ...opt, duration: 0.9 });
+    else map.fitBounds(drawn.getBounds(), { ...opt, animate: false });
   }
 
   function setBusy(text) {
@@ -1358,7 +1455,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
       showArea(data, `${BASE}searches/${id}/`, s.name, fmtPeriod(s.start, s.end), null);
       await loadReviews();
       if (seq !== openSeq) return;
-      if (D.passes.length) drawPass();
+      if (D.passes.length) renderCandidates(passDets());
       loadVessels(`${BASE}searches/${id}/`);
       let fu = null;
       try { fu = JSON.parse(localStorage.getItem(`spotlight-followup-${id}`) || "null"); } catch (e) {}
@@ -1491,7 +1588,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
       return true;
     });
     setText("vessel-count", `${shown.length} of ${c.vessels.length} profiled vessels listed`);
-    list.innerHTML = shown.map(v => `<tr data-vessel="${esc(v.id)}"><td><button class="rowname" type="button">${esc(v.name || "Name unknown")}</button></td>
+    list.innerHTML = shown.map(v => `<tr data-vessel="${esc(v.id)}"${current(v.id)}><td><button class="rowname" type="button">${esc(v.name || "Name unknown")}</button></td>
       <td>${esc((v.type || "type unknown").replace(/_/g, " ").toLowerCase())}</td>
       <td>${v.flag ? esc(v.flag) : "unknown"}</td><td class="num" style="text-align:left">${esc(v.imo || "unknown")}</td><td>${esc((v.last_port_before || {}).port || "unknown")}</td>
       <td>${decisionCell("vessel", v.id)}</td><td><span class="pill${v.disposition === "review" ? " review" : ""}">${esc(v.disposition.replace(/_/g, " "))}</span></td></tr>`).join("")
@@ -1625,6 +1722,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   }
 
   function openVessel(v) {
+    select(v.id);
     const claims = v.claims.map(c => `<tr><td>${esc(c.name || "")}</td><td class="num">${esc(c.imo || "")}</td><td class="num">${esc(c.mmsi || "")}</td><td>${esc(c.flag || "")}</td><td class="num">${esc(day(c.from))} – ${esc(day(c.to))}</td><td>${esc(c.source)}</td></tr>`).join("");
     const evKey = e => `ev:${v.id}:${e.id}`;
     v.events.forEach(e => {
@@ -1669,6 +1767,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
   function openCandidate(id) {
     const det = D.detections.find(d => candidateId(d) === id);
     if (!det) return;
+    select(id);
     const f = factsHtml(det);
     openCase(candidateTitle(det), `
       <p>${f.status}</p>
@@ -1787,7 +1886,7 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
         if (API) followSearch(Number(k.slice(7)));
       else warn("The search service is not available, so this search cannot be opened.");
     } else if (AREAS.some(a => a.key === k)) {
-      if (k !== region) { loadRegion(k); }
+      if (k !== region) return loadRegion(k);
     } else if (!k && D) closeCase();
   }
 
@@ -1799,8 +1898,6 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     L.tileLayer(esri("World_Light_Gray_Base"), { maxZoom: 16, attribution: "Basemap © Esri" }).addTo(map);
     L.tileLayer(esri("World_Light_Gray_Reference"), { maxZoom: 16 }).addTo(map);
     [["radar", 350], ["casing", 390]].forEach(([name, z]) => { const p = map.createPane(name); p.style.zIndex = z; p.style.pointerEvents = "none"; });
-    const blank = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-    overlay = L.imageOverlay(blank, [[0, 0], [0.001, 0.001]], { pane: "radar", interactive: false });
     Object.keys(SHOWN).forEach(k => { groups[k] = L.layerGroup(); if (SHOWN[k]) groups[k].addTo(map); });
     new ResizeObserver(() => { map.invalidateSize({ animate: false }); placeCapture(); updateBack(); }).observe(map.getContainer());
     map.on("move", placeCapture);
@@ -1848,7 +1945,8 @@ dialog#case::backdrop { background: rgb(8 14 40 / .55); }
     API = runtime.mode === "published" && !runtime.api ? null : await readHealth();
     setDates(addDays(limits().last_day, -6), limits().last_day);
     window.addEventListener("hashchange", route);
-    route();
+    await route();
+    booted = true;
   }
   init().catch(err => {
     warn("The map data could not be loaded. Reload the page to try again.");
