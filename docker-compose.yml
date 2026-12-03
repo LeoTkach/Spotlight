@@ -20,15 +20,26 @@ services:
     depends_on:
       - api
 
-  api:
+  migrate:
     build: .
-    restart: unless-stopped
-    command: sh -c "alembic upgrade head && uvicorn spotlight.api.app:app --host 0.0.0.0 --port 8000"
+    command: alembic upgrade head
     env_file: .env
     environment: *app-env
     depends_on:
       db:
         condition: service_healthy
+
+  api:
+    build: .
+    restart: unless-stopped
+    command: uvicorn spotlight.api.app:app --host 0.0.0.0 --port 8000 --workers 2
+    env_file: .env
+    environment: *app-env
+    deploy:
+      replicas: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_started
 
@@ -40,13 +51,14 @@ services:
     environment: *app-env
     volumes:
       - searches:/app/searches
-      - output:/app/output
+      # The host's output/: Danish AIS days already downloaded and reduced there, so a search reuses them
+      - ./output:/app/output
     mem_limit: 3g
     deploy:
       replicas: 2
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_started
 

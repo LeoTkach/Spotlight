@@ -4,11 +4,21 @@ The schema is created and changed by Alembic (migrations/), never here."""
 import json
 import os
 
-import psycopg
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
+
+POOL_SIZE = int(os.environ.get("SPOTLIGHT_DB_POOL", "8"))
+_pool = None
+
 
 def connect():
-    return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row, autocommit=True)
+    """A connection from this process's pool, returned to it when the `with` block ends. Every API copy and
+    worker keeps at most POOL_SIZE connections, so many pages polling at once cannot exhaust Postgres."""
+    global _pool
+    if _pool is None:
+        _pool = ConnectionPool(os.environ["DATABASE_URL"], min_size=1, max_size=POOL_SIZE, timeout=15,
+                               kwargs={"row_factory": dict_row, "autocommit": True}, open=True)
+    return _pool.connection()
 
 
 def create_search(name, bbox, start, end):

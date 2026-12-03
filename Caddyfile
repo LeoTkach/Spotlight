@@ -1,8 +1,29 @@
+{
+	servers {
+		# The ngrok tunnel reaches Caddy from Docker's private network and puts the visitor's address in
+		# X-Forwarded-For: keep it, so the API counts searches per visitor, not per tunnel.
+		trusted_proxies static private_ranges
+		client_ip_headers X-Forwarded-For
+	}
+}
+
 {$SITE_ADDRESS} {
 	encode gzip
 
+	# Every copy of the API behind one address: Docker's DNS lists them, Caddy sends each request to
+	# the least busy one and, for 30 s, skips a copy that failed or answered 5xx.
 	handle /api/* {
-		reverse_proxy api:8000
+		reverse_proxy {
+			dynamic a api 8000 {
+				refresh 5s
+			}
+			lb_policy least_conn
+			lb_try_duration 5s
+			lb_try_interval 250ms
+			fail_duration 30s
+			max_fails 1
+			unhealthy_status 5xx
+		}
 	}
 
 	handle_path /searches/* {

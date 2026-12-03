@@ -1,4 +1,5 @@
 numpy==2.5.5
+pandas==2.3.3
 scipy==1.18.1
 rasterio==1.5.2
 shapely==2.2.0

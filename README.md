@@ -1,31 +1,97 @@
 # Spotlight
 
-Finds ships that are at sea but not on AIS ("dark" ships, such as shadow-fleet tankers) by
-comparing Copernicus Sentinel-1 radar with historical AIS. Radar sees ships through cloud and
-at night; a ship the radar sees where no AIS ship could have been is a lead worth checking.
+**Satellite radar meets AIS: a maritime investigation tool that finds ships the radar sees but AIS
+can't explain, and builds the evidence an analyst needs to follow them up.**
 
-Built at the CASSINI Hackathon, Dublin, November 2026.
+Spotlight compares Copernicus Sentinel-1 radar with historical AIS for any sea area and period. Radar
+sees ships through cloud and at night; a ship the radar sees where no AIS ship could have been, or a
+named tanker that disappears from AIS and comes back loaded, is a lead worth checking for customs
+and sanctions avoidance. Every lead is
+shown with its evidence, its uncertainty and a place to record the analyst's decision.
+
+Built in a team of two at the **CASSINI Hackathon, Dublin, November 2026** (EU Space Programme:
+Copernicus data for maritime security).
+
+**Live demo:** https://spotlight-gamma-two.vercel.app (read-only published mode, six precomputed areas)
+
+![Statistics view of the Skagen anchorage search: 20 radar candidates, 14 identified by Danish AIS, 4 ambiguous, 2 with no AIS in reach](docs/img/skagen-statistics.png)
+
+<sub>Statistics view of the Skagen anchorage search, 24 November 2026: radar candidates per pass by AIS
+result, named vessels seen on both passes and the observations still open for review.</sub>
+
+---
+
+## Why
+
+Customs and sanctions avoidance at sea rarely shows up in a declaration. A ship passing through
+lawfully owes nothing, so a transit on its own is not a lead. The cases worth an analyst's time are
+narrower: a listed vessel apparently entering a covered port or anchorage, receiving a restricted
+service such as bunkering or a ship-to-ship transfer, or moving in a way that doesn't fit an import
+declaration (a tanker that leaves AIS coverage light and comes back loaded, with no port call on
+record). When a real import is involved, the stakes are high: European prosecutors estimated over
+€60 million in EU budget damage from a single alleged origin-fraud scheme.
+
+The evidence for those questions is hard to get. AIS is self-reported, so a ship can switch it off
+or broadcast false details. Synthetic aperture radar can't be switched off: Sentinel-1 images
+Europe's seas every few days, day and night, through cloud. Spotlight puts radar, AIS, port visits,
+draught changes and sanctions lists side by side and turns the mismatches into specific questions
+for a customs or maritime analyst. It never claims a violation: "possible", "ambiguous" and
+"unresolved" are normal answers, and the analyst decides what to follow up.
+
+## Key features
+
+- **Ship detection on Sentinel-1 radar** with land and coast masking, length estimation and removal
+  of fixed objects (lighthouses, buoys, platforms, islets) that appear at the same spot on every pass.
+- **Physics-aware AIS matching.** Each AIS ship can only reach a radar return as far as its speed
+  allows between its last position and the image; pairs are one to one, and a chance baseline
+  (the same rules on random spots) shows how often a match happens by accident.
+- **Named identities in Danish waters.** With the Danish Maritime Authority archive, positions are
+  interpolated to the second of the image, so radar returns get a name, IMO and type, or are flagged
+  as ambiguous when two ships are nearly as close.
+- **Draught history and sanctions lists.** "Investigate" shows when a ship left AIS coverage, how much
+  deeper it sat when it came back (cargo loaded somewhere unseen) and whether it is on a sanctions list.
+- **Vessel cohorts from Global Fishing Watch.** Port visits, loitering, AIS gaps and encounters for
+  every vessel that visited a port of the area, with dated identity claims and events plotted on the map.
+- **Analyst workflow.** Case windows with the evidence, filters, follow-up searches around an
+  observation, and decisions ("closed as explained", "further evidence requested", "referred for
+  authorised review") stored in PostgreSQL or in the browser.
+- **Statistics view** of the whole search: coverage, observations per pass by AIS result, vessels
+  seen more than once, open observations by reason and recorded decisions.
+- **Draw any area.** "Capture area" starts a new search on a self-hosted service (FastAPI, RQ worker,
+  PostGIS), and a validated static export publishes the results to Vercel.
 
 ## How it works
 
-The user picks a sea area and a period. Every step takes them as parameters
-(`spotlight/area.py`: key, name, bounding box, exclusive economic zones). For each Sentinel-1 pass:
+The user picks a sea area and a period; every step takes them as parameters (`spotlight/area.py`).
+For each Sentinel-1 pass:
+
+```
+ OpenStreetMap seamarks ─┐
+ ESA WorldCover islands ─┴─► 1. Known objects ─┐
+                                               ▼
+ Sentinel-1 RTC (Planetary Computer) ──► 2. Ship detection ──► radar candidates
+                                                                     │
+ Global Fishing Watch hourly AIS ──────► 3–4. AIS matching ◄─────────┤
+ Danish Maritime Authority AIS ────────► 6. Named identities ◄───────┘
+                                                                     │
+ GFW events · Sentinel-2 · draught ────► 5. Map, cases, statistics ◄─┘
+```
 
 1. **Known objects first.** Lighthouses, buoys and platforms come from OpenStreetMap seamarks,
    small islands from ESA WorldCover. A bright radar spot on one of them is that object, not a ship
    (`spotlight/adapters/known_objects.py`).
 2. **Ship detection.** Bright pixels against the local sea background on Sentinel-1 RTC
    (Microsoft Planetary Computer), with a land and coast mask, ship length from the bright core,
-   and rejection of objects that sit at the same place on other passes (`spotlight/pipeline/detect.py`,
-   `spotlight/pipeline/series.py`).
+   and rejection of objects that sit at the same place on other passes
+   (`spotlight/pipeline/detect.py`, `spotlight/pipeline/series.py`).
 3. **AIS.** Global Fishing Watch hourly AIS positions with flag and speed for the hour of the image
-   and the hours around it (`spotlight/adapters/gfw/`).
-   In Danish waters, the Danish Maritime Authority archive adds every received AIS message with the
-   ship's name, IMO and type (`spotlight/adapters/dma.py`).
+   and the hours around it (`spotlight/adapters/gfw/`). In Danish waters, the Danish Maritime
+   Authority archive adds every received AIS message with the ship's name, IMO and type
+   (`spotlight/adapters/dma.py`).
 4. **Matching, AIS first.** Each AIS ship can only reach a radar ship as far as its speed allows in
    the time between its hourly position and the image; fast ships must also lie on their track.
-   Pairs are one to one (`spotlight/pipeline/match_gfw.py`). The same rules applied to radar ships moved to random
-   spots show how often a match happens by chance (`run(..., chance=True)`).
+   Pairs are one to one (`spotlight/pipeline/match_gfw.py`). The same rules applied to radar ships
+   moved to random spots show how often a match happens by chance.
 5. **Map.** A Leaflet page with the radar picture, ships ringed by AIS confidence, AIS ships the
    radar did not see, known objects and a timeline of passes (`spotlight/pipeline/map_data.py`, `site/`).
 6. **Identities in Danish waters.** Each AIS ship's position is interpolated to the second of the
@@ -36,24 +102,12 @@ The user picks a sea area and a period. Every step takes them as parameters
 On the map: solid blue ring = radar ship with AIS, sure; dashed blue = possible; dashed red = no AIS
 ship could have been there; dotted grey = likely ghost or weak return; blue dot = AIS ship with no
 radar ship; black square, diamond and ring = known lighthouse, buoy and the radar return of a known
-object. The legend on the right of the map switches every one of these on its own and is the only
-control of what the map shows.
-
-The map opens empty. "Test cases" opens one of the precomputed areas, "Close case" empties the map
-again. The design rules for the page are in [DESIGN.md](DESIGN.md). Hovering a ring shows its key figures, a left click opens its case window with the evidence,
-"Investigate" and the analyst decision. The candidates and AIS ships without radar of the pass are
-listed under the map; a click on a row opens its case.
-
-Named vessels are shown only as the visitors of a port: when at least one has a port visit inside the
-open area and period, "Port detected" appears at the top right of the map and opens the list "Vessels
-that visited this port". Without such a visit neither is shown. A vessel known here only from a gap,
-loitering or encounter event is not listed.
-
-"Statistics", the last tab under the map, sums up every pass of the open search: coverage, observations per
-pass by AIS result, identified vessels seen more than once, observations still open and recorded decisions.
-Choosing a pass column opens that pass on the map.
+object. The legend switches each of these on its own. Design rules for the page are in
+[DESIGN.md](DESIGN.md).
 
 ## Results (November 2026)
+
+Six areas were processed end to end and are published on the demo site.
 
 | Area | Passes | Radar vessels | Sure AIS | Possible AIS | No AIS | No AIS at random spots |
 |---|---|---|---|---|---|---|
@@ -63,10 +117,7 @@ Choosing a pass column opens that pass on the map.
 The five Gulf of Finland leads are 130–250 m long. Radar alone cannot tell a tanker from other
 large ships, and ships without AIS have no flag or name, so these are leads, not proof.
 
-### Skagen, 24 November 2026: named radar candidates
-
-Skagen anchorage, where tankers wait and bunker off the tip of Denmark, against the Danish Maritime
-Authority archive (every received AIS message, a report every few seconds for a moving ship):
+**Skagen anchorage, 24 November 2026: named radar candidates**, against the Danish AIS archive:
 
 | Pass (UTC) | AIS ships at the image second | Vessel-size radar candidates | Identified | Ambiguous | No AIS ship in reach |
 |---|---|---|---|---|---|
@@ -74,206 +125,153 @@ Authority archive (every received AIS message, a report every few seconds for a 
 | 16:53:10 (94% of the area) | 100 | 20 | 15 | 4 | 1 (+2.5 dB, weak) |
 
 Anchored ships pair within 5–130 m; moving ships 200–490 m along the satellite track, the known
-radar shift of moving targets. Among the identified: HILDA KNUTSEN and EAGLE BERGEN (276 m tankers),
-HALA LIGHT (274 m tanker, 15 m draught, bound for India). Ambiguous pairs are ships alongside each
-other, such as a bunker tanker beside a product tanker. A few large anchored tankers have no radar
-candidate of their own (HAFNIA AMETHYST, STI HAMMERSMITH); where a neighbour lies within a few
-hundred metres, their returns probably merged.
+radar shift of moving targets. Ambiguous pairs are ships alongside each other, such as a bunker
+tanker beside a product tanker.
 
-### Great Belt north, 12–23 November 2026: loaded while out of sight
+### Case studies
 
-Eight Sentinel-1 passes over the northern exit of the Great Belt, against the Danish Maritime Authority
-archive. On 23 November at 17:00:52 UTC the radar sees a 274 m tanker that Danish AIS identifies as
-HALA LIGHT. "Investigate" on its case shows its draught history (`spotlight/pipeline/draught_history.py`):
-it was last seen on 13 November east of Bornholm at a draught of 7.3 m, "Tallinn for orders", and came
-back into Danish AIS on 22 November at 15.0 m, after 9.3 days out of sight. Global Fishing Watch knows
-no port visit in between, and it is not in OpenSanctions maritime: it loaded somewhere unseen.
+- **Great Belt north, 12–23 November: loaded while out of sight.** The radar sees a 274 m tanker that
+  Danish AIS identifies as HALA LIGHT. Its draught history shows it left Danish AIS east of Bornholm
+  at 7.3 m ("Tallinn for orders") and came back 9.3 days later at 15.0 m, with no port visit known to
+  Global Fishing Watch in between: it loaded somewhere unseen. In this area 13 ships came back 3 m or
+  more deeper.
+- **Langeland south, 6–9 November: a sanctioned convoy.** Danish AIS identifies three Russian cargo
+  ships sailing together, all on US, EU and UK sanctions lists (OpenSanctions maritime), with a Danish
+  patrol ship behind them. Beside the convoy the radar has a 92 m candidate with no AIS ship in reach
+  that is gone by the next pass.
+- **Kronstadt outer roads, 13–17 November: two hulls side by side.** Outside Danish waters, so nothing
+  is named. Both passes on 14 November show a 228–256 m return only 2.3–3.0 times as long as it is
+  wide (others: about 4), consistent with two hulls alongside, such as a ship-to-ship transfer;
+  the next day a single hull of normal shape lies there.
 
-"Investigate" does this for every ship of every area, test case or captured area alike: radar candidates
-identified by Danish AIS and the vessels that visited a port of the area, wherever the area is, as long as
-the ship was in Danish waters in the 45 days before the end of the period. In this case 13 ships came back
-with a draught 3 m or more deeper. Draught and destination are typed in by the crew, so each is a question
-for the analyst. A pass on 16 November covered 27% of the area and only its edge; its returns were
-swath-edge noise and it was left out.
+These areas, with fixed periods so the results can be reproduced, are in `spotlight/case_studies.py`.
 
-### Langeland south, 6–9 November 2026: a sanctioned convoy under watch
+## Validation
 
-Two Sentinel-1 passes south of Langeland. On 7 November at 05:32:41 UTC Danish AIS identifies three
-Russian cargo ships sailing together, LADY R, MAIA-1 and LADY D, all on US, EU and UK sanctions lists
-(OpenSanctions maritime), with the Danish patrol ship P524 3.6 km behind LADY D. Over the next hours LADY R and
-MAIA-1 zig-zagged here at 3.5–5 kn for about 11 hours. "Investigate" on each ship shows its lists and its
-draught history. Beside the convoy the radar also has a 92 m candidate with no AIS ship in reach (+5.5 dB,
-strong in VH, no brighter source along the satellite track); it is not there on the next morning's pass
-and no known object lies nearby. What it was is open.
+- **ESA APEx comparison** (`validation/compare_apex.py`, `run_apex.py`, `compare_real_apex.py`): our
+  detector against the ESA APEx "Ship Detection (S1/S2 Fusion)" openEO service, both as a re-creation
+  of its rules on the same images and against its real GeoTIFF output.
+- **Target review** (`validation/target_review.py`): a contact sheet of every radar target with its
+  length, VV/VH brightness and size, grouped by AIS outcome.
+- **Chance baseline:** every area reports the share of random sea spots with no AIS in reach, so a
+  "no AIS" rate can be read against what chance alone would give.
+- **FlyPix AI cross-check** (`prepare_flypix.py`, `compare_flypix.py`, `flypix/`): our detections on a
+  Dublin Bay pass exported for comparison with a commercial AI detector.
 
-### Kronstadt outer roads, 13–17 November 2026: two hulls side by side
+## Tech stack
 
-Outside Danish waters, so only Global Fishing Watch AIS is available and nothing is named. On 14 November
-both passes (04:33 and 15:47 UTC) show a 228–256 m return at 60.093°N 29.341°E that is only 2.3–3.0 times
-as long as it is wide, the widest large return of either pass (the others: median 4.0–4.2). That is what two
-hulls side by side look like at this resolution, for example during a ship-to-ship transfer; it can also be
-one hull with a smeared return. On 15 November at 15:40 a single 239 m hull of normal shape lies there, and
-on 16 November no large return. These are Russian waters: the case shows what the method can see, not
-whether anything there was lawful. Here 62% of the radar ships and 69% of random spots have no AIS within
-reach: AIS coverage in this corner of the Gulf of Finland is thin, so "no AIS" says little.
+| Layer | Technologies |
+|---|---|
+| Earth observation | Sentinel-1 RTC and Sentinel-2 L2A (Microsoft Planetary Computer, STAC), ESA WorldCover, ESA APEx / openEO |
+| Processing | Python 3.12, NumPy, SciPy, rasterio, Shapely, pystac-client |
+| AIS and vessel data | Global Fishing Watch API v3, Danish Maritime Authority AIS archive, OpenSanctions, OpenStreetMap Overpass |
+| Backend | FastAPI, Redis + RQ, PostgreSQL + PostGIS, Alembic |
+| Frontend | Leaflet, vanilla HTML/CSS/JS (single template, no build step) |
+| Deployment | Docker Compose, Caddy (HTTPS), Vercel (static export), optional ngrok tunnel |
 
-## Setup
+## Quickstart
 
-Python 3.12.
+Python 3.12 and a free [Global Fishing Watch API token](https://globalfishingwatch.org/our-apis/tokens).
 
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env        # then put your Global Fishing Watch token in GFW_TOKEN
-```
+cp .env.example .env                                   # put your token in GFW_TOKEN
 
-A free Global Fishing Watch API token: https://globalfishingwatch.org/our-apis/tokens
-
-## Run
-
-The code is the `spotlight` package; every command runs from the repository root through
-`python -m spotlight.cli`. The pipeline is a set of functions that take an `Area` and a period
-(`start`, `end`). The areas we tested, Dublin Bay, the Gulf of Finland, Skagen, the Great Belt, Langeland and Kronstadt, are defined in
-`spotlight/case_studies.py`:
-
-```bash
-.venv/bin/python -m spotlight.cli doctor                         # what works here, no secrets printed
-.venv/bin/python -m spotlight.cli run gof                        # all steps, default period
-.venv/bin/python -m spotlight.cli run gof --steps ais,map        # only some steps
+.venv/bin/python -m spotlight.cli doctor               # what works here, no secrets printed
+.venv/bin/python -m spotlight.cli run gof              # all steps for the Gulf of Finland
 .venv/bin/python -m spotlight.cli run dublin --start 2026-11-05 --end 2026-11-12
-.venv/bin/python -m spotlight.cli run skagen                     # Danish waters: named radar candidates
-.venv/bin/python -m spotlight.cli run belt                       # Danish waters: draught history on Investigate
-.venv/bin/python -m spotlight.cli run langeland                  # Danish waters: a sanctioned convoy
-.venv/bin/python -m spotlight.cli run kronstadt                  # two hulls side by side on radar
-.venv/bin/python -m http.server 8766 --directory site            # open http://localhost:8766/#gof
+.venv/bin/python -m http.server 8766 --directory site  # open http://localhost:8766/#gof
 ```
 
-Steps: `known` (lighthouses, buoys, islands), `detect` (ships on every pass), `ais` (matching),
-`chance` (matching on random spots), `dma` (Danish AIS identities, only in Danish waters, up to 7
-days to download: about 0.6 GB of AIS per day), `vessels` (named vessel cohort), `history` (draught
-history from Danish AIS of the area's identified and named ships; needs the 45 days before the end of
-the period reduced with `dma.reduce(day)`, about 90 MB a day; up to 7 missing days are downloaded), `map` (map data and page).
+Other areas: `skagen`, `belt`, `langeland`, `kronstadt`. Steps can be chosen with `--steps`:
+`known` (lighthouses, buoys, islands), `detect` (ships on every pass), `ais` (matching), `chance`
+(matching on random spots), `dma` (Danish AIS identities, about 0.6 GB of AIS per day), `vessels`
+(named vessel cohort), `history` (draught history), `map` (map data and page). Downloads and
+intermediate results go to `output/<key>/`; map data to `site/areas/<key>/`.
 
-| Package | What it holds |
-|---|---|
-| `spotlight/adapters/` | Global Fishing Watch (`gfw/`), Sentinel-2 (`copernicus/`), Danish AIS (`dma.py`), seamarks and land (`known_objects.py`) |
-| `spotlight/pipeline/` | detector, passes, AIS association (GFW and Danish), map data |
-| `spotlight/export/` | the validated static site for publishing |
-| `spotlight/api/`, `worker/`, `db/` | the web service |
-| `migrations/` | Alembic revisions of the database schema |
-
-Downloaded data and intermediate results go to `output/<key>/` (not in git); map data and radar
-previews to `site/areas/<key>/`, listed in `site/areas/index.json` for the "Test cases" menu.
-
-## Web service
-
-"Capture area" (bottom left of the map) lets users draw an area, pick dates at its top left corner and
-start a search. The page asks the API for progress every few seconds and shows the result when it is
-ready. Dragging the border of the area moves it, dragging a corner resizes it. Its
-width and height in km can also be typed; the middle of the area stays in place.
-A wrong area or date shows a temporary warning.
-
-| Service | What it does |
-|---|---|
-| `caddy` | HTTPS, serves the map (`site/`) and search results, passes `/api/` to the API |
-| `api` | FastAPI (`spotlight/api/app.py`): start a search, its status and its map data; applies database migrations before it starts |
-| `worker` | RQ worker (`spotlight/worker/jobs.py`): runs the pipeline for one search, with Danish AIS identities when the area is in Danish waters |
-| `redis` | Queue between the API and the worker |
-| `db` | PostgreSQL + PostGIS: searches, map data, detections, review actions; schema in `migrations/` (`spotlight/db/schema.sql` is the first revision) |
-
-Limits: each side of the area 2-60 km, up to 14 days, from 2017 to 4 days ago (AIS delay).
-
-The worker processes the area widened by 5 km on every side and the map shows only the drawn
-area, so a ship just outside the edge still takes part in the AIS pairing.
+### Web service
 
 ```bash
 cp .env.example .env        # set GFW_TOKEN and DB_PASSWORD; SITE_ADDRESS is your domain or :80
-docker compose up -d --build                                 # http://localhost:8080 with HTTP_PORT=8080
-docker compose exec api python -m spotlight.cli doctor      # database and queue checks too
-docker compose exec api alembic current                     # schema revision
+docker compose up -d --build
+docker compose exec api python -m spotlight.cli doctor   # database and queue checks too
 ```
 
-A schema change is a new revision: `docker compose exec api alembic revision -m "what changes"`,
-written by hand (there are no ORM models), then `alembic upgrade head` (the API runs it on start).
+| Service | What it does |
+|---|---|
+| `caddy` | HTTPS, serves the map and search results; load balancer for `/api/` that skips a failing API copy |
+| `migrate` | Applies database migrations once, before the API and workers start |
+| `api` | FastAPI (`spotlight/api/app.py`), 3 copies of 2 processes: start a search, its status, map data, reviews |
+| `worker` | RQ worker (`spotlight/worker/jobs.py`): runs the pipeline for one search, with Danish identities in Danish waters |
+| `redis` | Queue between the API and the worker |
+| `db` | PostgreSQL + PostGIS: searches, map data, detections, review actions (schema in `migrations/`) |
 
-The API is at `/api/health`, `/api/searches`, `/api/searches/<id>` and `/api/reviews`.
+Searches are limited to 2–60 km per side, up to 14 days, from 2017 to 4 days ago (AIS delay). The
+worker processes the area widened by 5 km on every side so ships just outside the edge still take
+part in AIS pairing. Live searches are rate-limited: a new search is turned away while 6 are queued or
+running and after 3 from one visitor in an hour (`SPOTLIGHT_MAX_QUEUE`, `SPOTLIGHT_SEARCHES_PER_IP`).
+Measured locally, the API answered 3,000 requests at 150 concurrent, about 2,300 a second. Endpoints: `/api/health`, `/api/searches`, `/api/searches/<id>`, `/api/reviews`.
 
-## Named vessels and analyst decisions
-
-`spotlight/adapters/gfw/vessels.py` builds a sourced cohort for an area and period: every page of Global Fishing Watch
-port-visit, loitering, gap and encounter events, the identity record of each participant (dated
-self-reported and registry claims, GFW classifier type and length) and each participant's events
-30 days either side, anywhere. Profiles show the last sourced port before and the next after the
-period, distinct episodes and the next evidence question. The denominator is "event-associated
-vessels returned by this query"; none of them is linked to a radar candidate, and GFW classifier
-types can be wrong.
-
-Outside Danish waters radar candidates keep no AIS identity: aggregated AIS cells give context
-("close", "possible", "unassociated"), never a name, flag or type. Inside them the name, IMO, type
-and destination come from the ship's own AIS at the image second, labelled as its claims. Sentinel-2 crops are labelled context only or
-temporally unusable.
-
-Analysts record "closed as explained", "further evidence requested" or "referred for authorised
-review" with a note; decisions are appended in Postgres (`review_actions`), or kept in the
-browser when no service is connected, and nothing is sent
-anywhere.
-
-## Investigating a case
-
-- **Filters.** The list of radar candidates on a pass can be filtered by AIS state (the figures above
-  the list), by length (100 m or longer) and by the analyst's last decision. These filters change the
-  list only, never the map. The vessels that visited the port can be searched by name, IMO or MMSI and
-  filtered by sourced type, status and decision. Counts say how many of how many are listed.
-- **Dated events on the map.** "Show dated events on the map" in a vessel's case window plots its
-  Global Fishing Watch events as numbered points in time order (events in the searched period bright,
-  earlier and later ones grey). Points are anchorages or representative event positions. No route is
-  drawn between them, because movement between events is unknown.
-- **Investigate.** A radar candidate or a single vessel event can prepare a follow-up search: a small area (default 20 km a side) and a few days around the observation, with an
-  explicit question. The area and dates are drawn on the map for the analyst to adjust before
-  pressing Search. Starting it records "further evidence requested" with the question and the new
-  search number on the original case. A follow-up search shows what the radar saw there; it does not
-  track the ship, and a candidate found later is not automatically the same object. Without
-  the service the area, dates and question are prepared on the map and the search itself is refused.
-
-## Published site (Vercel)
+### Publishing
 
 ```bash
 .venv/bin/python -m spotlight.cli export     # writes and validates public/
 ```
 
-`public/` holds the page and the precomputed areas in read-only published mode (`runtime.json`,
-no API address): searching a new area needs the service, and decisions are kept in the browser. The export is
-refused when a referenced file is missing or a secret or local path would ship. `vercel.json`
-serves `public/` as static files with no build step.
+`public/` holds the page and precomputed areas in read-only mode; decisions are kept in the browser.
+The export is refused if a referenced file is missing or a secret or local path would ship.
+`vercel.json` serves `public/` as static files with no build step.
+
+## Project structure
+
+```
+spotlight/
+  adapters/          Global Fishing Watch (gfw/), Sentinel-2 (copernicus/), Danish AIS (dma.py), seamarks and land
+  pipeline/          detector, passes, AIS association (GFW and Danish), draught history, map data
+  api/ worker/ db/   the web service
+  export/            validated static site for publishing
+  case_studies.py    the six reproducible test areas
+  cli.py, doctor.py  command line entry point and environment checks
+validation/          comparison with ESA APEx and radar target review
+migrations/          Alembic revisions of the database schema
+site/                map page (template.html is the source) and precomputed areas
+public/              published copy served by Vercel
+```
 
 ## Data sources
 
-- Copernicus Sentinel-1 RTC via Microsoft Planetary Computer
+- Copernicus Sentinel-1 RTC and Sentinel-2 L2A via Microsoft Planetary Computer
 - ESA WorldCover 2021 (land mask and islands)
 - OpenStreetMap seamarks via the Overpass API
-- Global Fishing Watch API v3 (AIS presence by hour, flag and speed; about 4 days behind real time)
-- Global Fishing Watch events (port visits, loitering, gaps, encounters) and vessel identities:
-  the named vessel cohort (`spotlight/adapters/gfw/vessels.py`)
-- Danish Maritime Authority historical AIS (http://aisdata.ais.dk): every received AIS message in
-  Danish waters with the ship's name, IMO and type, published about 3 days later
-  (`spotlight/adapters/dma.py`)
-- Copernicus Sentinel-2 L2A via Microsoft Planetary Computer: a cloud-free optical close-up of ships
-  without AIS and of large ships, from within 36 hours of the radar image
-  (`spotlight/adapters/copernicus/sentinel2.py`)
+- Global Fishing Watch API v3: hourly AIS presence, events and vessel identities (about 4 days behind real time)
+- Danish Maritime Authority historical AIS (http://aisdata.ais.dk), published about 3 days later
+- OpenSanctions maritime lists
 
-## Validation and case studies
-
-- `validation/`: our detector compared with ESA APEx ship detection, and a close-up review of radar
-  targets. Extra packages: `validation/requirements.txt`.
-- `spotlight/case_studies.py`: the test areas, Dublin Bay, the Gulf of Finland, Skagen, the Great Belt, Langeland and Kronstadt, with a
-  fixed period so the results above can be reproduced.
+Contains modified Copernicus Sentinel data (2026).
 
 ## Limitations
 
 - Sentinel-1 at about 20 m resolution gives size and brightness, not ship type; two ships side by
-  side can merge into one spot.
-- Global Fishing Watch keeps one position per ship per hour and no ship names in this API, so a
-  match is "an AIS ship could have been here", not a confirmed identity. Named identities need
-  detailed AIS, which is public for Danish waters only.
-- AIS names, types and destinations are what each ship broadcasts; they can be false.
-- Passes come every few days, not continuously.
+  side can merge into one return.
+- Global Fishing Watch keeps one position per ship per hour and no names in this API, so outside
+  Danish waters a match means "an AIS ship could have been here", not a confirmed identity.
+- AIS names, types, destinations and draughts are what each ship broadcasts; they can be false.
+- Passes come every few days, not continuously. Results are leads for an analyst, not findings.
+
+## Roadmap
+
+- Detailed, named AIS beyond Danish waters (Finnish, Norwegian or commercial feeds) so identities
+  and draught histories work in the Baltic and the North Sea.
+- Ship-type cues from radar (length-to-width, VV/VH signature) and automatic Sentinel-2 confirmation.
+- More frequent revisits by adding commercial SAR as a further data adapter.
+- A secured live bridge from the published site to the processing service, and an automated test suite.
+
+## Team
+
+Built by [Leonid Tkach](https://github.com/LeoTkach) and [Anton Zahrai](https://github.com/widemus)
+at the CASSINI Hackathon 2026.
+
+## License
+
+[MIT](LICENSE)
